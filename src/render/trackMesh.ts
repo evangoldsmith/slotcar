@@ -1,10 +1,13 @@
-// The track itself: plastic border, red-and-white curbs on corners, the dark
-// racing surface, silver braids and black slots for each lane, the
-// start/finish checkers and the gantry over the line.
+// The track itself: plastic border, red-and-white curbs, the dark racing
+// surface, silver braids and black slots for each lane, the start/finish
+// checkers and the gantry over the line. Everything sits at the road's height.
+// The demo circuit stripes curbs on corners only; Pinewood stripes them all
+// the way round and its flat strips cast shadows (so the bridge does).
 
 import * as THREE from 'three';
 import type { Track } from '../sim/track';
 import { flatMaterial } from './materials';
+import { ribbon } from './ribbons';
 
 const BORDER_COLOR = 0xefe6d2;
 /** How far the plastic border extends past each edge of the racing surface, units. */
@@ -45,48 +48,6 @@ const GANTRY_BANNER_HEIGHT = 4.0;
 const GANTRY_BANNER_EXTRA_WIDTH = 3.2;
 const GANTRY_BANNER_COLOR = 0xff5a4e;
 
-/**
- * A flat strip that follows the centerline from offset `from` to offset `to`
- * (along the normals), at height `y`, colored per sample.
- */
-function addRibbon(
-  scene: THREE.Scene,
-  track: Track,
-  from: number,
-  to: number,
-  y: number,
-  colorAt: (index: number) => number,
-  receiveShadow = true,
-): void {
-  const { centerline, normals } = track;
-  const n = centerline.length;
-  const positions: number[] = [];
-  const colors: number[] = [];
-  const indices: number[] = [];
-  const color = new THREE.Color();
-  for (let i = 0; i < n; i++) {
-    const p = centerline[i];
-    const normal = normals[i];
-    positions.push(p.x + normal.x * from, y, p.z + normal.z * from);
-    positions.push(p.x + normal.x * to, y, p.z + normal.z * to);
-    color.set(colorAt(i));
-    colors.push(color.r, color.g, color.b, color.r, color.g, color.b);
-    const j = (i + 1) % n;
-    indices.push(2 * i, 2 * j, 2 * i + 1, 2 * i + 1, 2 * j, 2 * j + 1);
-  }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-  const mesh = new THREE.Mesh(
-    geometry,
-    new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
-  );
-  mesh.receiveShadow = receiveShadow;
-  scene.add(mesh);
-}
-
 function checkerTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 128;
@@ -118,7 +79,8 @@ function addStartLine(scene: THREE.Scene, track: Track): void {
   );
   checkers.rotation.x = -Math.PI / 2;
   checkers.rotation.z = acrossTrack;
-  checkers.position.set(start.x, HEIGHT.checkers, start.z);
+  const ground = track.elevation[0];
+  checkers.position.set(start.x, ground + HEIGHT.checkers, start.z);
   checkers.receiveShadow = true;
   scene.add(checkers);
 
@@ -131,7 +93,11 @@ function addStartLine(scene: THREE.Scene, track: Track): void {
   for (const side of [-1, 1]) {
     const post = new THREE.Mesh(postGeometry, postMaterial);
     const out = (halfWidth + GANTRY_POST_OUTSET) * side;
-    post.position.set(start.x + normal.x * out, GANTRY_POST_HEIGHT / 2, start.z + normal.z * out);
+    post.position.set(
+      start.x + normal.x * out,
+      ground + GANTRY_POST_HEIGHT / 2,
+      start.z + normal.z * out,
+    );
     post.castShadow = true;
     scene.add(post);
   }
@@ -139,7 +105,7 @@ function addStartLine(scene: THREE.Scene, track: Track): void {
     new THREE.BoxGeometry(width + GANTRY_BANNER_EXTRA_WIDTH, 0.9, 0.3),
     flatMaterial(GANTRY_BANNER_COLOR),
   );
-  banner.position.set(start.x, GANTRY_BANNER_HEIGHT, start.z);
+  banner.position.set(start.x, ground + GANTRY_BANNER_HEIGHT, start.z);
   banner.rotation.y = acrossTrack;
   banner.castShadow = true;
   scene.add(banner);
@@ -148,54 +114,47 @@ function addStartLine(scene: THREE.Scene, track: Track): void {
 export function addTrackMesh(scene: THREE.Scene, track: Track): void {
   const halfWidth = track.definition.width / 2;
   const { curvature, cumulative } = track.centerLane;
+  const woods = track.definition.theme === 'woods';
+  const flat = { castShadow: woods };
+  const lines = { castShadow: false, receiveShadow: false };
 
-  addRibbon(
-    scene,
-    track,
-    -halfWidth - BORDER_OVERHANG,
-    halfWidth + BORDER_OVERHANG,
-    HEIGHT.border,
-    () => BORDER_COLOR,
+  scene.add(
+    ribbon(
+      track,
+      -halfWidth - BORDER_OVERHANG,
+      halfWidth + BORDER_OVERHANG,
+      HEIGHT.border,
+      () => BORDER_COLOR,
+      flat,
+    ),
   );
 
+  const stripe = (i: number) =>
+    Math.floor(cumulative[i] / CURB_STRIPE_LENGTH) % 2 ? CURB_RED : CURB_WHITE;
   const curbColor = (i: number) =>
-    Math.abs(curvature[i]) > CURB_MIN_CURVATURE
-      ? Math.floor(cumulative[i] / CURB_STRIPE_LENGTH) % 2
-        ? CURB_RED
-        : CURB_WHITE
-      : CURB_WHITE;
-  addRibbon(scene, track, halfWidth, halfWidth + CURB_WIDTH, HEIGHT.curb, curbColor);
-  addRibbon(scene, track, -halfWidth - CURB_WIDTH, -halfWidth, HEIGHT.curb, curbColor);
+    woods || Math.abs(curvature[i]) > CURB_MIN_CURVATURE ? stripe(i) : CURB_WHITE;
+  scene.add(ribbon(track, halfWidth, halfWidth + CURB_WIDTH, HEIGHT.curb, curbColor, flat));
+  scene.add(ribbon(track, -halfWidth - CURB_WIDTH, -halfWidth, HEIGHT.curb, curbColor, flat));
 
-  addRibbon(scene, track, -halfWidth, halfWidth, HEIGHT.surface, () => SURFACE_COLOR);
+  scene.add(ribbon(track, -halfWidth, halfWidth, HEIGHT.surface, () => SURFACE_COLOR, flat));
 
   for (const offset of track.definition.laneOffsets) {
-    addRibbon(
-      scene,
-      track,
-      offset - BRAID_OUTER,
-      offset - BRAID_INNER,
-      HEIGHT.braid,
-      () => BRAID_COLOR,
-      false,
+    const braid = () => BRAID_COLOR;
+    scene.add(
+      ribbon(track, offset - BRAID_OUTER, offset - BRAID_INNER, HEIGHT.braid, braid, lines),
     );
-    addRibbon(
-      scene,
-      track,
-      offset + BRAID_INNER,
-      offset + BRAID_OUTER,
-      HEIGHT.braid,
-      () => BRAID_COLOR,
-      false,
+    scene.add(
+      ribbon(track, offset + BRAID_INNER, offset + BRAID_OUTER, HEIGHT.braid, braid, lines),
     );
-    addRibbon(
-      scene,
-      track,
-      offset - SLOT_HALF_WIDTH,
-      offset + SLOT_HALF_WIDTH,
-      HEIGHT.slot,
-      () => SLOT_COLOR,
-      false,
+    scene.add(
+      ribbon(
+        track,
+        offset - SLOT_HALF_WIDTH,
+        offset + SLOT_HALF_WIDTH,
+        HEIGHT.slot,
+        () => SLOT_COLOR,
+        lines,
+      ),
     );
   }
 

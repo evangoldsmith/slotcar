@@ -72,6 +72,8 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
 
   let race = newRace();
   const world = buildWorld(race.track);
+  view.camera.far = world.cameraFar;
+  view.camera.updateProjectionMatrix();
   const puffs = createDustPuffs(world.scene);
   const playerView: CarView = createCarView(world.scene, race.player, setup.player.paint);
   const rivalView: CarView | null =

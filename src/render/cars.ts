@@ -16,6 +16,8 @@ export interface CarView {
 }
 
 function syncModel(model: CarModel, car: CarState): void {
+  // Turn (y) first, then pitch about the car's own x, so a car facing any way climbs nose-up.
+  model.root.rotation.order = 'YXZ';
   model.root.position.set(car.position.x, car.position.y, car.position.z);
   model.root.rotation.set(car.rotation.x, car.rotation.y, car.rotation.z);
   // Rolling without sliding: wheel angle = distance driven ÷ radius.

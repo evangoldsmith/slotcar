@@ -1,13 +1,14 @@
 // Boot and screen switching. Builds the shared renderer, HUD, input, sound
-// and garage, then moves between the garage and a drive session (a race on
-// the demo circuit, or a test drive on the same circuit against your ghost). It holds no game
-// logic itself.
+// and garage, then moves between the garage and a drive session (a race,
+// on Pinewood Park unless `?track=` names another track, or a test drive on
+// the demo circuit against your ghost). It holds no game logic itself.
 
 import { startLoop } from './loop';
 import { DEMO_CAR_ID, GARAGE_CARS, getCar, STARTER_CAR_ID } from './sim/cars';
 import type { CarDefinition } from './sim/carStats';
 import { createLapRecords } from './sim/lapRecords';
 import { demoTrack } from './sim/tracks/demoTrack';
+import { findTrack } from './sim/tracks';
 import { CAMERA_NAMES, type CameraName } from './render/camera';
 import { createGarageScene } from './render/garageScene';
 import { createView } from './render/renderer';
@@ -30,6 +31,7 @@ const lapRecords = createLapRecords();
 const garageScene = createGarageScene();
 const deps = { view, hud, intro, sound };
 const rivalCar = getCar(DEMO_CAR_ID);
+const raceTrack = findTrack(new URLSearchParams(location.search).get('track'));
 
 /** The last car driven on the test track, and the one before it (whose best lap is the ghost). */
 let lastTestCarId: string | null = null;
@@ -47,7 +49,7 @@ function startSession(
   return createSession(
     {
       kind,
-      track: demoTrack,
+      track: kind === 'race' ? raceTrack : demoTrack,
       player: { car, paint: paints.get(car) },
       rival: kind === 'race' ? { car: rivalCar, paint: rivalCar.defaultPaint } : null,
       cameraName,

@@ -13,6 +13,8 @@ const FOG_NEAR = 140;
 const FOG_FAR = 300;
 const GROUND_COLOR = 0x8fcf6f;
 const GROUND_SIZE = 600;
+/** Far plane for the park: past the fog, everything is sky colored anyway, units. */
+export const PARK_CAMERA_FAR = 500;
 
 export function addSkyAndLights(scene: THREE.Scene): void {
   scene.background = new THREE.Color(SKY_COLOR);

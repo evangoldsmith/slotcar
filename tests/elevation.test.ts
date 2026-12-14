@@ -12,7 +12,7 @@ import { pinewoodPark } from '../src/sim/tracks/pinewoodPark';
 import { RIDE_HEIGHT } from '../src/sim/tuning';
 
 const track = buildTrack(pinewoodPark);
-const crossing = track.crossing!;
+const crossing = track.crossing ?? { upper: -1, lower: -1 };
 
 describe('Pinewood elevation', () => {
   it('finds the crossing and raises only the upper pass', () => {

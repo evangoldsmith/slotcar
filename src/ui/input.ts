@@ -56,7 +56,7 @@ export function createInput(actions: InputActions): Input {
   addEventListener(
     'pointerdown',
     (e) => {
-      if (e.target instanceof Element && e.target.closest('.ui-btn, .garage')) return;
+      if (e.target instanceof Element && e.target.closest('.ui-btn, .garage, .results')) return;
       if (e.pointerType !== 'mouse') e.preventDefault();
       try {
         window.focus();

@@ -1,5 +1,5 @@
-// One-shot sound effects. For now just the crash: a short burst of
-// band-passed noise that fades out.
+// One-shot sound effects: the crash (a short burst of band-passed noise that
+// fades out) and the start-light beeps.
 
 const CRASH_DURATION = 0.45;
 const CRASH_BAND_FREQUENCY = 700;
@@ -27,4 +27,24 @@ export function playCrash(context: AudioContext): void {
   bandPass.connect(volume);
   volume.connect(context.destination);
   source.start();
+}
+
+/** Start-light beeps: a short low tone for each red, a longer high one for green, Hz and s. */
+const BEEP_RED = { frequency: 660, duration: 0.16 };
+const BEEP_GREEN = { frequency: 990, duration: 0.45 };
+const BEEP_GAIN = 0.12;
+
+export function playBeep(context: AudioContext, green: boolean): void {
+  const { frequency, duration } = green ? BEEP_GREEN : BEEP_RED;
+  const oscillator = context.createOscillator();
+  oscillator.type = 'square';
+  oscillator.frequency.value = frequency;
+  const volume = context.createGain();
+  const now = context.currentTime;
+  volume.gain.setValueAtTime(BEEP_GAIN, now);
+  volume.gain.exponentialRampToValueAtTime(0.001, now + duration);
+  oscillator.connect(volume);
+  volume.connect(context.destination);
+  oscillator.start(now);
+  oscillator.stop(now + duration);
 }

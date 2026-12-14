@@ -1,7 +1,9 @@
 // A drive session: one track's world, a race on it, the car models, dust,
 // camera, and the wiring from race events to HUD, sound and effects.
-// A race session has a rival; a test-drive session is solo and shows a ghost
-// lap (see testDriveGhost.ts). Pausing is simply not calling step().
+// A race session has a rival, starts from the lights and runs the track's
+// laps to a results card; a test-drive session is solo, starts on the first
+// press and shows a ghost lap (see testDriveGhost.ts). Pausing is simply not
+// calling step().
 
 import { createRace, type Race, type RaceEvent } from '../sim/race';
 import type { CarDefinition, CarPaint } from '../sim/carStats';
@@ -13,6 +15,8 @@ import type { View } from '../render/renderer';
 import { buildWorld } from '../render/world';
 import type { Hud } from '../ui/hud';
 import type { Intro, IntroKind } from '../ui/intro';
+import type { Results } from '../ui/results';
+import type { StartLightsView } from '../ui/startLights';
 import { formatLapTime } from '../ui/format';
 import type { Sound } from '../audio/sound';
 import type { TestDriveGhost } from './testDriveGhost';
@@ -24,6 +28,8 @@ export interface SessionDeps {
   hud: Hud;
   intro: Intro;
   sound: Sound;
+  lights: StartLightsView;
+  results: Results;
 }
 
 export interface Entrant {
@@ -61,13 +67,16 @@ export interface Session {
 const newSeed = () => Math.floor(Math.random() * 2 ** 32);
 
 export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
-  const { view, hud, intro, sound } = deps;
+  const { view, hud, intro, sound, lights, results } = deps;
+  const racing = setup.kind === 'race';
   const newRace = (): Race =>
     createRace({
       seed: newSeed(),
       track: setup.track,
       playerCar: setup.player.car,
       rivalCar: setup.rival?.car ?? null,
+      start: racing ? 'lights' : 'firstPress',
+      laps: racing ? setup.track.laps : null,
     });
 
   let race = newRace();
@@ -88,10 +97,16 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
   hud.showCar(setup.kind === 'testDrive' ? setup.player.car : null);
   intro.show(introKind);
 
+  const names = {
+    player: 'You · ' + setup.player.car.name,
+    rival: 'Rival · ' + (setup.rival?.car.name ?? ''),
+  };
+
   function handleEvent(event: RaceEvent): void {
     switch (event.type) {
       case 'raceStart':
         intro.hide();
+        if (race.lights) sound.beep(true);
         break;
       case 'deslot':
         puffs.spawn(event.x, event.z);
@@ -108,6 +123,19 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
         }
         break;
       case 'newBest':
+        break;
+      case 'startLight':
+        sound.beep(false);
+        break;
+      case 'jumpStart':
+        hud.showToast('Jump start! +' + event.penalty + ' s', true);
+        break;
+      case 'finish':
+        // When the player finishes last the results card opens at once instead.
+        if (event.car === 'player' && !race.over) hud.showToast('Finish!');
+        break;
+      case 'raceOver':
+        results.show(race, event.order, names);
         break;
     }
   }
@@ -128,6 +156,8 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
       playerView.update(race.player);
       if (rivalView && race.rival) rivalView.update(race.rival);
       ghost?.frame();
+      if (race.lights?.phase === 'lights') intro.hide();
+      lights.update(race.lights, race.timing.clock);
       cameraRig.update(dt, race.player);
       hud.update(race, throttleHeld, ghost ? ghost.bestLap() : race.timing.cars.player.bestLap);
       if (ghost) {
@@ -144,6 +174,7 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
     },
     restart() {
       race = newRace();
+      results.hide();
       ghost?.reset();
       intro.show(introKind);
       cameraRig.snap();
@@ -157,6 +188,8 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
       cameraRig.snap();
     },
     dispose() {
+      results.hide();
+      lights.update(null, 0);
       ghost?.detach();
       world.dispose();
     },

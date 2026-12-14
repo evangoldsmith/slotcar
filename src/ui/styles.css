@@ -230,6 +230,110 @@ canvas {
   font-size: clamp(22px, 5.5vw, 34px);
 }
 
+/* ---------- start lights ---------- */
+
+.lights {
+  position: absolute;
+  left: 50%;
+  top: calc(env(safe-area-inset-top) + 14px);
+  transform: translateX(-50%);
+  display: flex;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--ink);
+}
+.lights[hidden] {
+  display: none;
+}
+.lights i {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #39414f;
+}
+.lights i.red {
+  background: var(--red);
+  box-shadow: 0 0 14px var(--red);
+}
+.lights i.green {
+  background: #5bc26a;
+  box-shadow: 0 0 14px #5bc26a;
+}
+
+/* ---------- results ---------- */
+
+.results {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(29, 36, 51, 0.25);
+}
+.results[hidden] {
+  display: none;
+}
+.results .card {
+  width: min(380px, 100%);
+  padding: 20px 22px;
+  text-align: center;
+  box-shadow: 0 6px 0 rgba(29, 36, 51, 0.2);
+}
+.results h2 {
+  margin: 0 0 12px;
+  font-size: 36px;
+  color: var(--red);
+}
+.results-row {
+  display: grid;
+  grid-template-columns: 44px 1fr auto 64px;
+  gap: 8px;
+  align-items: baseline;
+  padding: 6px 0;
+  text-align: left;
+  border-top: 1px solid rgba(29, 36, 51, 0.12);
+}
+.results-row.you {
+  font-weight: 700;
+}
+.results-row .place {
+  color: var(--red);
+  font-weight: 700;
+}
+.results-row .gap {
+  text-align: right;
+  opacity: 0.7;
+}
+.results-notes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 14px;
+  margin: 10px 0 14px;
+  font-size: 14px;
+}
+.results-buttons {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+.results-buttons button {
+  font: inherit;
+  font-weight: 700;
+  font-size: 16px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--red);
+  color: #fff;
+  box-shadow: 0 4px 0 #b8322a;
+  cursor: pointer;
+}
+.results-buttons #rGarage {
+  background: var(--ink);
+  box-shadow: 0 4px 0 #000;
+}
+
 /* ---------- intro card ---------- */
 
 .intro {

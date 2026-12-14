@@ -14,3 +14,15 @@ export const MPH_PER_UNIT_SPEED = 3.7;
 export function formatSpeed(unitsPerSecond: number): string {
   return Math.round(unitsPerSecond * MPH_PER_UNIT_SPEED) + ' mph';
 }
+
+/** A gap in seconds as +1.23 (behind) or −0.45 (ahead), or an en dash when there is none. */
+export function formatGap(seconds: number | null): string {
+  if (seconds === null) return '–';
+  return (seconds < 0 ? '−' : '+') + Math.abs(seconds).toFixed(2);
+}
+
+/** 1st, 2nd, 3rd, 4th… */
+export function formatPlace(place: number): string {
+  const suffix = place === 1 ? 'st' : place === 2 ? 'nd' : place === 3 ? 'rd' : 'th';
+  return place + suffix;
+}

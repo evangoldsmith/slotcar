@@ -97,6 +97,7 @@
       </div>
       <div class="go" id="go">GO</div>
       <div class="toast" id="toast"></div>
+      <div class="lights card" id="lights" hidden></div>
     </div>
     <div class="intro" id="intro">
       <div class="card" id="introRace">
@@ -107,7 +108,7 @@
           Hold anywhere on screen, or <span class="k">Space</span> · <span class="k">C</span> camera
           · <span class="k">R</span> restart · <span class="k">G</span> garage
         </p>
-        <div class="cta">Hold to start</div>
+        <div class="cta">Tap to start the lights, go on green</div>
       </div>
       <div class="card" id="introTest" hidden>
         <h1>Test drive<small>Race yourself</small></h1>
@@ -118,6 +119,17 @@
           <span class="k">G</span> garage
         </p>
         <div class="cta">Hold to start</div>
+      </div>
+    </div>
+    <div class="results" id="results" hidden>
+      <div class="card">
+        <h2 id="resultsTitle">You win!</h2>
+        <div id="resultsTable"></div>
+        <div class="results-notes" id="resultsNotes"></div>
+        <div class="results-buttons">
+          <button id="rAgain">Race again</button>
+          <button id="rGarage">Garage</button>
+        </div>
       </div>
     </div>
     <div class="garage" id="garage" hidden></div>

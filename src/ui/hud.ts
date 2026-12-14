@@ -1,16 +1,17 @@
-// The in-race HUD: lap card (lap, current, best and last time, deslots,
-// rival lap or ghost), speed, camera name, corner-load meter, the GO button's
+// The in-race HUD: lap card (lap, or lap n/total in a race to the finish,
+// current, best and last time, deslots, gap to the rival or ghost), speed, camera name, corner-load meter, the GO button's
 // pressed state and pop-up toasts. On the test track it also shows the car's
 // stat card and best lap per car beside a larger meter (styled by the
 // body's mode-test class). It reads race state; it never changes it.
 
 import type { CarDefinition } from '../sim/carStats';
 import type { Race } from '../sim/race';
+import { gapToRival } from '../sim/standings';
 import { currentLapTime } from '../sim/timing';
 import { clamp } from '../sim/math';
 import { STAT_MAX } from '../sim/tuning';
 import { byId } from './dom';
-import { formatLapTime, formatSpeed } from './format';
+import { formatGap, formatLapTime, formatSpeed } from './format';
 
 /** Seconds a toast stays up. */
 const TOAST_DURATION = 1.3;
@@ -64,12 +65,22 @@ export function createHud(): Hud {
     update(race, throttleHeld, bestLap) {
       const { player, rival, timing } = race;
       const playerTiming = timing.cars.player;
-      lapNumber.textContent = 'LAP ' + (player.laps + 1);
-      current.textContent = formatLapTime(currentLapTime(timing, 'player'));
+      lapNumber.textContent =
+        race.laps === null
+          ? 'LAP ' + (player.laps + 1)
+          : 'LAP ' + Math.min(player.laps + 1, race.laps) + '/' + race.laps;
+      // After the flag the clock shows the player's race time instead of the cool-down lap.
+      const finishTime = race.standings.player.finishTime;
+      current.textContent = formatLapTime(finishTime ?? currentLapTime(timing, 'player'));
       best.textContent = 'Best ' + formatLapTime(bestLap);
       last.textContent = 'Last ' + formatLapTime(playerTiming.lastLap);
       deslots.textContent = 'Offs ' + playerTiming.deslots;
-      if (rival) rivalLap.textContent = 'Rival lap ' + (rival.laps + 1);
+      if (rival) {
+        rivalLap.textContent =
+          race.laps === null
+            ? 'Rival lap ' + (rival.laps + 1)
+            : 'Gap ' + formatGap(gapToRival(race.standings));
+      }
       speed.textContent = formatSpeed(player.speed);
 
       const load = player.mode === 'tumbling' ? 0 : player.cornerLoad;

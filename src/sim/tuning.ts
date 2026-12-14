@@ -122,3 +122,20 @@ export const AI_START_SKILL = 0.89;
 export const AI_SKILL_MIN = 0.86;
 /** Width of the skill roll range above AI_SKILL_MIN, fraction (so 0.86 to 0.92). */
 export const AI_SKILL_RANGE = 0.06;
+
+// ---------- race flow ----------
+
+/** Red start lights shown before green. */
+export const START_LIGHT_COUNT = 3;
+/** Time between each red light coming on (the first comes on this long after the lights begin), s. */
+export const START_LIGHT_INTERVAL = 0.8;
+/** After the last red, green comes this long later at the earliest, s. */
+export const START_HOLD_MIN = 0.4;
+/** ...plus a random extra up to this long, so green can't be timed by rhythm, s. */
+export const START_HOLD_RANGE = 1.0;
+/** Added to the race time of a car whose throttle was pressed before green, s. */
+export const JUMP_START_PENALTY = 1;
+/** The gap to the rival is measured at this many evenly spaced points per lap. */
+export const GAP_SPLITS_PER_LAP = 36;
+/** After crossing the finish line, the player's car is driven home at this share of its AI speed profile, fraction. */
+export const COOL_DOWN_SKILL = 0.8;

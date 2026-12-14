@@ -14,6 +14,8 @@ import { createGarageScene } from './render/garageScene';
 import { createView } from './render/renderer';
 import { createHud } from './ui/hud';
 import { createIntro } from './ui/intro';
+import { createResults } from './ui/results';
+import { createStartLightsView } from './ui/startLights';
 import { createButtons } from './ui/buttons';
 import { createGarage, isCarUnlocked } from './ui/garage';
 import { createInput } from './ui/input';
@@ -29,9 +31,22 @@ const sound = createSound();
 const paints = createPaintStore();
 const lapRecords = createLapRecords();
 const garageScene = createGarageScene();
-const deps = { view, hud, intro, sound };
+const results = createResults({
+  raceAgain: () => restart(),
+  openGarage() {
+    // Leave the finished race behind: back from the garage is a fresh grid.
+    restart();
+    openGarage();
+  },
+});
+const deps = { view, hud, intro, sound, lights: createStartLightsView(), results };
 const rivalCar = getCar(DEMO_CAR_ID);
-const raceTrack = findTrack(new URLSearchParams(location.search).get('track'));
+const params = new URLSearchParams(location.search);
+/** `?laps=` shortens or lengthens races (1 to 10), mainly for testing. */
+const lapsOverride = Math.round(Number(params.get('laps')));
+const pickedTrack = findTrack(params.get('track'));
+const raceTrack =
+  lapsOverride >= 1 && lapsOverride <= 10 ? { ...pickedTrack, laps: lapsOverride } : pickedTrack;
 
 /** The last car driven on the test track, and the one before it (whose best lap is the ghost). */
 let lastTestCarId: string | null = null;

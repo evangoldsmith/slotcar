@@ -3,7 +3,7 @@
 // is called from the first press.
 
 import { createMotor, type Motor, type MotorState } from './motor';
-import { playCrash } from './sfx';
+import { playBeep, playCrash } from './sfx';
 
 type AudioContextConstructor = typeof AudioContext;
 
@@ -14,6 +14,8 @@ export interface Sound {
   readonly muted: boolean;
   updateMotor(state: Omit<MotorState, 'muted'>): void;
   crash(): void;
+  /** A start-light beep: low for a red, high for green. */
+  beep(green: boolean): void;
 }
 
 export function createSound(): Sound {
@@ -52,6 +54,9 @@ export function createSound(): Sound {
     },
     crash() {
       if (context && !muted) playCrash(context);
+    },
+    beep(green) {
+      if (context && !muted) playBeep(context, green);
     },
   };
 }

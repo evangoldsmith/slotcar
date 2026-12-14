@@ -1,6 +1,6 @@
 // Browser smoke test: the built game loads without errors, holding Space
 // drives the car (the HUD speed rises), C switches the camera, R restarts, and
-// the garage opens, recolors a car and starts a test drive on the Proving Ground.
+// the garage opens, recolors a car and starts a test drive against your ghost.
 
 import { expect, test } from '@playwright/test';
 

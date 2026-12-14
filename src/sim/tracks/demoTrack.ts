@@ -28,7 +28,6 @@ const DEMO_SCALE = 1.35;
 export const demoTrack: TrackDefinition = {
   id: 'demo-circuit',
   name: 'Demo Circuit',
-  theme: 'park',
   controlPoints: DEMO_CONTROL_POINTS.map(([x, z]) => ({ x: x * DEMO_SCALE, z: z * DEMO_SCALE })),
   sampleCount: 1600,
   width: 4.8,

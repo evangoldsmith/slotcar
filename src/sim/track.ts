@@ -7,12 +7,10 @@ import { evenlySpacedPoints } from './spline';
 import type { Vec2 } from './vec';
 
 /** Which set of surroundings the renderer builds around the track. */
-export type TrackTheme = 'park' | 'workbench';
 
 export interface TrackDefinition {
   readonly id: string;
   readonly name: string;
-  readonly theme: TrackTheme;
   /** Loop of control points (x, z) joined by a closed centripetal Catmull-Rom spline. */
   readonly controlPoints: readonly Vec2[];
   /** Number of evenly spaced samples along the centerline. */

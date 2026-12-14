@@ -4,7 +4,7 @@
   "shortName": "M2",
   "model": "m2",
   "inGarage": true,
-  "stats": { "speed": 6, "acceleration": 6, "handling": 6 },
+  "stats": { "speed": 6, "acceleration": 6, "handling": 7 },
   "unlock": { "type": "cup", "cup": "Pinewood Cup", "coins": 2000 },
   "defaultPaint": { "body": "#ffd23f", "accent": "#1d2433", "number": 22 }
 }

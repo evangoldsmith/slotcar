@@ -1,6 +1,6 @@
 // The start overlay, shown until the first throttle press and again after a
-// restart: the "Flat Out / Slot Racing" card for a race, or the Proving
-// Ground card for the test track.
+// restart: the "Flat Out / Slot Racing" card for a race, or the "Race
+// yourself" card for a test drive.
 
 import { byId } from './dom';
 

@@ -20,16 +20,18 @@ describe('stat mapping', () => {
     });
   });
 
-  it('matches the spec roster: top speed and safe speed through a radius-10 corner', () => {
+  // Rebalanced after playtesting (docs/m1-notes.md): the Civic is slower and the M2 and 911
+  // grip better than the spec's first roster, so the 911 is now the fastest car around a lap.
+  it('matches the roster: top speed and safe speed through a radius-10 corner', () => {
     const table = {
-      'civic-type-r': { topSpeedMph: 121, safeMph: 64 },
-      m2: { topSpeedMph: 130, safeMph: 58 },
-      '911': { topSpeedMph: 144, safeMph: 53 },
+      'civic-type-r': { topSpeedMph: 117, safeMph: 62 },
+      m2: { topSpeedMph: 130, safeMph: 60 },
+      '911': { topSpeedMph: 148, safeMph: 58.5 },
     };
     for (const [id, expected] of Object.entries(table)) {
       const { physics } = getCar(id);
       expect(mph(physics.topSpeed), id).toBe(expected.topSpeedMph);
-      // The spec's table rounds loosely (the M2's 58.5 mph is listed as 58), so allow ±0.6.
+      // Safe speeds are rounded to the nearest mph or so.
       const safeMph = cornerSafeSpeed(1 / 10, physics.grip) * MPH_PER_UNIT_SPEED;
       expect(Math.abs(safeMph - expected.safeMph), id).toBeLessThanOrEqual(0.6);
     }

@@ -1,8 +1,7 @@
-// The test track's ghost: records every lap the player drives, keeps the
-// best lap per car (for the whole visit, across car swaps), and replays the
-// previous car's best lap as a translucent ghost, so swapping cars shows
-// exactly where each one gains and loses time. Until that car has a lap,
-// the ghost is the current car's own best.
+// The test drive's ghost: records every lap the player drives, keeps the best
+// lap per car (for the whole visit, across car swaps), and replays the car's
+// own best lap as a translucent ghost to race against. Until the car has a
+// lap, the previous car's best is shown instead (see sim/lapRecords.ts).
 
 import type * as THREE from 'three';
 import type { CarState } from '../sim/car';

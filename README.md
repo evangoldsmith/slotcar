@@ -63,10 +63,10 @@ src/
   loop.ts         fixed 120 Hz simulation step, one render per animation frame
   modes/          a session (race or test drive) on one track, and the test track's ghost
   sim/            pure, deterministic game logic: no three.js, DOM, audio, Math.random or clocks
-    tracks/       track definitions (demo circuit, Proving Ground)
+    tracks/       track definitions (the demo circuit)
   render/         renderer, track mesh, cameras, particles, the garage turntable
     carModels/    one low-poly model per car, built from shared parts
-    environments/ the park (demo) and workbench (Proving Ground) settings
+    environments/ the park setting around the track
   ui/             HUD, intro, garage panel, paints, buttons, input, styles
   audio/          motor whine and crash sound
 tests/            Vitest unit tests, and e2e/ for the Playwright smoke test

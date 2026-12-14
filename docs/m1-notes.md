@@ -20,14 +20,11 @@ handoff document for M1; the work follows the spec's Cars, Test track and Milest
 - **Garage.** Press G or the car button. It is a side panel on wide screens and a bottom sheet on
   tall ones, with a turntable preview. It shows the stat bars with mph notes, 12 body and 12
   accent colors, and a race number from 1 to 99. It has two buttons: Test track and Race.
-- **Proving Ground.** `src/sim/tracks/provingGround.ts`, about 147 units: a sweeper (r ≈ 11), a
-  hairpin (r ≈ 6.8) and an S-bend. It has a workbench setting: a wooden table, desk lamp, ruler,
-  pencil, tools, mug and a car box. There's no AI. It has a bigger corner-load meter, a stat card
-  with each car's best lap, and the deslot count.
+- **Test drives.** The demo circuit with no rival, a bigger corner-load meter, a stat card with
+  each car's best lap, and the deslot count.
 - **Ghost.** `src/sim/ghost.ts` records each lap as the car's start state plus one throttle bit
   per 120 Hz step, and replays it through the same sim. Because the sim is deterministic, this
-  includes any deslots. The ghost is the previous car's best lap, or your own best if you
-  haven't swapped cars yet. It is translucent and casts no shadow.
+  includes any deslots. The ghost is your own best lap with the car (see Test drives below). It is translucent and casts no shadow.
 
 ## Decisions
 
@@ -46,41 +43,26 @@ handoff document for M1; the work follows the spec's Cars, Test track and Milest
   fixed outer panel scrolled over the WebGL canvas, Chromium stopped updating the canvas above it
   after the first car change. On a phone-sized screen, the turntable view went blank.
 
-## How the cars compare
+## Rebalance after the first playtest
 
-Lap times with the AI throttle logic driving the player car, all three at the same skill (the
-fraction of each car's own cornering limit it aims for). These are flying laps, in seconds.
+The spec's first roster made the 911 the slowest car around a lap and hard to drive. The stats
+were changed (`data/cars/*.json`); the formulas are unchanged:
 
-| Track | Skill | Civic | M2 | 911 |
-| --- | --- | --- | --- | --- |
-| Proving Ground | 0.97 | 8.22 | 8.54 | 9.17 |
-| Proving Ground | 1.00 | 8.02 | 8.36 | 8.92 |
-| Demo circuit | 0.97 | 11.46 | 11.86 | 12.30 |
-| Demo circuit | 1.00 | 11.24 | 11.62 | 12.04 |
+| Car | Speed | Accel | Handling | Top speed | Safe speed, radius-10 corner |
+| --- | --- | --- | --- | --- | --- |
+| Civic Type R | 3 (was 4) | 4 (was 5) | 8 (was 9) | 117 mph | 62 mph |
+| M2 | 6 | 6 | 7 (was 6) | 130 mph | 60 mph |
+| 911 | 10 (was 9) | 9 (was 8) | 6 (was 3) | 148 mph | 58.5 mph |
 
-- **Spread.** The cars are about 11% apart on the Proving Ground: Civic to 911 is about 0.9 s.
-- **Forgiveness.** At skill 1.06, pushing 6% past the limit, the Civic stays on and the 911
-  deslots at least 3 times in three laps.
-- **Tests.** `tests/provingGround.test.ts` pins these lap times and checks the spread and
-  forgiveness.
-- **Browser check.** Each car was also driven in headless Chromium with a speed-capped throttle.
-  Laps, best laps per car and the ghost of the previous car all worked.
+The spec's roster table (in the Claude Doc) still has the old values and needs the same update.
 
-## Open question: the 911 isn't the fastest car
+Flying laps on the demo circuit, AI throttle logic at skill 0.97 (`tests/carFeel.test.ts` pins
+them): 911 11.43 s, M2 11.66 s, Civic 11.82 s. The 911 is now fastest and the Civic slowest, and
+the Civic is still the most forgiving: pushed 10% past the limit, it stays on while the 911
+deslots; at 14% the 911 deslots far more often.
 
-The spec says "the 911 is fastest but punishes mistakes". With the spec's formulas and today's
-tracks, it is the slowest car around a lap at the same skill.
+## Test drives
 
-- **Why.** Grip sets corner speed, and both tracks are mostly corners. The 911 is quicker on the
-  straights, but those are too short to win back what it loses in the turns.
-- **Longer straights.** The race tracks planned for M3–M4 are longer (about 260 units). Longer
-  straights would help the 911, but probably not enough on their own.
-- **Not retuned.** Tuning values are on the do-not-change-without-asking list, so they are left
-  as the spec gives them.
-
-Options for later:
-
-1. Weight speed more, or handling less, in the formulas.
-2. Give the M2 and 911 more top speed.
-3. Accept the result: the Civic is easiest to drive fast, and the 911 rewards risk only on tracks
-   built around long straights.
+The Proving Ground and its workbench setting were dropped after the playtest. A test drive is
+now the demo circuit with no rival: you race a ghost of your own best lap with that car. Right
+after a car swap, until the new car sets a lap, the ghost is the previous car's best.

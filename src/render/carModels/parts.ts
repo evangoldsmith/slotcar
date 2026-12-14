@@ -1,5 +1,5 @@
 // Shared building blocks for the car models: paint, extruded side profiles,
-// wheels, the race-number roundel and small boxes. Every model's origin is
+// lofted bodies, wheels, the race-number roundel and small boxes. Every model's origin is
 // its front guide pin, it faces +z, and its body extends back along -z.
 
 import * as THREE from 'three';
@@ -98,6 +98,71 @@ export function addProfile(
   return addMesh(parent, geometry, material, 0, 0, 0);
 }
 
+/**
+ * One cross-section of a lofted body: its z, and the right half of its
+ * outline as (x, y) points from the lowest outer corner up to the top center
+ * (x = 0). Every section of one loft needs the same number of points.
+ */
+export interface LoftSection {
+  z: number;
+  outline: readonly (readonly [number, number])[];
+}
+
+/**
+ * A shell joined through the cross-sections, mirrored to both sides, with
+ * flat caps at the first and last section. It is open underneath. Sections
+ * go from front to back. Flat-shaded, it reads as a faceted low-poly panel.
+ */
+export function addLoft(
+  parent: THREE.Object3D,
+  material: THREE.Material,
+  sections: readonly LoftSection[],
+): THREE.Mesh {
+  const count = sections[0].outline.length;
+  for (const section of sections) {
+    if (section.outline.length !== count) throw new Error('Loft sections differ in point count');
+  }
+  // Full ring per section: right half bottom-to-top, then the left half back down.
+  const ring = (section: LoftSection): THREE.Vector3[] => {
+    const right = section.outline.map(([x, y]) => new THREE.Vector3(x, y, section.z));
+    const left = section.outline
+      .slice(0, -1)
+      .reverse()
+      .map(([x, y]) => new THREE.Vector3(-x, y, section.z));
+    return [...right, ...left];
+  };
+  const rings = sections.map(ring);
+  const positions: number[] = [];
+  const triangle = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3) =>
+    positions.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+
+  for (let s = 0; s + 1 < rings.length; s++) {
+    const front = rings[s];
+    const back = rings[s + 1];
+    for (let i = 0; i + 1 < front.length; i++) {
+      // Wound so the outside faces outward (front is +z, outline goes up the right side).
+      triangle(front[i], back[i], back[i + 1]);
+      triangle(front[i], back[i + 1], front[i + 1]);
+    }
+  }
+  // Caps: fans from the bottom center of the first and last rings.
+  const cap = (points: THREE.Vector3[], facingFront: boolean) => {
+    const bottom = Math.min(...points.map((p) => p.y));
+    const center = new THREE.Vector3(0, bottom, points[0].z);
+    for (let i = 0; i + 1 < points.length; i++) {
+      if (facingFront) triangle(center, points[i], points[i + 1]);
+      else triangle(center, points[i + 1], points[i]);
+    }
+  };
+  cap(rings[0], true);
+  cap(rings[rings.length - 1], false);
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.computeVertexNormals();
+  return addMesh(parent, geometry, material, 0, 0, 0);
+}
+
 /** One axle: half the distance between the wheels, its z, wheel radius and tyre width. */
 export interface Axle {
   halfTrack: number;
@@ -106,9 +171,25 @@ export interface Axle {
   width: number;
 }
 
-export function addWheels(root: THREE.Group, axles: readonly Axle[]): CarModel['wheels'] {
+/** Silver multi-spoke rims for the sportier cars; without them a wheel has a plain hub. */
+export interface RimStyle {
+  /** Rim radius as a share of the tyre radius. */
+  size: number;
+  spokes: number;
+}
+
+const RIM_COLOR = 0xc9ccd2;
+const RIM_DISH_COLOR = 0x4a4d55;
+
+export function addWheels(
+  root: THREE.Group,
+  axles: readonly Axle[],
+  rim?: RimStyle,
+): CarModel['wheels'] {
   const tyre = flatMaterial(TYRE_COLOR);
   const hub = flatMaterial(HUB_COLOR);
+  const rimMaterial = new THREE.MeshPhongMaterial({ color: RIM_COLOR, shininess: 90 });
+  const dish = flatMaterial(RIM_DISH_COLOR);
   const wheels: { mesh: THREE.Group; radius: number }[] = [];
   for (const { halfTrack, z, radius, width } of axles) {
     for (const side of [-1, 1]) {
@@ -119,18 +200,68 @@ export function addWheels(root: THREE.Group, axles: readonly Axle[]): CarModel['
         tyre,
       );
       tyreMesh.castShadow = true;
-      const hubMesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(radius * 0.5, radius * 0.5, width + 0.02, 6).rotateZ(
-          Math.PI / 2,
-        ),
-        hub,
-      );
-      wheel.add(tyreMesh, hubMesh);
+      wheel.add(tyreMesh);
+      if (rim) addRim(wheel, radius * rim.size, width, rim.spokes, rimMaterial, dish);
+      else {
+        const hubMesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(radius * 0.5, radius * 0.5, width + 0.02, 6).rotateZ(
+            Math.PI / 2,
+          ),
+          hub,
+        );
+        wheel.add(hubMesh);
+      }
       root.add(wheel);
       wheels.push({ mesh: wheel, radius });
     }
   }
   return wheels;
+}
+
+/** A dark dish with a silver lip, spokes and center cap, on both faces of the wheel. */
+function addRim(
+  wheel: THREE.Group,
+  radius: number,
+  tyreWidth: number,
+  spokes: number,
+  silver: THREE.Material,
+  dish: THREE.Material,
+): void {
+  const face = tyreWidth / 2 + 0.006;
+  wheel.add(
+    new THREE.Mesh(
+      new THREE.CylinderGeometry(radius, radius, tyreWidth + 0.008, 14).rotateZ(Math.PI / 2),
+      dish,
+    ),
+  );
+  for (const side of [-1, 1]) {
+    const lip = new THREE.Mesh(
+      new THREE.TorusGeometry(radius * 0.94, radius * 0.08, 4, 16),
+      silver,
+    );
+    lip.rotation.y = Math.PI / 2;
+    lip.position.x = side * face;
+    const cap = new THREE.Mesh(
+      new THREE.CylinderGeometry(radius * 0.2, radius * 0.2, 0.02, 8).rotateZ(Math.PI / 2),
+      silver,
+    );
+    cap.position.x = side * face;
+    wheel.add(lip, cap);
+    for (let i = 0; i < spokes; i++) {
+      const angle = (i / spokes) * Math.PI * 2;
+      const spoke = new THREE.Mesh(
+        new THREE.BoxGeometry(0.02, radius * 0.95, radius * 0.22),
+        silver,
+      );
+      spoke.position.set(
+        side * face,
+        Math.cos(angle) * radius * 0.47,
+        Math.sin(angle) * radius * 0.47,
+      );
+      spoke.rotation.x = angle;
+      wheel.add(spoke);
+    }
+  }
 }
 
 /** White disc with the race number in `cssColor`, drawn on a canvas. */

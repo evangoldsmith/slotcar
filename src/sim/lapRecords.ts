@@ -1,6 +1,7 @@
-// Best laps per car for the test track, and which one to show as the ghost:
-// the previous car's best lap, so swapping cars shows exactly where each one
-// gains and loses time; until there is one, the current car's own best.
+// Best laps per car for test drives, and which one to show as the ghost: the
+// current car's own best, so you race yourself. Right after a car swap, until
+// the new car has a lap, the previous car's best stands in, so you can see
+// where the new car gains and loses time against the old one.
 
 import type { GhostLap } from './ghost';
 
@@ -24,7 +25,7 @@ export function createLapRecords(): LapRecords {
     },
     best: (carId) => bests.get(carId),
     ghostFor(currentCarId, previousCarId) {
-      return (previousCarId && bests.get(previousCarId)) || bests.get(currentCarId);
+      return bests.get(currentCarId) ?? (previousCarId ? bests.get(previousCarId) : undefined);
     },
   };
 }

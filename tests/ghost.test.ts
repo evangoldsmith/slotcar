@@ -9,7 +9,7 @@ import { getCar } from '../src/sim/cars';
 import { createGhostReplay, createLapRecorder, type GhostLap } from '../src/sim/ghost';
 import { createLapRecords } from '../src/sim/lapRecords';
 import { createRace, PLAYER_LANE } from '../src/sim/race';
-import { provingGround } from '../src/sim/tracks/provingGround';
+import { demoTrack } from '../src/sim/tracks/demoTrack';
 
 interface RecordedLap {
   lap: GhostLap;
@@ -17,10 +17,10 @@ interface RecordedLap {
   endState: CarState;
 }
 
-/** Drives `laps` laps on the Proving Ground with AI logic at `skill`, recording each lap. */
+/** Drives `laps` laps on the demo circuit with AI logic at `skill`, recording each lap. */
 function recordLaps(carId: string, skill: number, laps: number): RecordedLap[] {
   const car = getCar(carId);
-  const race = createRace({ seed: 5, track: provingGround, playerCar: car, rivalCar: null });
+  const race = createRace({ seed: 5, track: demoTrack, playerCar: car, rivalCar: null });
   const lane = race.track.lanes[PLAYER_LANE];
   const profile = buildSpeedProfile(lane, car.physics);
   const recorder = createLapRecorder();
@@ -37,7 +37,7 @@ function recordLaps(carId: string, skill: number, laps: number): RecordedLap[] {
 function replay(lap: GhostLap) {
   const race = createRace({
     seed: 9,
-    track: provingGround,
+    track: demoTrack,
     playerCar: lap.start.definition,
     rivalCar: null,
   });
@@ -69,13 +69,13 @@ describe('ghost laps', () => {
   });
 
   it('replays a lap with a deslot in it to the same finish', () => {
-    const laps = recordLaps('911', 1.06, 2);
+    const laps = recordLaps('911', 1.14, 2);
     const withCrash = laps.find(({ lap }) => {
       const ghost = createGhostReplay(
         lap,
         createRace({
           seed: 1,
-          track: provingGround,
+          track: demoTrack,
           playerCar: lap.start.definition,
           rivalCar: null,
         }).track.lanes[0],
@@ -119,13 +119,13 @@ describe('test track lap records', () => {
     expect(records.best('911')).toBeUndefined();
   });
 
-  it("shows the previous car's best as the ghost, else the current car's own", () => {
+  it("shows the car's own best as the ghost, else the previous car's", () => {
     const records = createLapRecords();
     expect(records.ghostFor('911', 'm2')).toBeUndefined();
-    records.submit(lap('911', 9.2));
-    expect(records.ghostFor('911', 'm2')?.lapTime).toBe(9.2);
     records.submit(lap('m2', 8.4));
     expect(records.ghostFor('911', 'm2')?.lapTime).toBe(8.4);
-    expect(records.ghostFor('911', null)?.lapTime).toBe(9.2);
+    expect(records.ghostFor('911', null)).toBeUndefined();
+    records.submit(lap('911', 9.2));
+    expect(records.ghostFor('911', 'm2')?.lapTime).toBe(9.2);
   });
 });

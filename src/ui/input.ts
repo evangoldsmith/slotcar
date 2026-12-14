@@ -1,6 +1,7 @@
-// Throttle input from pointer, touch and keyboard, plus the C, M and R keys.
-// The throttle is on while any pointer is held anywhere except a UI button,
-// or while Space, W or Up is held; all of these work together.
+// Throttle input from pointer, touch and keyboard, plus the C, M, R, G and
+// Esc keys. The throttle is on while any pointer is held anywhere except a UI
+// button or the garage panel, or while Space, W or Up is held; all of these
+// work together.
 //
 // Each quirk below fixes a real bug; keep them:
 // - preventDefault() on pointerdown for touch only (blocks zoom), never for
@@ -18,6 +19,10 @@ export interface InputActions {
   cycleCamera(): void;
   toggleSound(): void;
   restart(): void;
+  /** G: open or close the garage. */
+  toggleGarage(): void;
+  /** Esc: close whatever overlay is open. */
+  back(): void;
 }
 
 export interface Input {
@@ -51,7 +56,7 @@ export function createInput(actions: InputActions): Input {
   addEventListener(
     'pointerdown',
     (e) => {
-      if (e.target instanceof Element && e.target.closest('.ui-btn')) return;
+      if (e.target instanceof Element && e.target.closest('.ui-btn, .garage')) return;
       if (e.pointerType !== 'mouse') e.preventDefault();
       try {
         window.focus();
@@ -79,6 +84,8 @@ export function createInput(actions: InputActions): Input {
     } else if (e.code === 'KeyC') actions.cycleCamera();
     else if (e.code === 'KeyM') actions.toggleSound();
     else if (e.code === 'KeyR') actions.restart();
+    else if (e.code === 'KeyG') actions.toggleGarage();
+    else if (e.code === 'Escape') actions.back();
   });
   addEventListener('keyup', (e) => {
     if (THROTTLE_KEYS.includes(e.code)) {

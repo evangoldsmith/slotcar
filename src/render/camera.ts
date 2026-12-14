@@ -63,8 +63,12 @@ export interface CameraRig {
   update(dt: number, player: CarState): void;
 }
 
-export function createCameraRig(camera: THREE.PerspectiveCamera, track: Track): CameraRig {
-  let mode = 0;
+export function createCameraRig(
+  camera: THREE.PerspectiveCamera,
+  track: Track,
+  initialName: CameraName = CAMERA_NAMES[0],
+): CameraRig {
+  let mode = CAMERA_NAMES.indexOf(initialName);
   let snapNext = true;
   let heading = 0;
   const position = new THREE.Vector3();

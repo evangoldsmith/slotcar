@@ -27,6 +27,23 @@
         <div class="sub"><span id="offs">Offs 0</span><span id="rival">Rival lap 1</span></div>
       </div>
       <div class="tr">
+        <button class="ui-btn" id="bGarage" aria-label="Garage" title="Garage (G)">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M3 15v-3l2-4.5A2 2 0 0 1 6.8 6h10.4a2 2 0 0 1 1.8 1.5L21 12v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"
+            />
+            <path d="M3 12h18" />
+            <circle cx="7" cy="16.5" r="1.8" />
+            <circle cx="17" cy="16.5" r="1.8" />
+          </svg>
+        </button>
         <button class="ui-btn" id="bReset" aria-label="Restart" title="Restart (R)">
           <svg
             viewBox="0 0 24 24"
@@ -73,21 +90,36 @@
         <div class="row" style="margin-top: 6px"><span>Corner load</span></div>
         <div class="meter" id="meter"><i id="fill"></i></div>
       </div>
+      <div class="stat-card card" id="statCard" hidden>
+        <div class="stat-name" id="statName"></div>
+        <div id="statBars"></div>
+        <div class="stat-bests"><b>Best laps</b> <span id="statBests"></span></div>
+      </div>
       <div class="go" id="go">GO</div>
       <div class="toast" id="toast"></div>
     </div>
     <div class="intro" id="intro">
-      <div class="card">
+      <div class="card" id="introRace">
         <h1>Flat Out<small>Slot Racing</small></h1>
         <p>One button. <b>Hold</b> to accelerate, <b>let go</b> to slow down.</p>
         <p>Too much speed in a corner and your car flies off the track.</p>
         <p style="font-size: 14px; opacity: 0.8">
           Hold anywhere on screen, or <span class="k">Space</span> · <span class="k">C</span> camera
-          · <span class="k">R</span> restart
+          · <span class="k">R</span> restart · <span class="k">G</span> garage
+        </p>
+        <div class="cta">Hold to start</div>
+      </div>
+      <div class="card" id="introTest" hidden>
+        <h1>Proving Ground<small>Test track</small></h1>
+        <p>No rival, no pressure. Find where this car lets go.</p>
+        <p>One fast sweeper, one hairpin, one S-bend. Your best lap with each car is kept.</p>
+        <p style="font-size: 14px; opacity: 0.8">
+          The ghost is your previous car's best lap. <span class="k">G</span> garage to swap cars
         </p>
         <div class="cta">Hold to start</div>
       </div>
     </div>
+    <div class="garage" id="garage" hidden></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

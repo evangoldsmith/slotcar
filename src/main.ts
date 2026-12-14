@@ -250,6 +250,7 @@ startLoop({
   step() {
     const throttles = [input.takeThrottleForStep(0), input.takeThrottleForStep(1)] as const;
     if (driving()) session?.step(throttles);
+    else if (!garage.isOpen) titleScene.step();
   },
   frame(dt) {
     if (session && driving()) {

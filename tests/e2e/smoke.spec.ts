@@ -22,7 +22,7 @@ async function startFromLights(page: Page): Promise<void> {
   await expect(page.locator('#intro')).toBeHidden();
   await expect(page.locator('#lights i.red').first()).toBeVisible({ timeout: 5_000 });
   // Green shows only briefly (and software WebGL renders few frames), so wait for the clock instead.
-  await expect(page.locator('#cur')).not.toHaveText('0:00.00', { timeout: 8_000 });
+  await expect(page.locator('#cur')).not.toHaveText('0:00.00', { timeout: 15_000 });
 }
 
 test('loads, drives on Space and switches camera on C', async ({ page }) => {

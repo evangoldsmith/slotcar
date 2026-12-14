@@ -1,10 +1,15 @@
 // The backdrop behind the menus: Pinewood Park seen from a camera that
-// slowly circles the track. The world is built the first time it is shown
-// and kept for the rest of the visit.
+// slowly circles the track, with two AI cars lapping it (silently). The
+// world and the race are built the first time the backdrop is shown and kept
+// for the rest of the visit.
 
 import * as THREE from 'three';
-import { buildTrack } from '../sim/track';
+import { aiWantsThrottle, buildSpeedProfile, type SpeedProfile } from '../sim/ai';
+import { getCar } from '../sim/cars';
+import { createRace, PLAYER_LANE, type Race } from '../sim/race';
 import { pinewoodPark } from '../sim/tracks/pinewoodPark';
+import { createCarView, type CarView } from './cars';
+import { createDustPuffs, type DustPuffs } from './particles';
 import type { View } from './renderer';
 import { buildWorld, type World } from './world';
 
@@ -13,41 +18,101 @@ const ORBIT_PERIOD = 90;
 /** The camera circles this far from the track's center and this high, units. */
 const ORBIT_RADIUS = 78;
 const ORBIT_HEIGHT = 46;
+const FOV = 55;
+/**
+ * Nothing is ever closer than about 40 units, so a far-off near plane keeps
+ * depth precision high and the track's thin layers from flickering.
+ */
+const CAMERA_NEAR = 5;
+/** The two show cars: the M2 in lane 1 (driven by the AI logic) and the 911 in lane 2. */
+const SHOW_CARS = { lane1: 'm2', lane2: '911' } as const;
+/** Lane 1's driver aims for this share of its speed profile, fraction. */
+const LANE_ONE_SKILL = 0.9;
+/** Any fixed seed: the show race only needs to look alive. */
+const SHOW_SEED = 2024;
 
 export interface TitleScene {
+  /** Advances the show race by one SIM_STEP. */
+  step(): void;
   render(view: View, dt: number): void;
 }
 
-export function createTitleScene(): TitleScene {
-  let world: World | null = null;
-  let angle = 0;
-  const center = new THREE.Vector3();
+interface Show {
+  world: World;
+  race: Race;
+  profile: SpeedProfile;
+  views: CarView[];
+  puffs: DustPuffs;
+  center: THREE.Vector3;
+}
+
+function buildShow(): Show {
+  const lane1Car = getCar(SHOW_CARS.lane1);
+  const lane2Car = getCar(SHOW_CARS.lane2);
+  const race = createRace({
+    seed: SHOW_SEED,
+    track: pinewoodPark,
+    playerCar: lane1Car,
+    rivalCar: lane2Car,
+  });
+  const world = buildWorld(race.track);
+  const xs = race.track.centerline.map((p) => p.x);
+  const zs = race.track.centerline.map((p) => p.z);
+  const center = new THREE.Vector3(
+    (Math.min(...xs) + Math.max(...xs)) / 2,
+    0,
+    (Math.min(...zs) + Math.max(...zs)) / 2,
+  );
+  const views = [
+    createCarView(world.scene, race.player, lane1Car.defaultPaint),
+    ...(race.rival ? [createCarView(world.scene, race.rival, lane2Car.defaultPaint)] : []),
+  ];
   return {
-    render(view, dt) {
-      if (!world) {
-        const track = buildTrack(pinewoodPark);
-        world = buildWorld(track);
-        const xs = track.centerline.map((p) => p.x);
-        const zs = track.centerline.map((p) => p.z);
-        center.set(
-          (Math.min(...xs) + Math.max(...xs)) / 2,
-          0,
-          (Math.min(...zs) + Math.max(...zs)) / 2,
-        );
+    world,
+    race,
+    profile: buildSpeedProfile(race.track.lanes[PLAYER_LANE], lane1Car.physics),
+    views,
+    puffs: createDustPuffs(world.scene),
+    center,
+  };
+}
+
+export function createTitleScene(): TitleScene {
+  let show: Show | null = null;
+  let angle = 0;
+  const camera = new THREE.PerspectiveCamera(FOV, 1, CAMERA_NEAR, 1);
+
+  return {
+    step() {
+      if (!show) return;
+      const { race, profile, puffs } = show;
+      const lane = race.track.lanes[PLAYER_LANE];
+      const throttle = aiWantsThrottle(race.player, lane, profile, LANE_ONE_SKILL);
+      for (const event of race.step({ playerThrottle: throttle })) {
+        if (event.type === 'deslot') puffs.spawn(event.x, event.z);
       }
-      angle += (dt / ORBIT_PERIOD) * Math.PI * 2;
-      const camera = view.camera;
-      if (camera.far !== world.cameraFar) {
+    },
+    render(view, dt) {
+      show ??= buildShow();
+      const { world, race, views, puffs, center } = show;
+      views[0].update(race.player);
+      if (race.rival) views[1]?.update(race.rival);
+      puffs.update(dt);
+
+      const aspect = innerWidth / innerHeight;
+      if (camera.aspect !== aspect || camera.far !== world.cameraFar) {
+        camera.aspect = aspect;
         camera.far = world.cameraFar;
         camera.updateProjectionMatrix();
       }
+      angle += (dt / ORBIT_PERIOD) * Math.PI * 2;
       camera.position.set(
         center.x + Math.cos(angle) * ORBIT_RADIUS,
         ORBIT_HEIGHT,
         center.z + Math.sin(angle) * ORBIT_RADIUS,
       );
       camera.lookAt(center);
-      view.render(world.scene);
+      view.render(world.scene, camera);
     },
   };
 }

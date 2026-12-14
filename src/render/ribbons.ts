@@ -4,11 +4,19 @@
 import * as THREE from 'three';
 import type { Track } from '../sim/track';
 
+/** Depth-offset units per layer (in steps of the depth buffer's smallest difference). */
+const LAYER_OFFSET_UNITS = 2;
+
 export interface StripOptions {
   /** Only the stretch between samples where this is true is drawn. */
   only?: (index: number) => boolean;
   castShadow?: boolean;
   receiveShadow?: boolean;
+  /**
+   * Draw order among strips stacked a hair apart: higher layers win the depth
+   * test even when the camera is far away and depth precision runs out.
+   */
+  layer?: number;
 }
 
 function stripMesh(
@@ -22,9 +30,16 @@ function stripMesh(
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
+  const layer = options.layer ?? 0;
   const mesh = new THREE.Mesh(
     geometry,
-    new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
+    new THREE.MeshLambertMaterial({
+      vertexColors: true,
+      side: THREE.DoubleSide,
+      polygonOffset: layer !== 0,
+      polygonOffsetFactor: -layer,
+      polygonOffsetUnits: -layer * LAYER_OFFSET_UNITS,
+    }),
   );
   mesh.castShadow = options.castShadow ?? false;
   mesh.receiveShadow = options.receiveShadow ?? true;

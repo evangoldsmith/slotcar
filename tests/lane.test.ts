@@ -35,7 +35,8 @@ describe('demo track lanes', () => {
 
   it('caps physics curvature at 1 / MIN_CORNER_RADIUS', () => {
     for (const lane of track.lanes) {
-      for (const k of lane.curvature) expect(Math.abs(k)).toBeLessThanOrEqual(1 / MIN_CORNER_RADIUS);
+      for (const k of lane.curvature)
+        expect(Math.abs(k)).toBeLessThanOrEqual(1 / MIN_CORNER_RADIUS);
     }
   });
 
@@ -51,7 +52,10 @@ describe('demo track lanes', () => {
   it('wraps sample() past the lap length and below zero', () => {
     for (const s of [0, 12.3, 100, player.length - 0.01]) {
       const here = sampleLane(player, s);
-      for (const wrapped of [sampleLane(player, s + player.length), sampleLane(player, s - player.length)]) {
+      for (const wrapped of [
+        sampleLane(player, s + player.length),
+        sampleLane(player, s - player.length),
+      ]) {
         expect(wrapped.index).toBe(here.index);
         expect(wrapped.x).toBeCloseTo(here.x, 6);
         expect(wrapped.z).toBeCloseTo(here.z, 6);

@@ -1,0 +1,200 @@
+// Car physics for one fixed step: throttle ramp, acceleration along the slot,
+// cornering load and slip, the deslot launch, the tumble and the respawn.
+// The car follows its slot exactly; the only control is the throttle.
+
+import type { CarState } from './car';
+import { sampleLane, type Lane, type LaneSample } from './lane';
+import { clamp } from './math';
+import type { Rng } from './rng';
+import { setVec3 } from './vec';
+import {
+  BOUNCE_HORIZONTAL_KEEP,
+  BOUNCE_SPIN_KEEP,
+  BOUNCE_VERTICAL_RESTITUTION,
+  DESLOT_FORWARD_SHARE,
+  DESLOT_OUTWARD_SHARE,
+  DESLOT_SPIN_X_MAX,
+  DESLOT_SPIN_Y_MIN,
+  DESLOT_SPIN_Y_RANGE,
+  DESLOT_SPIN_Z_MAX,
+  DESLOT_UP_PER_SPEED,
+  DESLOT_UP_SPEED,
+  GRIP,
+  LAUNCH_ACCELERATION,
+  LIFT_OFF_BRAKING,
+  LIFT_OFF_BRAKING_PER_SPEED,
+  RESPAWN_DELAY,
+  RESPAWN_DROP_HEIGHT,
+  RESPAWN_DROP_RATE,
+  RIDE_HEIGHT,
+  SLIP_GROWTH_RATE,
+  SLIP_HEAL_RATE,
+  SLIP_LIMIT,
+  TAIL_OUT_EASE_RATE,
+  TAIL_OUT_LOAD_RANGE,
+  TAIL_OUT_MAX_FROM_LOAD,
+  TAIL_OUT_PER_SLIP,
+  TAIL_OUT_START_LOAD,
+  THROTTLE_FALL_RATE,
+  THROTTLE_RISE_RATE,
+  TOP_SPEED,
+  TUMBLE_GRAVITY,
+} from './tuning';
+
+/** What happened to a car during one step, in the order it happened. */
+export type PhysicsEvent = 'lap' | 'deslot' | 'respawn';
+
+/** Moves the throttle toward fully on or fully off at the ramp rates. */
+export function rampThrottle(throttle: number, held: boolean, dt: number): number {
+  return held
+    ? Math.min(1, throttle + THROTTLE_RISE_RATE * dt)
+    : Math.max(0, throttle - THROTTLE_FALL_RATE * dt);
+}
+
+/** Acceleration along the slot: motor drive fading toward top speed, blended with lift-off braking, units/s². */
+export function longitudinalAcceleration(speed: number, throttle: number): number {
+  const drive = LAUNCH_ACCELERATION * throttle * (1 - speed / TOP_SPEED);
+  const braking = (1 - throttle) * (LIFT_OFF_BRAKING + LIFT_OFF_BRAKING_PER_SPEED * speed);
+  return drive - braking;
+}
+
+/** Lateral acceleration ÷ grip. Below 1 the car holds; above 1 it slides. */
+export function cornerLoad(speed: number, curvature: number): number {
+  return (speed * speed * Math.abs(curvature)) / GRIP;
+}
+
+/** Slip builds while the load is over the limit and heals once it is back under. */
+export function updateSlip(slip: number, load: number, dt: number): number {
+  return load > 1
+    ? slip + (load - 1) * SLIP_GROWTH_RATE * dt
+    : Math.max(0, slip - dt * SLIP_HEAL_RATE);
+}
+
+/** Highest speed at which a corner of this curvature stays at or under the grip limit, units/s. */
+export function cornerSafeSpeed(curvature: number): number {
+  return Math.sqrt(GRIP / Math.abs(curvature));
+}
+
+/** Tail-out angle the car eases toward: some from load past 60%, more from slip, turned with the corner. */
+function targetTailYaw(car: CarState, curvature: number): number {
+  const fromLoad =
+    clamp((car.cornerLoad - TAIL_OUT_START_LOAD) / TAIL_OUT_LOAD_RANGE, 0, 1) *
+    TAIL_OUT_MAX_FROM_LOAD;
+  return Math.sign(curvature) * (fromLoad + car.slip * TAIL_OUT_PER_SLIP);
+}
+
+/** Puts a slotted car at a point on its lane, easing the tail angle and the respawn drop-in. */
+export function placeInSlot(car: CarState, here: LaneSample, dt: number): void {
+  car.tailYaw +=
+    (targetTailYaw(car, here.curvature) - car.tailYaw) * Math.min(1, dt * TAIL_OUT_EASE_RATE);
+  car.dropIn = Math.max(0, car.dropIn - dt * RESPAWN_DROP_RATE);
+  car.heading = here.heading;
+  setVec3(
+    car.position,
+    here.x,
+    RIDE_HEIGHT + car.dropIn * car.dropIn * RESPAWN_DROP_HEIGHT,
+    here.z,
+  );
+  setVec3(car.rotation, 0, here.heading + car.tailYaw, 0);
+}
+
+/** Throws the car out of its slot: along its heading, outward from the corner and up, with a random spin. */
+export function deslot(car: CarState, here: LaneSample, rng: Rng): void {
+  car.mode = 'tumbling';
+  car.tumbleTime = 0;
+  car.respawnDistance = car.distance;
+
+  const turn = Math.sign(here.curvature) || 1;
+  const heading = car.heading;
+  const outward = heading - (turn * Math.PI) / 2;
+  const v = car.speed;
+  setVec3(
+    car.velocity,
+    Math.sin(heading) * v * DESLOT_FORWARD_SHARE + Math.sin(outward) * v * DESLOT_OUTWARD_SHARE,
+    DESLOT_UP_SPEED + v * DESLOT_UP_PER_SPEED,
+    Math.cos(heading) * v * DESLOT_FORWARD_SHARE + Math.cos(outward) * v * DESLOT_OUTWARD_SHARE,
+  );
+  const spinX = (rng() - 0.5) * 2 * DESLOT_SPIN_X_MAX;
+  const spinY = turn * (DESLOT_SPIN_Y_MIN + rng() * DESLOT_SPIN_Y_RANGE);
+  const spinZ = (rng() - 0.5) * 2 * DESLOT_SPIN_Z_MAX;
+  setVec3(car.spin, spinX, spinY, spinZ);
+
+  car.speed = 0;
+  car.throttle = 0;
+  car.slip = 0;
+  car.cornerLoad = 0;
+}
+
+/** One step of flying and bouncing. Returns true when the marshal puts the car back in its slot. */
+export function stepTumble(car: CarState, dt: number): boolean {
+  const { position, velocity, rotation, spin } = car;
+  car.tumbleTime += dt;
+  velocity.y -= TUMBLE_GRAVITY * dt;
+  position.x += velocity.x * dt;
+  position.y += velocity.y * dt;
+  position.z += velocity.z * dt;
+  rotation.x += spin.x * dt;
+  rotation.y += spin.y * dt;
+  rotation.z += spin.z * dt;
+
+  if (position.y < 0) {
+    position.y = 0;
+    velocity.y *= -BOUNCE_VERTICAL_RESTITUTION;
+    velocity.x *= BOUNCE_HORIZONTAL_KEEP;
+    velocity.z *= BOUNCE_HORIZONTAL_KEEP;
+    spin.x *= BOUNCE_SPIN_KEEP;
+    spin.y *= BOUNCE_SPIN_KEEP;
+    spin.z *= BOUNCE_SPIN_KEEP;
+  }
+
+  if (car.tumbleTime > RESPAWN_DELAY) {
+    car.mode = 'slotted';
+    car.distance = car.respawnDistance;
+    car.dropIn = 1;
+    setVec3(car.rotation, 0, 0, 0);
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Advances one car by one step and returns what happened.
+ * Before the race starts, slotted cars sit still on the grid.
+ */
+export function stepCar(
+  car: CarState,
+  lane: Lane,
+  throttleHeld: boolean,
+  dt: number,
+  raceStarted: boolean,
+  rng: Rng,
+): PhysicsEvent[] {
+  if (car.mode === 'tumbling') return stepTumble(car, dt) ? ['respawn'] : [];
+
+  if (!raceStarted) {
+    placeInSlot(car, sampleLane(lane, car.distance), dt);
+    return [];
+  }
+
+  const events: PhysicsEvent[] = [];
+  car.throttle = rampThrottle(car.throttle, throttleHeld, dt);
+  car.speed = Math.max(0, car.speed + longitudinalAcceleration(car.speed, car.throttle) * dt);
+  car.distance += car.speed * dt;
+  car.odometer += car.speed * dt;
+  if (car.distance >= lane.length) {
+    car.distance -= lane.length;
+    car.laps++;
+    events.push('lap');
+  }
+
+  const here = sampleLane(lane, car.distance);
+  car.cornerLoad = cornerLoad(car.speed, here.curvature);
+  car.slip = updateSlip(car.slip, car.cornerLoad, dt);
+  placeInSlot(car, here, dt);
+
+  if (car.slip > SLIP_LIMIT) {
+    deslot(car, here, rng);
+    events.push('deslot');
+  }
+  return events;
+}

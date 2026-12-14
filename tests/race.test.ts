@@ -1,0 +1,139 @@
+// Race-level tests: determinism and the pinned lap times. The player is driven
+// by the rival's AI logic at a fixed skill, so the test needs no hand-written
+// input timings. If tuning or geometry changes on purpose, update the inline
+// snapshot and say why in the commit.
+
+import { describe, expect, it } from 'vitest';
+import { aiWantsThrottle, buildSpeedProfile } from '../src/sim/ai';
+import { createRace, PLAYER_LANE, type RaceEvent } from '../src/sim/race';
+
+/** Skill for the scripted player: aims for this share of its lane's AI speed profile. */
+const SCRIPTED_PLAYER_SKILL = 0.95;
+
+interface RunResult {
+  playerLaps: number[];
+  rivalLaps: number[];
+  playerDeslots: number;
+  rivalDeslots: number;
+  events: RaceEvent[];
+}
+
+/** Runs a race until the player completes `laps` laps. */
+function runScriptedRace(
+  seed: number,
+  laps: number,
+  playerSkill = SCRIPTED_PLAYER_SKILL,
+): RunResult {
+  const race = createRace({ seed });
+  const lane = race.track.lanes[PLAYER_LANE];
+  const profile = buildSpeedProfile(lane);
+  const result: RunResult = {
+    playerLaps: [],
+    rivalLaps: [],
+    playerDeslots: 0,
+    rivalDeslots: 0,
+    events: [],
+  };
+  for (let i = 0; i < 120 * 60 * 5 && result.playerLaps.length < laps; i++) {
+    const playerThrottle = aiWantsThrottle(race.player, lane, profile, playerSkill);
+    for (const e of race.step({ playerThrottle })) {
+      result.events.push(e);
+      if (e.type === 'lapComplete')
+        (e.car === 'player' ? result.playerLaps : result.rivalLaps).push(e.lapTime);
+      if (e.type === 'deslot' && e.car === 'player') result.playerDeslots++;
+      if (e.type === 'deslot' && e.car === 'rival') result.rivalDeslots++;
+    }
+  }
+  return result;
+}
+
+const round = (times: number[]) => times.map((t) => Number(t.toFixed(6)));
+
+describe('race determinism', () => {
+  it('gives identical results for the same seed and inputs', () => {
+    const a = runScriptedRace(1234, 3);
+    const b = runScriptedRace(1234, 3);
+    expect(a.playerLaps).toEqual(b.playerLaps);
+    expect(a.rivalLaps).toEqual(b.rivalLaps);
+    expect(a.events).toEqual(b.events);
+  });
+
+  it('pins three laps of lap times', () => {
+    const { playerLaps, rivalLaps, playerDeslots, rivalDeslots } = runScriptedRace(1234, 3);
+    expect({
+      playerLaps: round(playerLaps),
+      rivalLaps: round(rivalLaps),
+      playerDeslots,
+      rivalDeslots,
+    }).toMatchInlineSnapshot(`
+      {
+        "playerDeslots": 0,
+        "playerLaps": [
+          13.366667,
+          12.741667,
+          12.775,
+        ],
+        "rivalDeslots": 0,
+        "rivalLaps": [
+          14.2,
+          13.325,
+        ],
+      }
+    `);
+  });
+
+  it('changes only the random parts with a different seed', () => {
+    const a = runScriptedRace(1, 4);
+    const b = runScriptedRace(2, 4);
+    // The player's laps don't depend on any random choice.
+    expect(a.playerLaps).toEqual(b.playerLaps);
+    // The rival's first lap is at its fixed starting skill; later laps use re-rolled skills.
+    expect(a.rivalLaps[0]).toBe(b.rivalLaps[0]);
+    expect(a.rivalLaps.slice(1)).not.toEqual(b.rivalLaps.slice(1));
+  });
+
+  it('keeps player lap times independent of crash spin when the player deslots', () => {
+    const a = runScriptedRace(1, 3, 1.15);
+    const b = runScriptedRace(2, 3, 1.15);
+    expect(a.playerDeslots).toBeGreaterThan(0);
+    expect(a.playerLaps).toEqual(b.playerLaps);
+    const firstDeslotSpin = (seed: number) => {
+      const race = createRace({ seed });
+      const lane = race.track.lanes[PLAYER_LANE];
+      const profile = buildSpeedProfile(lane);
+      for (let i = 0; i < 120 * 60; i++) {
+        race.step({ playerThrottle: aiWantsThrottle(race.player, lane, profile, 1.15) });
+        if (race.player.mode === 'tumbling') return { ...race.player.spin };
+      }
+      return null;
+    };
+    expect(firstDeslotSpin(1)).not.toEqual(firstDeslotSpin(2));
+  });
+});
+
+describe('race flow', () => {
+  it('waits on the grid until the first throttle press, then starts the clock', () => {
+    const race = createRace({ seed: 1 });
+    for (let i = 0; i < 120; i++) expect(race.step({ playerThrottle: false })).toEqual([]);
+    expect(race.timing.started).toBe(false);
+    expect(race.timing.clock).toBe(0);
+    expect(race.rival.speed).toBe(0);
+
+    expect(race.step({ playerThrottle: true })).toEqual([{ type: 'raceStart' }]);
+    expect(race.timing.started).toBe(true);
+    // At first the ramped throttle is too low to beat motor braking, as in the demo.
+    for (let i = 0; i < 60; i++) race.step({ playerThrottle: true });
+    expect(race.timing.clock).toBeCloseTo(61 / 120, 12);
+    expect(race.player.speed).toBeGreaterThan(0);
+    expect(race.rival.speed).toBeGreaterThan(0);
+  });
+
+  it('reports a new best only when a lap beats the previous best', () => {
+    const { events } = runScriptedRace(1234, 3);
+    const laps = events.filter((e) => e.type === 'lapComplete' && e.car === 'player');
+    const bests = events.filter((e) => e.type === 'newBest' && e.car === 'player');
+    expect(laps).toHaveLength(3);
+    expect(bests.length).toBeGreaterThanOrEqual(1);
+    expect(bests[0]).toMatchObject({ lap: 1 });
+  });
+});

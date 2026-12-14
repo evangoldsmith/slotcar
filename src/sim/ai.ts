@@ -1,0 +1,73 @@
+// The rival driver. It precomputes the fastest safe speed at every point of
+// its lane (with braking zones worked backwards from each corner), then holds
+// the throttle whenever it is below that speed times its skill. It drives with
+// exactly the same physics as the player, so it can deslot too.
+
+import type { CarState } from './car';
+import { sampleLane, type Lane } from './lane';
+import type { Rng } from './rng';
+import {
+  AI_CORNER_GRIP_SHARE,
+  AI_MIN_CURVATURE,
+  AI_PROFILE_BRAKING_PASSES,
+  AI_SKILL_MIN,
+  AI_SKILL_RANGE,
+  AI_START_SKILL,
+  GRIP,
+  LIFT_OFF_BRAKING,
+  LIFT_OFF_BRAKING_PER_SPEED,
+  TOP_SPEED,
+} from './tuning';
+
+/** Target speed at each lane sample, units/s. */
+export type SpeedProfile = Float64Array;
+
+export function buildSpeedProfile(lane: Lane): SpeedProfile {
+  const n = lane.count;
+  const profile = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const curvature = Math.max(AI_MIN_CURVATURE, Math.abs(lane.curvature[i]));
+    // Fastest speed that keeps corner load at AI_CORNER_GRIP_SHARE of the limit.
+    profile[i] = Math.min(TOP_SPEED, Math.sqrt((GRIP * AI_CORNER_GRIP_SHARE) / curvature));
+  }
+  // Work backwards: the speed at i can be no more than what lift-off braking
+  // can shed before i + 1. Two passes carry braking zones across the start line.
+  for (let pass = 0; pass < AI_PROFILE_BRAKING_PASSES; pass++) {
+    for (let i = n - 1; i >= 0; i--) {
+      const next = profile[(i + 1) % n];
+      const braking = LIFT_OFF_BRAKING + LIFT_OFF_BRAKING_PER_SPEED * next;
+      profile[i] = Math.min(
+        profile[i],
+        Math.sqrt(next * next + 2 * braking * lane.segmentLength[i]),
+      );
+    }
+  }
+  return profile;
+}
+
+/** True when the driver wants the throttle on: below its share of the profile speed here. */
+export function aiWantsThrottle(
+  car: CarState,
+  lane: Lane,
+  profile: SpeedProfile,
+  skill: number,
+): boolean {
+  const here = sampleLane(lane, car.distance);
+  return car.speed < profile[here.index] * skill;
+}
+
+export interface RivalDriver {
+  /** Share of the profile speed the rival aims for this lap. */
+  skill: number;
+  readonly profile: SpeedProfile;
+  readonly rng: Rng;
+}
+
+export function createRivalDriver(lane: Lane, rng: Rng): RivalDriver {
+  return { skill: AI_START_SKILL, profile: buildSpeedProfile(lane), rng };
+}
+
+/** Re-rolls the rival's skill at the end of each of its laps. */
+export function rollRivalSkill(driver: RivalDriver): void {
+  driver.skill = AI_SKILL_MIN + driver.rng() * AI_SKILL_RANGE;
+}

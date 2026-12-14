@@ -1,0 +1,104 @@
+// Every physics and AI constant in one place, with its unit and meaning.
+// These values set the game's feel; tests/race.test.ts pins the lap times
+// they produce, so a change here shows up in review.
+//
+// Units: distance in track units (a car is about 2 long), time in seconds,
+// angles in radians.
+
+// ---------- simulation clock ----------
+
+/** Fixed simulation step, seconds (120 Hz). */
+export const SIM_STEP = 1 / 120;
+
+// ---------- throttle and straight-line speed ----------
+
+/** Top speed, units/s (shown as about 125 mph). */
+export const TOP_SPEED = 34;
+/** Launch acceleration at full throttle from rest, units/s². Fades to 0 at top speed. */
+export const LAUNCH_ACCELERATION = 30;
+/** Motor braking when off throttle, constant part, units/s². */
+export const LIFT_OFF_BRAKING = 9;
+/** Motor braking when off throttle, part that grows with speed, (units/s²) per (unit/s). */
+export const LIFT_OFF_BRAKING_PER_SPEED = 0.45;
+/** Throttle rise rate while held, throttle fraction per second (full in 0.25 s). */
+export const THROTTLE_RISE_RATE = 4;
+/** Throttle fall rate when released, throttle fraction per second (zero in about 0.08 s). */
+export const THROTTLE_FALL_RATE = 12;
+
+// ---------- cornering and slip ----------
+
+/** Lateral acceleration the car can hold before it starts to slide, units/s². */
+export const GRIP = 22;
+/** Slip gained per second for each 1.0 of corner load above the limit, slip/s. */
+export const SLIP_GROWTH_RATE = 4;
+/** Slip above which the car deslots (flies off the track), slip units (dimensionless). */
+export const SLIP_LIMIT = 0.42;
+/** Slip lost per second once corner load is back at or under 1, slip/s. */
+export const SLIP_HEAL_RATE = 2;
+/** Tightest corner radius the grip model sees; sharper geometry is capped to this, units. */
+export const MIN_CORNER_RADIUS = 5.2;
+/** Curvature is averaged over this many samples either side of each point, samples. */
+export const CURVATURE_SMOOTHING_SAMPLES = 20;
+
+// ---------- visual tail-out (the car pivots on its front guide pin) ----------
+
+/** Corner load at which the tail starts to swing out, load fraction. */
+export const TAIL_OUT_START_LOAD = 0.6;
+/** Extra load over which the load-driven swing reaches its maximum, load fraction. */
+export const TAIL_OUT_LOAD_RANGE = 0.5;
+/** Maximum tail angle caused by corner load alone, radians. */
+export const TAIL_OUT_MAX_FROM_LOAD = 0.32;
+/** Extra tail angle per unit of slip, radians per slip unit. */
+export const TAIL_OUT_PER_SLIP = 0.9;
+/** How fast the tail angle eases toward its target, 1/s. */
+export const TAIL_OUT_EASE_RATE = 12;
+
+// ---------- deslot, tumble and respawn ----------
+
+/** Share of speed kept along the heading at deslot, fraction. */
+export const DESLOT_FORWARD_SHARE = 0.75;
+/** Share of speed thrown outward from the corner at deslot, fraction. */
+export const DESLOT_OUTWARD_SHARE = 0.4;
+/** Upward launch speed at deslot, constant part, units/s. */
+export const DESLOT_UP_SPEED = 3;
+/** Upward launch speed at deslot per unit of speed, (units/s) per (unit/s). */
+export const DESLOT_UP_PER_SPEED = 0.15;
+/** Maximum roll-axis (x) spin at deslot, either way, rad/s. */
+export const DESLOT_SPIN_X_MAX = 6;
+/** Minimum yaw (y) spin at deslot, turning with the corner, rad/s. */
+export const DESLOT_SPIN_Y_MIN = 4;
+/** Random extra yaw spin at deslot, rad/s. */
+export const DESLOT_SPIN_Y_RANGE = 6;
+/** Maximum z-axis spin at deslot, either way, rad/s. */
+export const DESLOT_SPIN_Z_MAX = 7;
+/** Gravity while tumbling, units/s² (toy scale). */
+export const TUMBLE_GRAVITY = 28;
+/** Vertical velocity kept on a bounce (sign flips), fraction. */
+export const BOUNCE_VERTICAL_RESTITUTION = 0.35;
+/** Horizontal velocity kept on a bounce, fraction. */
+export const BOUNCE_HORIZONTAL_KEEP = 0.6;
+/** Spin kept on a bounce, fraction. */
+export const BOUNCE_SPIN_KEEP = 0.55;
+/** Time from deslot to being put back in the slot, seconds. */
+export const RESPAWN_DELAY = 1.7;
+/** Height the marshal drops the car from when it is put back, units. */
+export const RESPAWN_DROP_HEIGHT = 1.6;
+/** How fast the drop-in finishes, drop fraction per second (0.25 s). */
+export const RESPAWN_DROP_RATE = 4;
+/** Height of the car's origin above the ground while in the slot, units. */
+export const RIDE_HEIGHT = 0.05;
+
+// ---------- rival AI ----------
+
+/** Share of grip the rival's speed profile plans to use in corners, fraction. */
+export const AI_CORNER_GRIP_SHARE = 0.92;
+/** Backward braking passes over the lane when building the speed profile (2 covers the wrap). */
+export const AI_PROFILE_BRAKING_PASSES = 2;
+/** Floor on |curvature| when computing a safe speed, so straights don't divide by zero, 1/units. */
+export const AI_MIN_CURVATURE = 1e-4;
+/** Rival skill for the first lap: share of the speed profile it aims for, fraction. */
+export const AI_START_SKILL = 0.89;
+/** Lowest skill rolled at the end of each rival lap, fraction. */
+export const AI_SKILL_MIN = 0.86;
+/** Width of the skill roll range above AI_SKILL_MIN, fraction (so 0.86 to 0.92). */
+export const AI_SKILL_RANGE = 0.06;

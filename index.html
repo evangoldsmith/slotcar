@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <title>Flat Out Slot Racing</title>
+    <meta
+      name="description"
+      content="A small 3D slot car racing game played in the browser with a single throttle button. Hold to accelerate, let go before corners, and if you carry too much speed the car flies off the track."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap"
+    />
+    <link rel="stylesheet" href="/src/ui/styles.css" />
+  </head>
+  <body>
+    <!-- The WebGL canvas is inserted first in <body> by src/render/scene.ts. -->
+    <div class="hud">
+      <div class="tl card">
+        <div class="lap"><b id="lapN">LAP 1</b><span id="cur">0:00.00</span></div>
+        <div class="sub"><span id="best">Best –</span><span id="last">Last –</span></div>
+        <div class="sub"><span id="offs">Offs 0</span><span id="rival">Rival lap 1</span></div>
+      </div>
+      <div class="tr">
+        <button class="ui-btn" id="bReset" aria-label="Restart" title="Restart (R)">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M4 12a8 8 0 1 0 2.4-5.7" />
+            <path d="M4 4v4h4" />
+          </svg>
+        </button>
+        <button class="ui-btn" id="bCam" aria-label="Change camera" title="Camera (C)">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linejoin="round"
+          >
+            <rect x="3" y="7" width="13" height="11" rx="2" />
+            <path d="m16 11 5-3v9l-5-3z" />
+          </svg>
+        </button>
+        <button class="ui-btn" id="bSnd" aria-label="Mute" title="Sound (M)">
+          <svg
+            id="sndIcon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M4 10v4h4l5 4V6L8 10z" />
+            <path d="M16.5 8.5a5 5 0 0 1 0 7" />
+          </svg>
+        </button>
+      </div>
+      <div class="bl card">
+        <div class="row"><span>Speed</span><span id="camName">Follow cam</span></div>
+        <div class="spd" id="spd">0 mph</div>
+        <div class="row" style="margin-top: 6px"><span>Corner load</span></div>
+        <div class="meter" id="meter"><i id="fill"></i></div>
+      </div>
+      <div class="go" id="go">GO</div>
+      <div class="toast" id="toast"></div>
+    </div>
+    <div class="intro" id="intro">
+      <div class="card">
+        <h1>Flat Out<small>Slot Racing</small></h1>
+        <p>One button. <b>Hold</b> to accelerate, <b>let go</b> to slow down.</p>
+        <p>Too much speed in a corner and your car flies off the track.</p>
+        <p style="font-size: 14px; opacity: 0.8">
+          Hold anywhere on screen, or <span class="k">Space</span> · <span class="k">C</span> camera
+          · <span class="k">R</span> restart
+        </p>
+        <div class="cta">Hold to start</div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

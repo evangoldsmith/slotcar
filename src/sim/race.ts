@@ -58,11 +58,15 @@ export interface RaceOptions {
   start?: 'firstPress' | 'lights';
   /** Laps to the finish, or null (default) for no finish. */
   laps?: number | null;
+  /** True when a second person drives the rival's car (local multiplayer); false (default) for the AI. */
+  rivalHuman?: boolean;
 }
 
 export interface RaceInput {
   /** Whether the player is holding the throttle during this step. */
   playerThrottle: boolean;
+  /** Whether the second player is holding the throttle (only read when the rival is human). */
+  rivalThrottle?: boolean;
 }
 
 export type RaceEvent =
@@ -102,17 +106,19 @@ export function createRace({
   rivalCar,
   start = 'firstPress',
   laps = null,
+  rivalHuman = false,
 }: RaceOptions): Race {
   const track = buildTrack(definition);
   const player = createCar('player', playerCar, PLAYER_LANE);
   const rival = rivalCar ? createCar('rival', rivalCar, RIVAL_LANE) : null;
-  const rivalDriver = rivalCar
-    ? createRivalDriver(
-        track.lanes[RIVAL_LANE],
-        rivalCar.physics,
-        createRng(deriveSeed(seed, RNG_STREAM.rivalSkill)),
-      )
-    : null;
+  const rivalDriver =
+    rivalCar && !rivalHuman
+      ? createRivalDriver(
+          track.lanes[RIVAL_LANE],
+          rivalCar.physics,
+          createRng(deriveSeed(seed, RNG_STREAM.rivalSkill)),
+        )
+      : null;
   const crashRngs: Record<RacerId, Rng> = {
     player: createRng(deriveSeed(seed, RNG_STREAM.playerCrash)),
     rival: createRng(deriveSeed(seed, RNG_STREAM.rivalCrash)),
@@ -120,14 +126,17 @@ export function createRace({
   const timing = createTiming();
   const cars = rival ? [player, rival] : [player];
   const racers: RacerId[] = rival ? ['player', 'rival'] : ['player'];
+  /** The racers people drive (the rival too in local multiplayer). */
+  const humans: RacerId[] = rival && rivalHuman ? ['player', 'rival'] : ['player'];
+  const carOf = (id: RacerId): CarState => (id === 'rival' && rival ? rival : player);
   const lights =
     start === 'lights'
       ? createStartLights(createRng(deriveSeed(seed, RNG_STREAM.startLights)))
       : null;
   const standings = createStandings();
   let over = false;
-  /** Drives the player's car home after the finish; built when first needed. */
-  let coolDownProfile: SpeedProfile | null = null;
+  /** Drive people's cars home after the finish; built when first needed. */
+  const coolDownProfiles: Partial<Record<RacerId, SpeedProfile>> = {};
 
   // Put the cars on the grid so they have a position before the first step.
   for (const car of cars) {
@@ -172,44 +181,60 @@ export function createRace({
     }
   }
 
-  /** Starts the race on the first press, or runs the start lights. */
-  function stepStart(throttleHeld: boolean, events: RaceEvent[]): void {
+  /**
+   * Starts the race on the first press, or runs the start lights. `held` is
+   * each driver's throttle; any of them arms the lights, and each one who
+   * presses during the reds gets a jump-start penalty.
+   */
+  function stepStart(held: Record<RacerId, boolean>, events: RaceEvent[]): void {
     if (timing.started) return;
+    const anyHeld = humans.some((id) => held[id]);
     if (!lights) {
-      if (throttleHeld) {
+      if (anyHeld) {
         startClock(timing);
         events.push({ type: 'raceStart' });
       }
       return;
     }
-    for (const event of stepStartLights(lights, throttleHeld, SIM_STEP)) {
+    if (lights.phase === 'lights') {
+      for (const id of humans) {
+        if (held[id] && standings[id].penalty === 0) {
+          standings[id].penalty += JUMP_START_PENALTY;
+          events.push({ type: 'jumpStart', car: id, penalty: JUMP_START_PENALTY });
+        }
+      }
+    }
+    for (const event of stepStartLights(lights, anyHeld, SIM_STEP)) {
       if (event.type === 'startLight') events.push(event);
-      else if (event.type === 'jumpStart') {
-        standings.player.penalty += JUMP_START_PENALTY;
-        events.push({ type: 'jumpStart', car: 'player', penalty: JUMP_START_PENALTY });
-      } else {
+      else {
         startClock(timing);
         events.push({ type: 'raceStart' });
       }
     }
   }
 
-  /** The player's throttle, or the cool-down driver's once the player has finished. */
-  function playerThrottleFor(held: boolean): boolean {
-    if (standings.player.finishTime === null) return held;
-    const lane = track.lanes[PLAYER_LANE];
-    coolDownProfile ??= buildSpeedProfile(lane, playerCar.physics);
-    return aiWantsThrottle(player, lane, coolDownProfile, COOL_DOWN_SKILL);
+  /** A person's throttle, or the cool-down driver's once that car has finished. */
+  function humanThrottle(id: RacerId, held: boolean): boolean {
+    if (standings[id].finishTime === null) return held;
+    const car = carOf(id);
+    const lane = track.lanes[car.laneIndex];
+    const profile = (coolDownProfiles[id] ??= buildSpeedProfile(lane, car.definition.physics));
+    return aiWantsThrottle(car, lane, profile, COOL_DOWN_SKILL);
   }
 
   function step(input: RaceInput): RaceEvent[] {
     const events: RaceEvent[] = [];
-    stepStart(input.playerThrottle, events);
-    const rivalThrottle =
-      rival && rivalDriver
+    const held: Record<RacerId, boolean> = {
+      player: input.playerThrottle,
+      rival: rivalHuman && (input.rivalThrottle ?? false),
+    };
+    stepStart(held, events);
+    const rivalThrottle = !rival
+      ? false
+      : rivalDriver
         ? aiWantsThrottle(rival, track.lanes[RIVAL_LANE], rivalDriver.profile, rivalDriver.skill)
-        : false;
-    stepOneCar(player, 'player', playerThrottleFor(input.playerThrottle), events);
+        : humanThrottle('rival', held.rival);
+    stepOneCar(player, 'player', humanThrottle('player', held.player), events);
     if (rival) stepOneCar(rival, 'rival', rivalThrottle, events);
     advanceClock(timing, SIM_STEP);
     if (timing.started) {

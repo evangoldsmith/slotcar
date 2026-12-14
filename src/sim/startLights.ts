@@ -1,6 +1,7 @@
 // The start lights. The first throttle press arms them and releasing it
 // begins the sequence: three reds come on one by one, then, after a seeded
-// random hold, green. Throttle while the reds are showing is a jump start.
+// random hold, green. (The race decides who jumped the start: anyone on the
+// throttle while the reds are showing.)
 
 import type { Rng } from './rng';
 import {
@@ -24,8 +25,6 @@ export interface StartLights {
   reds: number;
   /** When green comes on, seconds after the sequence began. */
   readonly greenAt: number;
-  /** True once the player has pressed the throttle before green. */
-  jumpStart: boolean;
 }
 
 export type StartLightEvent =
@@ -37,11 +36,10 @@ export function createStartLights(rng: Rng): StartLights {
     time: 0,
     reds: 0,
     greenAt: START_LIGHT_COUNT * START_LIGHT_INTERVAL + START_HOLD_MIN + rng() * START_HOLD_RANGE,
-    jumpStart: false,
   };
 }
 
-/** Advances the lights by one step with the player's throttle, returning what changed. */
+/** Advances the lights by one step; `throttleHeld` is true if anyone is on the throttle. */
 export function stepStartLights(
   lights: StartLights,
   throttleHeld: boolean,
@@ -56,10 +54,6 @@ export function stepStartLights(
       if (!throttleHeld) lights.phase = 'lights';
       break;
     case 'lights': {
-      if (throttleHeld && !lights.jumpStart) {
-        lights.jumpStart = true;
-        events.push({ type: 'jumpStart' });
-      }
       lights.time += dt;
       const reds = Math.min(START_LIGHT_COUNT, Math.floor(lights.time / START_LIGHT_INTERVAL));
       if (reds > lights.reds) {

@@ -2,12 +2,15 @@
 // camera, and the wiring from race events to HUD, sound and effects.
 // A race session has a rival, starts from the lights and runs the track's
 // laps to a results card; a test-drive session is solo, starts on the first
-// press and shows a ghost lap (see testDriveGhost.ts). Pausing is simply not
+// press and shows a ghost lap (see testDriveGhost.ts). In a two-player race
+// the rival's car is driven by a second person, and the view is either split
+// (a follow camera per player) or the table view. Pausing is simply not
 // calling step().
 
 import { createRace, type Race, type RaceEvent } from '../sim/race';
 import type { CarDefinition, CarPaint } from '../sim/carStats';
 import type { TrackDefinition } from '../sim/track';
+import * as THREE from 'three';
 import { createCameraRig, type CameraName } from '../render/camera';
 import { createCarView, type CarView } from '../render/cars';
 import { createDustPuffs } from '../render/particles';
@@ -15,6 +18,7 @@ import type { View } from '../render/renderer';
 import { buildWorld } from '../render/world';
 import type { Hud } from '../ui/hud';
 import type { Intro, IntroKind } from '../ui/intro';
+import type { DuoHud } from '../ui/duoHud';
 import type { Results } from '../ui/results';
 import type { StartLightsView } from '../ui/startLights';
 import { formatLapTime } from '../ui/format';
@@ -30,7 +34,11 @@ export interface SessionDeps {
   sound: Sound;
   lights: StartLightsView;
   results: Results;
+  duoHud: DuoHud;
 }
+
+/** Each player's throttle: player 1 (or the only player) first. */
+export type Throttles = readonly [boolean, boolean];
 
 export interface Entrant {
   car: CarDefinition;
@@ -45,19 +53,23 @@ export interface SessionSetup {
   cameraName: CameraName;
   /** Test drive only: records and shows ghost laps. */
   ghost?: TestDriveGhost;
+  /** A race where a second person drives the rival's car. */
+  twoPlayer?: boolean;
 }
 
 export interface Session {
   readonly kind: SessionKind;
   readonly player: Entrant;
   readonly cameraName: CameraName;
-  /** One fixed simulation step with the player's throttle. */
-  step(throttle: boolean): void;
+  readonly twoPlayer: boolean;
+  /** One fixed simulation step with each player's throttle. */
+  step(throttles: Throttles): void;
   /** Positions models, updates HUD and sound, and draws. */
-  frame(dt: number, throttleHeld: boolean): void;
+  frame(dt: number, held: Throttles): void;
   /** Starts over on the grid, with the intro card up. */
   restart(): void;
-  cycleCamera(): CameraName;
+  /** Switches camera (split screen and table view in two-player) and returns its name. */
+  cycleCamera(): string;
   /** Jumps the camera to its target, e.g. after a resize. */
   snapCamera(): void;
   dispose(): void;
@@ -67,8 +79,9 @@ export interface Session {
 const newSeed = () => Math.floor(Math.random() * 2 ** 32);
 
 export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
-  const { view, hud, intro, sound, lights, results } = deps;
+  const { view, hud, intro, sound, lights, results, duoHud } = deps;
   const racing = setup.kind === 'race';
+  const twoPlayer = racing && !!setup.twoPlayer && setup.rival !== null;
   const newRace = (): Race =>
     createRace({
       seed: newSeed(),
@@ -77,6 +90,7 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
       rivalCar: setup.rival?.car ?? null,
       start: racing ? 'lights' : 'firstPress',
       laps: racing ? setup.track.laps : null,
+      rivalHuman: twoPlayer,
     });
 
   let race = newRace();
@@ -87,20 +101,49 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
   const playerView: CarView = createCarView(world.scene, race.player, setup.player.paint);
   const rivalView: CarView | null =
     race.rival && setup.rival ? createCarView(world.scene, race.rival, setup.rival.paint) : null;
-  const cameraRig = createCameraRig(view.camera, race.track, setup.cameraName);
+  const cameraRig = createCameraRig(
+    view.camera,
+    race.track,
+    twoPlayer ? 'Table view' : setup.cameraName,
+  );
+  // Two players: a follow camera each for the split screen, or the table view.
+  const splitCameras = twoPlayer
+    ? [0, 1].map(
+        () => new THREE.PerspectiveCamera(view.camera.fov, 1, view.camera.near, world.cameraFar),
+      )
+    : [];
+  const splitRigs = splitCameras.map((camera) => createCameraRig(camera, race.track, 'Follow cam'));
+  let split = twoPlayer && setup.cameraName !== 'Table view';
   const ghost = setup.ghost ?? null;
   ghost?.attach(world.scene, race.track);
 
-  const introKind: IntroKind = setup.kind === 'race' ? 'race' : 'testDrive';
+  const introKind: IntroKind = twoPlayer ? 'twoPlayer' : racing ? 'race' : 'testDrive';
   document.body.classList.toggle('mode-test', setup.kind === 'testDrive');
   hud.setCameraName(cameraRig.name);
+  duoHud.show(
+    twoPlayer && setup.rival
+      ? {
+          player: { name: 'P1 · ' + setup.player.car.name, paint: setup.player.paint },
+          rival: { name: 'P2 · ' + setup.rival.car.name, paint: setup.rival.paint },
+        }
+      : null,
+  );
   hud.showCar(setup.kind === 'testDrive' ? setup.player.car : null);
   intro.show(introKind);
 
-  const names = {
-    player: 'You · ' + setup.player.car.name,
-    rival: 'Rival · ' + (setup.rival?.car.name ?? ''),
-  };
+  const names = twoPlayer
+    ? {
+        player: 'Player 1 · ' + setup.player.car.name,
+        rival: 'Player 2 · ' + (setup.rival?.car.name ?? ''),
+      }
+    : {
+        player: 'You · ' + setup.player.car.name,
+        rival: 'Rival · ' + (setup.rival?.car.name ?? ''),
+      };
+  /** Toasts name the player in two-player races. */
+  const toastFor = (car: string, text: string) =>
+    twoPlayer ? (car === 'player' ? 'P1 ' : 'P2 ') + text : text;
+  const isHuman = (car: string) => car === 'player' || twoPlayer;
 
   function handleEvent(event: RaceEvent): void {
     switch (event.type) {
@@ -111,15 +154,15 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
       case 'deslot':
         puffs.spawn(event.x, event.z);
         sound.crash();
-        if (event.car === 'player') hud.showToast('OFF!');
+        if (isHuman(event.car)) hud.showToast(toastFor(event.car, 'OFF!'));
         break;
       case 'respawn':
-        if (event.car === 'player') hud.showToast('Back on!', true);
+        if (isHuman(event.car)) hud.showToast(toastFor(event.car, 'Back on!'), true);
         break;
       case 'lapComplete':
-        if (event.car === 'player') {
+        if (isHuman(event.car)) {
           const label = event.isNewBest && event.lap > 1 ? 'New best ' : 'Lap ';
-          hud.showToast(label + formatLapTime(event.lapTime), true);
+          hud.showToast(toastFor(event.car, label + formatLapTime(event.lapTime)), true);
         }
         break;
       case 'newBest':
@@ -128,14 +171,14 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
         sound.beep(false);
         break;
       case 'jumpStart':
-        hud.showToast('Jump start! +' + event.penalty + ' s', true);
+        hud.showToast(toastFor(event.car, 'Jump start! +' + event.penalty + ' s'), true);
         break;
       case 'finish':
         // When the player finishes last the results card opens at once instead.
-        if (event.car === 'player' && !race.over) hud.showToast('Finish!');
+        if (isHuman(event.car) && !race.over) hud.showToast(toastFor(event.car, 'Finish!'));
         break;
       case 'raceOver':
-        results.show(race, event.order, names);
+        results.show(race, event.order, names, twoPlayer);
         break;
     }
   }
@@ -144,14 +187,17 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
     kind: setup.kind,
     player: setup.player,
     get cameraName() {
+      if (twoPlayer) return split ? 'Follow cam' : 'Table view';
       return cameraRig.name;
     },
-    step(throttle) {
-      const events = race.step({ playerThrottle: throttle });
+    twoPlayer,
+    step([throttle, secondThrottle]) {
+      const events = race.step({ playerThrottle: throttle, rivalThrottle: secondThrottle });
       ghost?.afterStep(throttle, race.player, events);
       for (const event of events) handleEvent(event);
     },
-    frame(dt, throttleHeld) {
+    frame(dt, held) {
+      const throttleHeld = held[0] || (twoPlayer && held[1]);
       puffs.update(dt);
       playerView.update(race.player);
       if (rivalView && race.rival) rivalView.update(race.rival);
@@ -159,18 +205,30 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
       if (race.lights?.phase === 'lights') intro.hide();
       lights.update(race.lights, race.timing.clock);
       cameraRig.update(dt, race.player);
-      hud.update(race, throttleHeld, ghost ? ghost.bestLap() : race.timing.cars.player.bestLap);
+      if (race.rival) {
+        splitRigs[0]?.update(dt, race.player);
+        splitRigs[1]?.update(dt, race.rival);
+      }
+      if (twoPlayer) duoHud.update(race, held, split && innerHeight > innerWidth * 0.9);
+      else hud.update(race, held[0], ghost ? ghost.bestLap() : race.timing.cars.player.bestLap);
       if (ghost) {
         hud.setInfo(ghost.label());
         hud.setBests(ghost.bests());
       }
       hud.tick(dt);
+      // One motor sound: in two-player it follows whichever car is faster.
+      const loudest =
+        twoPlayer && race.rival && race.rival.speed > race.player.speed ? race.rival : race.player;
       sound.updateMotor({
-        speed: race.player.speed,
+        speed: loudest.speed,
         throttleHeld,
-        onTrack: race.player.mode === 'slotted',
+        onTrack: loudest.mode === 'slotted',
       });
-      view.render(world.scene);
+      if (split && splitCameras.length === 2) {
+        view.renderSplit(world.scene, splitCameras[0], splitCameras[1]);
+      } else {
+        view.render(world.scene);
+      }
     },
     restart() {
       race = newRace();
@@ -178,17 +236,26 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
       ghost?.reset();
       intro.show(introKind);
       cameraRig.snap();
+      for (const rig of splitRigs) rig.snap();
     },
     cycleCamera() {
+      if (twoPlayer) {
+        split = !split;
+        const name = split ? 'Split screen' : 'Table view';
+        hud.showToast(name, true);
+        return name;
+      }
       const name = cameraRig.cycle();
       hud.setCameraName(name);
       return name;
     },
     snapCamera() {
       cameraRig.snap();
+      for (const rig of splitRigs) rig.snap();
     },
     dispose() {
       results.hide();
+      duoHud.show(null);
       lights.update(null, 0);
       ghost?.detach();
       world.dispose();

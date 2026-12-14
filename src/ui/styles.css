@@ -230,6 +230,161 @@ canvas {
   font-size: clamp(22px, 5.5vw, 34px);
 }
 
+/* ---------- menus ---------- */
+
+body.in-menu .hud,
+body.in-menu .intro {
+  display: none;
+}
+.menu {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+.menu[hidden] {
+  display: none;
+}
+.menu-panel {
+  width: min(520px, 100%);
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  touch-action: pan-y;
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 6px 0 rgba(29, 36, 51, 0.2);
+}
+.menu h1 {
+  margin: 0 0 8px;
+  text-align: center;
+  font-size: 48px;
+  line-height: 1.05;
+  color: var(--red);
+}
+.menu h1 small {
+  display: block;
+  font-size: 22px;
+  color: var(--ink);
+  font-weight: 600;
+}
+.menu h2 {
+  margin: 0;
+  font-size: 28px;
+  color: var(--red);
+}
+.menu h3 {
+  margin: 6px 0 0;
+  font-size: 17px;
+}
+.menu-buttons {
+  display: grid;
+  gap: 10px;
+}
+.menu-buttons.row {
+  grid-template-columns: 1fr 1fr;
+  margin-top: 6px;
+}
+.choice-row,
+.track-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+}
+.car-tab[aria-checked='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+.car-tab:disabled {
+  cursor: default;
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+.car-tab .note {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+}
+.menu-players {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+}
+.menu-note {
+  margin: 0;
+  font-size: 14px;
+  opacity: 0.8;
+}
+.big-btn.danger {
+  background: var(--ink);
+  color: #fff;
+}
+#rMenu {
+  background: #e5e1d6;
+  color: var(--ink);
+  box-shadow: 0 4px 0 rgba(29, 36, 51, 0.18);
+}
+
+/* ---------- two players ---------- */
+
+body.mode-duo .tl,
+body.mode-duo .bl,
+body.mode-duo #go {
+  display: none;
+}
+.duo[hidden] {
+  display: none;
+}
+.duo-card {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 12px);
+  border-left: 6px solid var(--paint, var(--red));
+}
+.duo-name {
+  font-size: 13px;
+  font-weight: 700;
+}
+#duoP1 {
+  left: calc(env(safe-area-inset-left) + 12px);
+}
+#duoP2 {
+  left: calc(50% + 12px);
+}
+.duo.stacked #duoP2 {
+  left: calc(env(safe-area-inset-left) + 12px);
+  top: calc(50% + 12px);
+}
+.go-duo {
+  width: 92px;
+  height: 92px;
+  font-size: 22px;
+  line-height: 1;
+  text-align: center;
+}
+.go-duo small {
+  display: block;
+  font-size: 13px;
+  opacity: 0.85;
+}
+#go1 {
+  right: auto;
+  left: calc(env(safe-area-inset-left) + 16px);
+}
+#go2 {
+  background: #3a7bff;
+  box-shadow:
+    0 7px 0 #2552b8,
+    0 10px 18px rgba(0, 0, 0, 0.2);
+}
+#go2.on {
+  box-shadow:
+    0 2px 0 #2552b8,
+    0 4px 8px rgba(0, 0, 0, 0.2);
+}
+
 /* ---------- start lights ---------- */
 
 .lights {

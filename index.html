@@ -27,6 +27,21 @@
         <div class="sub"><span id="offs">Offs 0</span><span id="rival">Rival lap 1</span></div>
       </div>
       <div class="tr">
+        <button class="ui-btn" id="bMenu" aria-label="Menu" title="Menu (Esc)">
+          <svg
+            viewBox="0 0 24 24"
+            width="22"
+            height="22"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M4 11 12 4l8 7" />
+            <path d="M6 10v9h12v-9" />
+          </svg>
+        </button>
         <button class="ui-btn" id="bGarage" aria-label="Garage" title="Garage (G)">
           <svg
             viewBox="0 0 24 24"
@@ -98,6 +113,20 @@
       <div class="go" id="go">GO</div>
       <div class="toast" id="toast"></div>
       <div class="lights card" id="lights" hidden></div>
+      <div class="duo" id="duo" hidden>
+        <div class="duo-card card" id="duoP1">
+          <div class="duo-name">Player 1</div>
+          <div class="lap"><b class="duo-lap">LAP 1</b><span class="duo-time">0:00.00</span></div>
+          <div class="sub duo-info">Gap – · Offs 0</div>
+        </div>
+        <div class="duo-card card" id="duoP2">
+          <div class="duo-name">Player 2</div>
+          <div class="lap"><b class="duo-lap">LAP 1</b><span class="duo-time">0:00.00</span></div>
+          <div class="sub duo-info">Gap – · Offs 0</div>
+        </div>
+        <div class="go go-duo" id="go1">P1<small>W</small></div>
+        <div class="go go-duo" id="go2">P2<small>↑</small></div>
+      </div>
     </div>
     <div class="intro" id="intro">
       <div class="card" id="introRace">
@@ -120,6 +149,15 @@
         </p>
         <div class="cta">Hold to start</div>
       </div>
+      <div class="card" id="introDuo" hidden>
+        <h1>Two players<small>Same track, same screen</small></h1>
+        <p><b>Player 1:</b> hold <span class="k">W</span> or the left half of the screen.</p>
+        <p><b>Player 2:</b> hold <span class="k">↑</span> or the right half.</p>
+        <p style="font-size: 14px; opacity: 0.8">
+          <span class="k">C</span> split screen or table view · <span class="k">R</span> restart
+        </p>
+        <div class="cta">Either player taps to start the lights</div>
+      </div>
     </div>
     <div class="results" id="results" hidden>
       <div class="card">
@@ -129,8 +167,12 @@
         <div class="results-buttons">
           <button id="rAgain">Race again</button>
           <button id="rGarage">Garage</button>
+          <button id="rMenu">Menu</button>
         </div>
       </div>
+    </div>
+    <div class="menu" id="menu" hidden>
+      <div class="menu-panel card" id="menuPanel"></div>
     </div>
     <div class="garage" id="garage" hidden></div>
     <script type="module" src="/src/main.ts"></script>

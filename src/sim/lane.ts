@@ -1,9 +1,11 @@
 // Lane geometry. A lane is the path of one slot: the centerline shifted
 // sideways by a fixed offset. For each sample it stores the distance along
-// the lane, the heading and the (smoothed) curvature that the physics reads.
+// the lane, the heading and the (smoothed) curvature that the physics reads,
+// and the road's height. Distances and curvature are measured flat (x and z);
+// height is only for drawing and placing the car.
 
-import { CURVATURE_SMOOTHING_SAMPLES, MIN_CORNER_RADIUS } from './tuning';
-import { clamp, wrapAngle, wrapDistance } from './math';
+import { CURVATURE_SMOOTHING_SAMPLES, MIN_CORNER_RADIUS, PITCH_HALF_SPAN } from './tuning';
+import { clamp, smoothLoop, wrapAngle, wrapDistance } from './math';
 import { headingBetween, type Vec2 } from './vec';
 
 export interface Lane {
@@ -21,6 +23,8 @@ export interface Lane {
   readonly rawCurvature: Float64Array;
   /** Smoothed curvature at sample i, and capped at 1/MIN_CORNER_RADIUS if the lane was built with the cap, 1/units. */
   readonly curvature: Float64Array;
+  /** Height of the road surface at sample i, units (0 is the ground). */
+  readonly elevation: Float64Array;
   /** Lap length, units. */
   readonly length: number;
 }
@@ -35,6 +39,8 @@ export interface LaneSample {
   heading: number;
   /** 1/units, signed. */
   curvature: number;
+  /** Road height, units. */
+  elevation: number;
 }
 
 /**
@@ -54,21 +60,11 @@ export function loopNormals(points: readonly Vec2[]): Vec2[] {
   });
 }
 
-/** Moving average over ±radius samples, wrapping around the loop. */
-function smoothLoop(values: Float64Array, radius: number): Float64Array {
-  const n = values.length;
-  const smoothed = new Float64Array(n);
-  for (let i = 0; i < n; i++) {
-    let sum = 0;
-    for (let d = -radius; d <= radius; d++) sum += values[(i + d + n) % n];
-    smoothed[i] = sum / (2 * radius + 1);
-  }
-  return smoothed;
-}
-
 export interface LaneOptions {
   /** Cap |curvature| at 1/MIN_CORNER_RADIUS. The physics lanes use it; curbs and bales don't. */
   capCurvature: boolean;
+  /** Road height per centerline sample, units. Flat (all 0) if left out. */
+  elevation?: Float64Array;
 }
 
 /** Builds a lane offset from a closed centerline along its normals. */
@@ -76,7 +72,7 @@ export function buildLane(
   centerline: readonly Vec2[],
   normals: readonly Vec2[],
   offset: number,
-  { capCurvature }: LaneOptions,
+  { capCurvature, elevation }: LaneOptions,
 ): Lane {
   const n = centerline.length;
   const points = centerline.map((p, i) => ({
@@ -122,6 +118,7 @@ export function buildLane(
     heading,
     rawCurvature,
     curvature,
+    elevation: elevation ?? new Float64Array(n),
     length: cumulative[n],
   };
 }
@@ -148,7 +145,15 @@ export function sampleLane(lane: Lane, distance: number): LaneSample {
     z: a.z + (b.z - a.z) * f,
     heading: lane.heading[i] + wrapAngle(lane.heading[j] - lane.heading[i]) * f,
     curvature: lane.curvature[i] + (lane.curvature[j] - lane.curvature[i]) * f,
+    elevation: lane.elevation[i] + (lane.elevation[j] - lane.elevation[i]) * f,
   };
+}
+
+/** Pitch of the road at a distance, radians: positive when it climbs in the driving direction. */
+export function laneSlopeAngle(lane: Lane, distance: number): number {
+  const ahead = sampleLane(lane, distance + PITCH_HALF_SPAN).elevation;
+  const behind = sampleLane(lane, distance - PITCH_HALF_SPAN).elevation;
+  return Math.atan2(ahead - behind, 2 * PITCH_HALF_SPAN);
 }
 
 /** Tightest radius of the raw (unsmoothed) curvature, units. */

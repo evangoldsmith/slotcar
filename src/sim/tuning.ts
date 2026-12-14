@@ -105,6 +105,8 @@ export const RESPAWN_DROP_HEIGHT = 1.6;
 export const RESPAWN_DROP_RATE = 4;
 /** Height of the car's origin above the ground while in the slot, units. */
 export const RIDE_HEIGHT = 0.05;
+/** A slotted car is pitched by the road's slope measured this far ahead of and behind it, units. */
+export const PITCH_HALF_SPAN = 0.8;
 
 // ---------- rival AI ----------
 

@@ -4,7 +4,7 @@
 
 import type { CarState } from './car';
 import type { CarPhysics } from './carStats';
-import { sampleLane, type Lane, type LaneSample } from './lane';
+import { laneSlopeAngle, sampleLane, type Lane, type LaneSample } from './lane';
 import { clamp } from './math';
 import type { Rng } from './rng';
 import { setVec3 } from './vec';
@@ -91,8 +91,12 @@ function targetTailYaw(car: CarState, curvature: number): number {
   );
 }
 
-/** Puts a slotted car at a point on its lane, easing the tail angle and the respawn drop-in. */
-export function placeInSlot(car: CarState, here: LaneSample, dt: number): void {
+/**
+ * Puts a slotted car at a point on its lane, at the road's height and pitched
+ * with its slope (`pitch`, radians, positive uphill), easing the tail angle and
+ * the respawn drop-in.
+ */
+export function placeInSlot(car: CarState, here: LaneSample, dt: number, pitch = 0): void {
   car.tailYaw +=
     (targetTailYaw(car, here.curvature) - car.tailYaw) * Math.min(1, dt * TAIL_OUT_EASE_RATE);
   car.dropIn = Math.max(0, car.dropIn - dt * RESPAWN_DROP_RATE);
@@ -100,10 +104,11 @@ export function placeInSlot(car: CarState, here: LaneSample, dt: number): void {
   setVec3(
     car.position,
     here.x,
-    RIDE_HEIGHT + car.dropIn * car.dropIn * RESPAWN_DROP_HEIGHT,
+    here.elevation + RIDE_HEIGHT + car.dropIn * car.dropIn * RESPAWN_DROP_HEIGHT,
     here.z,
   );
-  setVec3(car.rotation, 0, here.heading + car.tailYaw, 0);
+  // Nose up is a negative turn about x (the car faces +z); "+ 0" keeps a flat road at +0, not -0.
+  setVec3(car.rotation, -pitch + 0, here.heading + car.tailYaw, 0);
 }
 
 /** Throws the car out of its slot: along its heading, outward from the corner and up, with a random spin. */
@@ -180,7 +185,7 @@ export function stepCar(
   if (car.mode === 'tumbling') return stepTumble(car, dt) ? ['respawn'] : [];
 
   if (!raceStarted) {
-    placeInSlot(car, sampleLane(lane, car.distance), dt);
+    placeInSlot(car, sampleLane(lane, car.distance), dt, laneSlopeAngle(lane, car.distance));
     return [];
   }
 
@@ -202,7 +207,7 @@ export function stepCar(
   const here = sampleLane(lane, car.distance);
   car.cornerLoad = cornerLoad(car.speed, here.curvature, physics.grip);
   car.slip = updateSlip(car.slip, car.cornerLoad, dt);
-  placeInSlot(car, here, dt);
+  placeInSlot(car, here, dt, laneSlopeAngle(lane, car.distance));
 
   if (car.slip > physics.slipLimit) {
     deslot(car, here, rng);

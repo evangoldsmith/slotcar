@@ -8,7 +8,7 @@ import { aiWantsThrottle, createRivalDriver, rollRivalSkill, type RivalDriver } 
 import { createCar, type CarState } from './car';
 import type { CarDefinition } from './carStats';
 import { placeInSlot, stepCar } from './physics';
-import { sampleLane } from './lane';
+import { laneSlopeAngle, sampleLane } from './lane';
 import { createRng, deriveSeed, type Rng } from './rng';
 import { buildTrack, type Track, type TrackDefinition } from './track';
 import {
@@ -81,7 +81,8 @@ export function createRace({ seed, track: definition, playerCar, rivalCar }: Rac
 
   // Put the cars on the grid so they have a position before the first step.
   for (const car of cars) {
-    placeInSlot(car, sampleLane(track.lanes[car.laneIndex], car.distance), 0);
+    const lane = track.lanes[car.laneIndex];
+    placeInSlot(car, sampleLane(lane, car.distance), 0, laneSlopeAngle(lane, car.distance));
   }
 
   function stepOneCar(

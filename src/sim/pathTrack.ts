@@ -1,0 +1,177 @@
+// Geometry of a JSON track: the path is parsed, resampled evenly and smoothed
+// in map units, converted to world units, and then the crossover is found and
+// raised into a bridge. Finally the loop is turned so that sample 0 sits on
+// the start/finish line. Same steps and values as the track viewer's
+// buildGeometry (reference/track-viewer.html).
+
+import { loopNormals } from './lane';
+import { smoothLoop } from './math';
+import { parsePath, resampleClosed, smoothClosed } from './path';
+import type { TrackCrossing, TrackGeometry } from './track';
+import { mapToWorld, type TrackData } from './trackData';
+import type { Vec2 } from './vec';
+
+/** Resampling step along the path, map units. */
+const RESAMPLE_STEP = 1.2;
+/** Smoothing of the resampled points: passes of a ±radius moving average. */
+const SMOOTH_PASSES = 2;
+const SMOOTH_RADIUS = 2;
+/** Samples within this distance of the crossover point can be one of its passes, units. */
+const CROSSING_SEARCH_RADIUS = 3;
+/** A pass is a sample closer to the crossover point than its neighbors this many samples either way. */
+const CROSSING_WINDOW = 40;
+/** The upper pass's direction must match crossover.upperHeading at least this well (cosine). */
+const UPPER_HEADING_MATCH = 0.7;
+/** Smoothing of the road height, ± samples. */
+const ELEVATION_SMOOTHING = 6;
+/** The lower road's optional lift ramps over this distance either side, map units. */
+const LOWER_RAISE_RAMP = 70;
+/** The start line can't sit where the bridge has raised the road more than this, units. */
+export const START_MAX_BUMP = 0.1;
+
+function smoothstep(x: number): number {
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+  return x * x * (3 - 2 * x);
+}
+
+/** Distance between two samples along the loop, the shorter way round, units. */
+function loopDistance(cumulative: Float64Array, a: number, b: number): number {
+  const length = cumulative[cumulative.length - 1];
+  const d = Math.abs(cumulative[a] - cumulative[b]);
+  return Math.min(d, length - d);
+}
+
+/** The world centerline of a track, before the start rotation. */
+export function worldCenterline(data: TrackData): Vec2[] {
+  const map = smoothClosed(
+    resampleClosed(parsePath(data.path), RESAMPLE_STEP),
+    SMOOTH_PASSES,
+    SMOOTH_RADIUS,
+  );
+  return map.map((p) => mapToWorld(data, p));
+}
+
+/** Unit tangent at each sample, from its neighbors. */
+function tangents(points: readonly Vec2[]): Vec2[] {
+  const n = points.length;
+  return points.map((_, i) => {
+    const a = points[(i - 1 + n) % n];
+    const b = points[(i + 1) % n];
+    const length = Math.hypot(b.x - a.x, b.z - a.z);
+    return { x: (b.x - a.x) / length, z: (b.z - a.z) / length };
+  });
+}
+
+function cumulativeLengths(points: readonly Vec2[]): Float64Array {
+  const n = points.length;
+  const cumulative = new Float64Array(n + 1);
+  for (let i = 0; i < n; i++) {
+    const a = points[i];
+    const b = points[(i + 1) % n];
+    cumulative[i + 1] = cumulative[i] + Math.hypot(b.x - a.x, b.z - a.z);
+  }
+  return cumulative;
+}
+
+/**
+ * Samples where the loop passes the crossover point: closest to it within
+ * CROSSING_SEARCH_RADIUS, and closer than every sample ±CROSSING_WINDOW away.
+ */
+export function crossingPasses(points: readonly Vec2[], at: Vec2): number[] {
+  const n = points.length;
+  const distance = points.map((p) => Math.hypot(p.x - at.x, p.z - at.z));
+  const passes: number[] = [];
+  for (let i = 0; i < n; i++) {
+    if (distance[i] > CROSSING_SEARCH_RADIUS) continue;
+    let isMinimum = true;
+    for (let d = -CROSSING_WINDOW; d <= CROSSING_WINDOW && isMinimum; d++) {
+      if (distance[(i + d + n) % n] < distance[i]) isMinimum = false;
+    }
+    if (isMinimum) passes.push(i);
+  }
+  return passes;
+}
+
+function findCrossing(data: TrackData, points: readonly Vec2[]): TrackCrossing | null {
+  const crossover = data.crossover;
+  if (!crossover) return null;
+  const passes = crossingPasses(points, mapToWorld(data, crossover.at));
+  if (passes.length !== 2) {
+    throw new Error(
+      `Track "${data.id}": crossover.at should have exactly two passes nearby, found ${passes.length}`,
+    );
+  }
+  const [hx, hy] = crossover.upperHeading;
+  const headingLength = Math.hypot(hx, hy);
+  const tangent = tangents(points);
+  const matches = passes.filter(
+    (i) => (tangent[i].x * hx + tangent[i].z * hy) / headingLength > UPPER_HEADING_MATCH,
+  );
+  if (matches.length !== 1) {
+    throw new Error(
+      `Track "${data.id}": exactly one pass should match crossover.upperHeading, ${matches.length} do`,
+    );
+  }
+  const upper = matches[0];
+  return { upper, lower: passes.find((i) => i !== upper) ?? upper };
+}
+
+/** Index of the sample nearest `start` where the road isn't raised. */
+function startIndex(points: readonly Vec2[], bump: Float64Array, start: Vec2): number {
+  let best = 0;
+  let bestDistance = Infinity;
+  points.forEach((p, i) => {
+    const d = Math.hypot(p.x - start.x, p.z - start.z);
+    if (d < bestDistance && bump[i] < START_MAX_BUMP) {
+      bestDistance = d;
+      best = i;
+    }
+  });
+  return best;
+}
+
+function rotate<T>(values: readonly T[], by: number): T[] {
+  return values.map((_, i) => values[(i + by) % values.length]);
+}
+
+function rotateFloats(values: Float64Array, by: number): Float64Array {
+  return Float64Array.from(values, (_, i) => values[(i + by) % values.length]);
+}
+
+export function buildPathTrackGeometry(data: TrackData): TrackGeometry {
+  const points = worldCenterline(data);
+  const n = points.length;
+  const cumulative = cumulativeLengths(points);
+  const crossing = findCrossing(data, points);
+
+  const bump = new Float64Array(n);
+  const raise = new Float64Array(n);
+  if (crossing && data.crossover) {
+    const { height, ramp, lowerRaise } = data.crossover;
+    for (let i = 0; i < n; i++) {
+      const fromUpper = loopDistance(cumulative, i, crossing.upper);
+      bump[i] = height * smoothstep(1 - fromUpper / (ramp * data.map.scale));
+      if (lowerRaise > 0) {
+        const fromLower = loopDistance(cumulative, i, crossing.lower);
+        raise[i] = lowerRaise * smoothstep(1 - fromLower / (LOWER_RAISE_RAMP * data.map.scale));
+      }
+    }
+  }
+  // Ground is flat (height 0) on every track so far.
+  const elevation = smoothLoop(
+    bump.map((b, i) => b + raise[i]),
+    ELEVATION_SMOOTHING,
+  );
+
+  const start = startIndex(points, bump, mapToWorld(data, data.start));
+  const centerline = rotate(points, start);
+  const rotated = (i: number) => (i - start + n) % n;
+  return {
+    centerline,
+    normals: loopNormals(centerline),
+    elevation: rotateFloats(elevation, start),
+    bump: rotateFloats(bump, start),
+    crossing: crossing && { upper: rotated(crossing.upper), lower: rotated(crossing.lower) },
+  };
+}

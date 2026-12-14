@@ -347,6 +347,10 @@ body.mode-duo #go {
   font-size: 13px;
   font-weight: 700;
 }
+/* The lights sit below the lap cards, where both players can see them. */
+body.mode-duo .lights {
+  top: calc(env(safe-area-inset-top) + 104px);
+}
 #duoP1 {
   left: calc(env(safe-area-inset-left) + 12px);
 }

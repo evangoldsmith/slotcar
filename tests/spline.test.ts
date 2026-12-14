@@ -2,7 +2,7 @@
 
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { demoTrack } from '../src/sim/demoTrack';
+import { demoTrack } from '../src/sim/tracks/demoTrack';
 import { evenlySpacedPoints, pointOnClosedSpline } from '../src/sim/spline';
 import { buildTrack } from '../src/sim/track';
 import type { Vec2 } from '../src/sim/vec';

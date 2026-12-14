@@ -6,14 +6,18 @@ import { createCar, type CarState } from '../src/sim/car';
 import { buildLane, loopNormals, type Lane } from '../src/sim/lane';
 import { cornerSafeSpeed, rampThrottle, stepCar, updateSlip } from '../src/sim/physics';
 import { createRng } from '../src/sim/rng';
+import { DEMO_CAR_ID, getCar } from '../src/sim/cars';
 import {
   RESPAWN_DELAY,
   SIM_STEP,
   SLIP_HEAL_RATE,
   THROTTLE_FALL_RATE,
   THROTTLE_RISE_RATE,
-  TOP_SPEED,
 } from '../src/sim/tuning';
+
+const demoCar = getCar(DEMO_CAR_ID);
+const { topSpeed: TOP_SPEED, grip: GRIP } = demoCar.physics;
+const newCar = () => createCar('player', demoCar, 0);
 
 /** A closed circular lane of the given radius. */
 function circleLane(radius: number, samples = 1200): Lane {
@@ -60,7 +64,7 @@ describe('throttle ramp', () => {
 describe('straight-line speed', () => {
   it('approaches but never passes top speed at full throttle', () => {
     const lane = circleLane(5000, 4000); // effectively straight
-    const car = createCar('player', 0);
+    const car = newCar();
     const rng = createRng(1);
     let maxSpeed = 0;
     for (let i = 0; i < 10 / SIM_STEP; i++) {
@@ -73,7 +77,7 @@ describe('straight-line speed', () => {
 
   it('slows down and stops when the throttle is released', () => {
     const lane = circleLane(5000, 4000);
-    const car = createCar('player', 0);
+    const car = newCar();
     car.speed = 20;
     const rng = createRng(1);
     for (let i = 0; i < 5 / SIM_STEP; i++) stepCar(car, lane, false, SIM_STEP, true, rng);
@@ -84,14 +88,14 @@ describe('straight-line speed', () => {
 describe('cornering on a constant-radius curve', () => {
   const radius = 10;
   const lane = circleLane(radius);
-  const safeSpeed = cornerSafeSpeed(1 / radius);
+  const safeSpeed = cornerSafeSpeed(1 / radius, GRIP);
 
   it('has curvature 1 / radius all the way round', () => {
     for (const k of lane.curvature) expect(Math.abs(k)).toBeCloseTo(1 / radius, 4);
   });
 
   it('never deslots at 95% of the safe speed', () => {
-    const car = createCar('player', 0);
+    const car = newCar();
     car.speed = 0.95 * safeSpeed;
     const result = cruise(car, lane, 0.95 * safeSpeed, 20);
     expect(result.deslottedAfter).toBeNull();
@@ -99,7 +103,7 @@ describe('cornering on a constant-radius curve', () => {
   });
 
   it('deslots within a second at 130% of the safe speed', () => {
-    const car = createCar('player', 0);
+    const car = newCar();
     car.speed = 1.3 * safeSpeed;
     const result = cruise(car, lane, 1.3 * safeSpeed, 1);
     expect(result.deslottedAfter).not.toBeNull();
@@ -107,7 +111,7 @@ describe('cornering on a constant-radius curve', () => {
   });
 
   it('heals slip once back under the limit', () => {
-    const car = createCar('player', 0);
+    const car = newCar();
     car.speed = 1.15 * safeSpeed;
     cruise(car, lane, 1.15 * safeSpeed, 0.05);
     expect(car.slip).toBeGreaterThan(0);
@@ -128,8 +132,8 @@ describe('cornering on a constant-radius curve', () => {
 describe('deslot and respawn', () => {
   it('throws the car up and out, then puts it back where it left after RESPAWN_DELAY', () => {
     const lane = circleLane(10);
-    const car = createCar('player', 0);
-    car.speed = 1.4 * cornerSafeSpeed(1 / 10);
+    const car = newCar();
+    car.speed = 1.4 * cornerSafeSpeed(1 / 10, GRIP);
     cruise(car, lane, car.speed, 1);
     expect(car.mode).toBe('tumbling');
     expect(car.speed).toBe(0);

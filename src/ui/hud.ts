@@ -51,7 +51,7 @@ export function createHud(): Hud {
       best.textContent = 'Best ' + formatLapTime(playerTiming.bestLap);
       last.textContent = 'Last ' + formatLapTime(playerTiming.lastLap);
       deslots.textContent = 'Offs ' + playerTiming.deslots;
-      rivalLap.textContent = 'Rival lap ' + (rival.laps + 1);
+      rivalLap.textContent = rival ? 'Rival lap ' + (rival.laps + 1) : '';
       speed.textContent = formatSpeed(player.speed);
 
       const load = player.mode === 'tumbling' ? 0 : player.cornerLoad;

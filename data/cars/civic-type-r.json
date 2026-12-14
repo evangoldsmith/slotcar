@@ -1,0 +1,10 @@
+{
+  "id": "civic-type-r",
+  "name": "Honda Civic Type R",
+  "shortName": "Civic",
+  "model": "civic",
+  "inGarage": true,
+  "stats": { "speed": 4, "acceleration": 5, "handling": 9 },
+  "unlock": { "type": "starter" },
+  "defaultPaint": { "body": "#f4f1ea", "accent": "#ff4d4d", "number": 7 }
+}

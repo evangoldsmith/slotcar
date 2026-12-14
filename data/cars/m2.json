@@ -1,0 +1,10 @@
+{
+  "id": "m2",
+  "name": "BMW M2",
+  "shortName": "M2",
+  "model": "m2",
+  "inGarage": true,
+  "stats": { "speed": 6, "acceleration": 6, "handling": 6 },
+  "unlock": { "type": "cup", "cup": "Pinewood Cup", "coins": 2000 },
+  "defaultPaint": { "body": "#ffd23f", "accent": "#1d2433", "number": 22 }
+}

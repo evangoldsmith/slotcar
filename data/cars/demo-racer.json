@@ -1,0 +1,10 @@
+{
+  "id": "demo-racer",
+  "name": "Demo Racer",
+  "shortName": "Demo",
+  "model": "demo",
+  "inGarage": false,
+  "stats": { "speed": 5, "acceleration": 4, "handling": 4 },
+  "unlock": { "type": "starter" },
+  "defaultPaint": { "body": "#3a7bff", "accent": "#ffffff", "number": 3 }
+}

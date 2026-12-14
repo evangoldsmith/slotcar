@@ -3,6 +3,8 @@
 
 import { startLoop } from './loop';
 import { createRace, type Race, type RaceEvent } from './sim/race';
+import { DEMO_CAR_ID, getCar } from './sim/cars';
+import { demoTrack } from './sim/tracks/demoTrack';
 import { createSceneView, addGround } from './render/scene';
 import { addTrackMesh } from './render/trackMesh';
 import { addScenery } from './render/scenery/scenery';
@@ -18,8 +20,15 @@ import { createSound } from './audio/sound';
 
 /** A fresh seed per race. Math.random is fine here: the sim only sees the seed. */
 const newSeed = () => Math.floor(Math.random() * 2 ** 32);
+const newRace = () =>
+  createRace({
+    seed: newSeed(),
+    track: demoTrack,
+    playerCar: getCar(DEMO_CAR_ID),
+    rivalCar: getCar(DEMO_CAR_ID),
+  });
 
-let race: Race = createRace({ seed: newSeed() });
+let race: Race = newRace();
 
 const view = createSceneView();
 addTrackMesh(view.scene, race.track);
@@ -42,7 +51,7 @@ function toggleSound(): void {
 }
 
 function restart(): void {
-  race = createRace({ seed: newSeed() });
+  race = newRace();
   input.clear();
   intro.show();
   cameraRig.snap();

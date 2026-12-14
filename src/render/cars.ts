@@ -30,7 +30,8 @@ export function createCarViews(scene: THREE.Scene): CarViews {
   return {
     update(race) {
       syncModel(player, race.player);
-      syncModel(rival, race.rival);
+      rival.root.visible = race.rival !== null;
+      if (race.rival) syncModel(rival, race.rival);
     },
   };
 }

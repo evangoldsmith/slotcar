@@ -2,7 +2,7 @@
 // cap and sampling past the end of a lap.
 
 import { describe, expect, it } from 'vitest';
-import { demoTrack } from '../src/sim/demoTrack';
+import { demoTrack } from '../src/sim/tracks/demoTrack';
 import { sampleLane, tightestRawRadius } from '../src/sim/lane';
 import { PLAYER_LANE, RIVAL_LANE } from '../src/sim/race';
 import { buildTrack } from '../src/sim/track';

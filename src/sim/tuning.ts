@@ -10,12 +10,34 @@
 /** Fixed simulation step, seconds (120 Hz). */
 export const SIM_STEP = 1 / 120;
 
+// ---------- car stats (1 to 10) to physics ----------
+// Each car's speed, acceleration and handling stats set its top speed,
+// launch acceleration, grip and slide tolerance (see sim/carStats.ts). The
+// formulas are anchored on the demo car (speed 5, acceleration 4, handling 4),
+// which gets exactly the demo's values: 34 units/s, 30 units/s², 22 units/s², 0.42.
+
+/** Top speed = base + per point × speed stat, units/s. */
+export const TOP_SPEED_BASE = 28;
+export const TOP_SPEED_PER_POINT = 1.2;
+/** Launch acceleration at full throttle from rest = base + per point × acceleration stat, units/s². Fades to 0 at top speed. */
+export const LAUNCH_ACCELERATION_BASE = 20;
+export const LAUNCH_ACCELERATION_PER_POINT = 2.5;
+/** Grip (lateral acceleration held before sliding) = base + per point × handling stat, units/s². */
+export const GRIP_BASE = 16;
+export const GRIP_PER_POINT = 1.5;
+/** Slip limit (slip above which the car deslots) = base + per point × handling stat, slip units. */
+export const SLIP_LIMIT_BASE = 0.3;
+export const SLIP_LIMIT_PER_POINT = 0.03;
+/** Tail-out scale = 1 + per point × (anchor − handling stat): low-handling cars swing out further, fraction. */
+export const TAIL_OUT_SCALE_PER_POINT = 0.1;
+/** Handling stat whose tail-out matches the demo (scale 1), stat points. */
+export const TAIL_OUT_ANCHOR_HANDLING = 4;
+/** Lowest and highest value a stat may take, stat points. */
+export const STAT_MIN = 1;
+export const STAT_MAX = 10;
+
 // ---------- throttle and straight-line speed ----------
 
-/** Top speed, units/s (shown as about 125 mph). */
-export const TOP_SPEED = 34;
-/** Launch acceleration at full throttle from rest, units/s². Fades to 0 at top speed. */
-export const LAUNCH_ACCELERATION = 30;
 /** Motor braking when off throttle, constant part, units/s². */
 export const LIFT_OFF_BRAKING = 9;
 /** Motor braking when off throttle, part that grows with speed, (units/s²) per (unit/s). */
@@ -27,12 +49,8 @@ export const THROTTLE_FALL_RATE = 12;
 
 // ---------- cornering and slip ----------
 
-/** Lateral acceleration the car can hold before it starts to slide, units/s². */
-export const GRIP = 22;
 /** Slip gained per second for each 1.0 of corner load above the limit, slip/s. */
 export const SLIP_GROWTH_RATE = 4;
-/** Slip above which the car deslots (flies off the track), slip units (dimensionless). */
-export const SLIP_LIMIT = 0.42;
 /** Slip lost per second once corner load is back at or under 1, slip/s. */
 export const SLIP_HEAL_RATE = 2;
 /** Tightest corner radius the grip model sees; sharper geometry is capped to this, units. */
@@ -46,9 +64,9 @@ export const CURVATURE_SMOOTHING_SAMPLES = 20;
 export const TAIL_OUT_START_LOAD = 0.6;
 /** Extra load over which the load-driven swing reaches its maximum, load fraction. */
 export const TAIL_OUT_LOAD_RANGE = 0.5;
-/** Maximum tail angle caused by corner load alone, radians. */
+/** Maximum tail angle caused by corner load alone, radians (times the car's tail-out scale). */
 export const TAIL_OUT_MAX_FROM_LOAD = 0.32;
-/** Extra tail angle per unit of slip, radians per slip unit. */
+/** Extra tail angle per unit of slip, radians per slip unit (times the car's tail-out scale). */
 export const TAIL_OUT_PER_SLIP = 0.9;
 /** How fast the tail angle eases toward its target, 1/s. */
 export const TAIL_OUT_EASE_RATE = 12;

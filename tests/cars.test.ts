@@ -1,0 +1,78 @@
+// Tests for the car data in data/cars/ and the stat-to-physics mapping.
+// The expected numbers come from the spec's "Starting roster" table.
+
+import { describe, expect, it } from 'vitest';
+import { carPhysics, parseCarDefinition } from '../src/sim/carStats';
+import { CARS, DEMO_CAR_ID, GARAGE_CARS, getCar, STARTER_CAR_ID } from '../src/sim/cars';
+import { cornerSafeSpeed } from '../src/sim/physics';
+import { MPH_PER_UNIT_SPEED } from '../src/ui/format';
+
+const mph = (unitsPerSecond: number) => Math.round(unitsPerSecond * MPH_PER_UNIT_SPEED);
+
+describe('stat mapping', () => {
+  it('gives the demo car exactly the demo values', () => {
+    expect(carPhysics({ speed: 5, acceleration: 4, handling: 4 })).toEqual({
+      topSpeed: 34,
+      launchAcceleration: 30,
+      grip: 22,
+      slipLimit: 0.42,
+      tailOutScale: 1,
+    });
+  });
+
+  it('matches the spec roster: top speed and safe speed through a radius-10 corner', () => {
+    const table = {
+      'civic-type-r': { topSpeedMph: 121, safeMph: 64 },
+      m2: { topSpeedMph: 130, safeMph: 58 },
+      '911': { topSpeedMph: 144, safeMph: 53 },
+    };
+    for (const [id, expected] of Object.entries(table)) {
+      const { physics } = getCar(id);
+      expect(mph(physics.topSpeed), id).toBe(expected.topSpeedMph);
+      // The spec's table rounds loosely (the M2's 58.5 mph is listed as 58), so allow ±0.6.
+      const safeMph = cornerSafeSpeed(1 / 10, physics.grip) * MPH_PER_UNIT_SPEED;
+      expect(Math.abs(safeMph - expected.safeMph), id).toBeLessThanOrEqual(0.6);
+    }
+  });
+
+  it('makes low-handling cars swing their tail out further', () => {
+    const tail = (id: string) => getCar(id).physics.tailOutScale;
+    expect(tail('911')).toBeGreaterThan(tail('m2'));
+    expect(tail('m2')).toBeGreaterThan(tail('civic-type-r'));
+    expect(tail('civic-type-r')).toBeGreaterThan(0);
+  });
+});
+
+describe('car data', () => {
+  it('has unique ids and the three garage cars in order', () => {
+    expect(new Set(CARS.map((c) => c.id)).size).toBe(CARS.length);
+    expect(GARAGE_CARS.map((c) => c.id)).toEqual(['civic-type-r', 'm2', '911']);
+    expect(getCar(STARTER_CAR_ID).unlock).toEqual({ type: 'starter' });
+    expect(getCar(DEMO_CAR_ID).inGarage).toBe(false);
+  });
+
+  it('rejects broken car files with a message naming the car', () => {
+    const good = {
+      id: 'x',
+      name: 'X',
+      shortName: 'X',
+      model: 'civic',
+      inGarage: true,
+      stats: { speed: 5, acceleration: 5, handling: 5 },
+      unlock: { type: 'starter' },
+      defaultPaint: { body: '#ffffff', accent: '#000000', number: 5 },
+    };
+    expect(() => parseCarDefinition(good)).not.toThrow();
+    expect(() => parseCarDefinition({ ...good, stats: { ...good.stats, speed: 11 } })).toThrow(
+      /Car "x": stats.speed/,
+    );
+    expect(() => parseCarDefinition({ ...good, model: 'tractor' })).toThrow(/unknown model/);
+    expect(() =>
+      parseCarDefinition({ ...good, defaultPaint: { ...good.defaultPaint, number: 100 } }),
+    ).toThrow(/number/);
+    expect(() =>
+      parseCarDefinition({ ...good, defaultPaint: { ...good.defaultPaint, body: 'red' } }),
+    ).toThrow(/body/);
+    expect(() => parseCarDefinition({ ...good, unlock: { type: 'cup' } })).toThrow(/cup/);
+  });
+});

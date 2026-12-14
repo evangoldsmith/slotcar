@@ -1,0 +1,142 @@
+// Car definitions: what a car JSON file in data/cars/ contains, how it is
+// checked, and how its 1–10 stats turn into the physics values the sim uses.
+
+import {
+  GRIP_BASE,
+  GRIP_PER_POINT,
+  LAUNCH_ACCELERATION_BASE,
+  LAUNCH_ACCELERATION_PER_POINT,
+  SLIP_LIMIT_BASE,
+  SLIP_LIMIT_PER_POINT,
+  STAT_MAX,
+  STAT_MIN,
+  TAIL_OUT_ANCHOR_HANDLING,
+  TAIL_OUT_SCALE_PER_POINT,
+  TOP_SPEED_BASE,
+  TOP_SPEED_PER_POINT,
+} from './tuning';
+
+/** Ratings from 1 to 10, as shown in the garage. */
+export interface CarStats {
+  speed: number;
+  acceleration: number;
+  handling: number;
+}
+
+/** The per-car values the physics reads. Everything else is shared by all cars. */
+export interface CarPhysics {
+  /** units/s */
+  topSpeed: number;
+  /** units/s² */
+  launchAcceleration: number;
+  /** Lateral acceleration held before sliding, units/s². */
+  grip: number;
+  /** Slip above which the car deslots, slip units. */
+  slipLimit: number;
+  /** Multiplier on the visual tail-out angle. */
+  tailOutScale: number;
+}
+
+/** How a car is unlocked. Progression arrives in M5; until then only the text is shown. */
+export type CarUnlock = { type: 'starter' } | { type: 'cup'; cup: string; coins: number };
+
+/** A car's paint as stored in JSON: CSS hex colors and a race number from 1 to 99. */
+export interface CarPaint {
+  body: string;
+  accent: string;
+  number: number;
+}
+
+/** Which code-built model draws the car. */
+export type CarModelId = 'civic' | 'm2' | '911' | 'demo';
+
+export interface CarDefinition {
+  id: string;
+  name: string;
+  /** Short label for tight spaces like the HUD. */
+  shortName: string;
+  model: CarModelId;
+  /** Shown in the garage. The demo car is kept only as the demo race's rival. */
+  inGarage: boolean;
+  stats: CarStats;
+  unlock: CarUnlock;
+  defaultPaint: CarPaint;
+  /** Derived from `stats`. */
+  physics: CarPhysics;
+}
+
+export function carPhysics(stats: CarStats): CarPhysics {
+  return {
+    topSpeed: TOP_SPEED_BASE + TOP_SPEED_PER_POINT * stats.speed,
+    launchAcceleration:
+      LAUNCH_ACCELERATION_BASE + LAUNCH_ACCELERATION_PER_POINT * stats.acceleration,
+    grip: GRIP_BASE + GRIP_PER_POINT * stats.handling,
+    slipLimit: SLIP_LIMIT_BASE + SLIP_LIMIT_PER_POINT * stats.handling,
+    tailOutScale: 1 + TAIL_OUT_SCALE_PER_POINT * (TAIL_OUT_ANCHOR_HANDLING - stats.handling),
+  };
+}
+
+const MODEL_IDS: readonly CarModelId[] = ['civic', 'm2', '911', 'demo'];
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+const MIN_RACE_NUMBER = 1;
+const MAX_RACE_NUMBER = 99;
+
+export function isValidRaceNumber(n: number): boolean {
+  return Number.isInteger(n) && n >= MIN_RACE_NUMBER && n <= MAX_RACE_NUMBER;
+}
+
+export function isValidColor(color: string): boolean {
+  return HEX_COLOR.test(color);
+}
+
+/** Checks one parsed car JSON file and adds its physics. Throws with the file's id on any problem. */
+export function parseCarDefinition(json: unknown): CarDefinition {
+  const fail = (message: string): never => {
+    const id = (json as { id?: unknown } | null)?.id;
+    throw new Error(`Car ${typeof id === 'string' ? `"${id}"` : '(no id)'}: ${message}`);
+  };
+  if (typeof json !== 'object' || json === null) fail('not an object');
+  const raw = json as Record<string, unknown>;
+  for (const key of ['id', 'name', 'shortName', 'model']) {
+    if (typeof raw[key] !== 'string' || raw[key] === '') fail(`${key} must be a non-empty string`);
+  }
+  if (!MODEL_IDS.includes(raw.model as CarModelId)) fail(`unknown model "${String(raw.model)}"`);
+  if (typeof raw.inGarage !== 'boolean') fail('inGarage must be true or false');
+
+  const stats = raw.stats as Record<string, unknown> | undefined;
+  for (const key of ['speed', 'acceleration', 'handling'] as const) {
+    const value = stats?.[key];
+    if (
+      typeof value !== 'number' ||
+      !Number.isInteger(value) ||
+      value < STAT_MIN ||
+      value > STAT_MAX
+    ) {
+      fail(`stats.${key} must be a whole number from ${STAT_MIN} to ${STAT_MAX}`);
+    }
+  }
+
+  const unlock = raw.unlock as Record<string, unknown> | undefined;
+  if (unlock?.type === 'cup') {
+    if (typeof unlock.cup !== 'string' || typeof unlock.coins !== 'number') {
+      fail('a cup unlock needs cup (text) and coins (number)');
+    }
+  } else if (unlock?.type !== 'starter') {
+    fail('unlock.type must be "starter" or "cup"');
+  }
+
+  const paint = raw.defaultPaint as Record<string, unknown> | undefined;
+  if (typeof paint?.body !== 'string' || !isValidColor(paint.body))
+    fail('defaultPaint.body must be #rrggbb');
+  if (typeof paint?.accent !== 'string' || !isValidColor(paint.accent)) {
+    fail('defaultPaint.accent must be #rrggbb');
+  }
+  if (typeof paint?.number !== 'number' || !isValidRaceNumber(paint.number)) {
+    fail(
+      `defaultPaint.number must be a whole number from ${MIN_RACE_NUMBER} to ${MAX_RACE_NUMBER}`,
+    );
+  }
+
+  const definition = json as Omit<CarDefinition, 'physics'>;
+  return { ...definition, physics: carPhysics(definition.stats) };
+}

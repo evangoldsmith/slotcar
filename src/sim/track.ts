@@ -2,10 +2,26 @@
 // sampled centerline, its normals, one lane per slot (with capped curvature
 // for the physics) and an uncapped centerline lane that curbs and hay bales use.
 
-import type { TrackDefinition } from './demoTrack';
 import { buildLane, loopNormals, type Lane } from './lane';
 import { evenlySpacedPoints } from './spline';
 import type { Vec2 } from './vec';
+
+/** Which set of surroundings the renderer builds around the track. */
+export type TrackTheme = 'park' | 'workbench';
+
+export interface TrackDefinition {
+  readonly id: string;
+  readonly name: string;
+  readonly theme: TrackTheme;
+  /** Loop of control points (x, z) joined by a closed centripetal Catmull-Rom spline. */
+  readonly controlPoints: readonly Vec2[];
+  /** Number of evenly spaced samples along the centerline. */
+  readonly sampleCount: number;
+  /** Width of the racing surface, units. */
+  readonly width: number;
+  /** Offset of each lane's slot from the centerline along the track normal, units. Lane 0 is the player's. */
+  readonly laneOffsets: readonly number[];
+}
 
 /**
  * Pieces used to measure the curve's length before resampling. Fine enough

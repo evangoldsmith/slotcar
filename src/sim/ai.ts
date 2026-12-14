@@ -4,6 +4,7 @@
 // exactly the same physics as the player, so it can deslot too.
 
 import type { CarState } from './car';
+import type { CarPhysics } from './carStats';
 import { sampleLane, type Lane } from './lane';
 import type { Rng } from './rng';
 import {
@@ -13,22 +14,23 @@ import {
   AI_SKILL_MIN,
   AI_SKILL_RANGE,
   AI_START_SKILL,
-  GRIP,
   LIFT_OFF_BRAKING,
   LIFT_OFF_BRAKING_PER_SPEED,
-  TOP_SPEED,
 } from './tuning';
 
 /** Target speed at each lane sample, units/s. */
 export type SpeedProfile = Float64Array;
 
-export function buildSpeedProfile(lane: Lane): SpeedProfile {
+export function buildSpeedProfile(lane: Lane, physics: CarPhysics): SpeedProfile {
   const n = lane.count;
   const profile = new Float64Array(n);
   for (let i = 0; i < n; i++) {
     const curvature = Math.max(AI_MIN_CURVATURE, Math.abs(lane.curvature[i]));
     // Fastest speed that keeps corner load at AI_CORNER_GRIP_SHARE of the limit.
-    profile[i] = Math.min(TOP_SPEED, Math.sqrt((GRIP * AI_CORNER_GRIP_SHARE) / curvature));
+    profile[i] = Math.min(
+      physics.topSpeed,
+      Math.sqrt((physics.grip * AI_CORNER_GRIP_SHARE) / curvature),
+    );
   }
   // Work backwards: the speed at i can be no more than what lift-off braking
   // can shed before i + 1. Two passes carry braking zones across the start line.
@@ -63,8 +65,8 @@ export interface RivalDriver {
   readonly rng: Rng;
 }
 
-export function createRivalDriver(lane: Lane, rng: Rng): RivalDriver {
-  return { skill: AI_START_SKILL, profile: buildSpeedProfile(lane), rng };
+export function createRivalDriver(lane: Lane, physics: CarPhysics, rng: Rng): RivalDriver {
+  return { skill: AI_START_SKILL, profile: buildSpeedProfile(lane, physics), rng };
 }
 
 /** Re-rolls the rival's skill at the end of each of its laps. */

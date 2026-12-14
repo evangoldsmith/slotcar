@@ -3,6 +3,7 @@
 // The car follows its slot exactly; the only control is the throttle.
 
 import type { CarState } from './car';
+import type { CarPhysics } from './carStats';
 import { sampleLane, type Lane, type LaneSample } from './lane';
 import { clamp } from './math';
 import type { Rng } from './rng';
@@ -19,8 +20,6 @@ import {
   DESLOT_SPIN_Z_MAX,
   DESLOT_UP_PER_SPEED,
   DESLOT_UP_SPEED,
-  GRIP,
-  LAUNCH_ACCELERATION,
   LIFT_OFF_BRAKING,
   LIFT_OFF_BRAKING_PER_SPEED,
   RESPAWN_DELAY,
@@ -29,7 +28,6 @@ import {
   RIDE_HEIGHT,
   SLIP_GROWTH_RATE,
   SLIP_HEAL_RATE,
-  SLIP_LIMIT,
   TAIL_OUT_EASE_RATE,
   TAIL_OUT_LOAD_RANGE,
   TAIL_OUT_MAX_FROM_LOAD,
@@ -37,7 +35,6 @@ import {
   TAIL_OUT_START_LOAD,
   THROTTLE_FALL_RATE,
   THROTTLE_RISE_RATE,
-  TOP_SPEED,
   TUMBLE_GRAVITY,
 } from './tuning';
 
@@ -52,15 +49,19 @@ export function rampThrottle(throttle: number, held: boolean, dt: number): numbe
 }
 
 /** Acceleration along the slot: motor drive fading toward top speed, blended with lift-off braking, units/s². */
-export function longitudinalAcceleration(speed: number, throttle: number): number {
-  const drive = LAUNCH_ACCELERATION * throttle * (1 - speed / TOP_SPEED);
+export function longitudinalAcceleration(
+  speed: number,
+  throttle: number,
+  physics: CarPhysics,
+): number {
+  const drive = physics.launchAcceleration * throttle * (1 - speed / physics.topSpeed);
   const braking = (1 - throttle) * (LIFT_OFF_BRAKING + LIFT_OFF_BRAKING_PER_SPEED * speed);
   return drive - braking;
 }
 
 /** Lateral acceleration ÷ grip. Below 1 the car holds; above 1 it slides. */
-export function cornerLoad(speed: number, curvature: number): number {
-  return (speed * speed * Math.abs(curvature)) / GRIP;
+export function cornerLoad(speed: number, curvature: number, grip: number): number {
+  return (speed * speed * Math.abs(curvature)) / grip;
 }
 
 /** Slip builds while the load is over the limit and heals once it is back under. */
@@ -71,16 +72,23 @@ export function updateSlip(slip: number, load: number, dt: number): number {
 }
 
 /** Highest speed at which a corner of this curvature stays at or under the grip limit, units/s. */
-export function cornerSafeSpeed(curvature: number): number {
-  return Math.sqrt(GRIP / Math.abs(curvature));
+export function cornerSafeSpeed(curvature: number, grip: number): number {
+  return Math.sqrt(grip / Math.abs(curvature));
 }
 
-/** Tail-out angle the car eases toward: some from load past 60%, more from slip, turned with the corner. */
+/**
+ * Tail-out angle the car eases toward: some from load past 60%, more from
+ * slip, turned with the corner and scaled by the car's handling.
+ */
 function targetTailYaw(car: CarState, curvature: number): number {
   const fromLoad =
     clamp((car.cornerLoad - TAIL_OUT_START_LOAD) / TAIL_OUT_LOAD_RANGE, 0, 1) *
     TAIL_OUT_MAX_FROM_LOAD;
-  return Math.sign(curvature) * (fromLoad + car.slip * TAIL_OUT_PER_SLIP);
+  return (
+    Math.sign(curvature) *
+    (fromLoad + car.slip * TAIL_OUT_PER_SLIP) *
+    car.definition.physics.tailOutScale
+  );
 }
 
 /** Puts a slotted car at a point on its lane, easing the tail angle and the respawn drop-in. */
@@ -178,7 +186,11 @@ export function stepCar(
 
   const events: PhysicsEvent[] = [];
   car.throttle = rampThrottle(car.throttle, throttleHeld, dt);
-  car.speed = Math.max(0, car.speed + longitudinalAcceleration(car.speed, car.throttle) * dt);
+  const { physics } = car.definition;
+  car.speed = Math.max(
+    0,
+    car.speed + longitudinalAcceleration(car.speed, car.throttle, physics) * dt,
+  );
   car.distance += car.speed * dt;
   car.odometer += car.speed * dt;
   if (car.distance >= lane.length) {
@@ -188,11 +200,11 @@ export function stepCar(
   }
 
   const here = sampleLane(lane, car.distance);
-  car.cornerLoad = cornerLoad(car.speed, here.curvature);
+  car.cornerLoad = cornerLoad(car.speed, here.curvature, physics.grip);
   car.slip = updateSlip(car.slip, car.cornerLoad, dt);
   placeInSlot(car, here, dt);
 
-  if (car.slip > SLIP_LIMIT) {
+  if (car.slip > physics.slipLimit) {
     deslot(car, here, rng);
     events.push('deslot');
   }

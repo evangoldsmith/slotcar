@@ -1,0 +1,378 @@
+# Flat Out Slot Racing — game spec
+
+Exported from the Claude Doc on Dec 14, 2026. The Claude Doc is the source of truth; re-export this file when it changes.
+
+## Overview
+
+Flat Out Slot Racing is a one-button 3D slot-car racer for browser and mobile: hold to accelerate, let go before corners, and carry too much speed and your car flies off the track. Version 1 grows the playable demo into a full game with three unlockable cars, a test track, three larger circuits and a championship.
+
+**Design pillars**
+
+- **One button, real depth.** The only input is the throttle. Skill comes from knowing each corner's limit and how your car behaves near it.
+- **Readable risk.** The player can always see and feel how close they are to coming off: a corner-load meter, the tail swinging out, the motor note.
+- **Toy charm.** A low-poly tabletop look, bright flat colors and little set dressing. Crashes are funny, not punishing.
+- **Short sessions.** A race is 1–3 minutes. Losing time to a crash stings, but the car is back on the track in under 2 seconds.
+
+**Platforms:** desktop and mobile browsers first, at 60 fps on a mid-range phone. A native app wrapper is a later decision (see Open questions).
+
+**In scope for v1:** core slot-car physics, three cars with stats and color choice, a test track, three race tracks (woodland, mountain hill climb, city street circuit), quick race, time trial, a championship, AI rivals, unlocks and local save. Online play, upgrades and a track editor are out of scope for v1.
+
+## Core mechanics
+
+The car follows its slot exactly; the player controls only speed, and the car deslots (flies off) when cornering load stays above its grip for too long. Everything below is already working in the demo and carries over unchanged unless a car or track says otherwise.
+
+**Throttle**
+
+- Hold to accelerate, release to slow. Input: hold anywhere on screen, the GO button, Space, W or Up, and all work together at all times.
+- Throttle ramps up over about 0.25 s and drops off in about 0.08 s, so a quick tap is a gentle nudge and a hold is full power.
+- Acceleration fades toward top speed: `a = ACC × throttle × (1 − v / VMAX)`. Off throttle, the motor brakes: `−(BR + BRK × v)`, blended by the throttle amount.
+
+**Corner load and deslotting**
+
+- Corner load = lateral acceleration ÷ grip = `v² × curvature ÷ GRIP`. Below 1.0 the car is safe.
+- Above 1.0 the car slides: a slip value builds at `(load − 1) × SLIPRATE` per second and heals at `SLIPHEAL` per second once back under. When slip passes `SLIPMAX`, the car deslots.
+- The tail swings out progressively from 60% load, so the player sees the limit coming before the meter turns red.
+- Curvature is smoothed along the track and capped at a minimum radius, so a kink in the geometry can never make a corner unfair.
+
+**Deslot and respawn**
+
+- On deslot the car is launched along its heading and outward from the corner, tumbles, bounces and stops, with a dust puff and crash sound.
+- After 1.7 s a "marshal" drops it back into the slot where it left, from a standstill. The lost time is the only penalty.
+
+**Lanes and timing**
+
+- Every track has 2 lanes, one car per lane, and a car keeps its lane for the whole race. The lanes have different corner radii, but every track is built so a lap takes the same time in either lane (see Lane balance under Tracks).
+- Laps are timed from the first throttle press. HUD shows current, last and best lap, deslot count and gap to the rival.
+
+**Baseline tuning (demo values)**
+
+| Parameter | Demo value | Meaning |
+| --- | --- | --- |
+| VMAX | 34 units/s (about 125 mph) | Top speed |
+| ACC | 30 units/s² | Launch acceleration |
+| BR, BRK | 9, 0.45 | Off-throttle braking |
+| GRIP | 22 units/s² | Lateral load before sliding |
+| SLIPRATE, SLIPMAX, SLIPHEAL | 4, 0.42, 2.0 | How long a slide lasts before a deslot |
+| RMIN | 5.2 units | Tightest radius the grip model sees |
+| THR\_UP, THR\_DOWN | 4, 12 per s | Throttle ramp |
+
+Speed is shown as `v × 3.7` mph. The simulation runs at a fixed 120 Hz step, independent of frame rate.
+
+## Cars
+
+Each car has three stats rated 1–10 (speed, acceleration, handling), and each stat drives one or two physics parameters, so a car's rating is exactly how it drives. The starting three trade top speed against cornering: the Civic is the safest in corners, the 911 is fastest but punishes mistakes, and the M2 sits between.
+
+**Stat to physics mapping**
+
+| Stat | Drives | Formula (stat S, 1–10) |
+| --- | --- | --- |
+| Speed | Top speed VMAX | 28 + 1.2 × S units/s |
+| Acceleration | Launch force ACC | 20 + 2.5 × S units/s² |
+| Handling | Grip GRIP and slide tolerance SLIPMAX | GRIP = 16 + 1.5 × S; SLIPMAX = 0.30 + 0.03 × S |
+
+The formulas are anchored on the demo car (speed 5, acceleration 4, handling 4). Low-handling cars also swing their tail out further, so the difference shows as well as feels.
+
+**Starting roster**
+
+| Car | Speed | Accel | Handling | Top speed | Safe speed, radius-10 corner | Unlock |
+| --- | --- | --- | --- | --- | --- | --- |
+| Honda Civic Type R | 4 | 5 | 9 | 121 mph | 64 mph | Starter car |
+| BMW M2 | 6 | 6 | 6 | 130 mph | 58 mph | Win the Pinewood Cup or 2,000 coins |
+| Porsche 911 | 9 | 8 | 3 | 144 mph | 53 mph | Win the Summit Cup or 5,000 coins |
+
+All numbers are starting values to tune in playtests. Each car gets its own low-poly model with recognizable proportions: the Civic's hatch and big rear wing, the M2's short, wide coupe shape, the 911's sloping rear.
+
+**Unlocks**
+
+- Coins come from races: about 400 for a race win and 150 for a loss, plus 50 per clean lap (no deslots).
+- A car unlocks by winning its cup or by buying it with coins, so a stuck player can still progress.
+- Locked cars appear greyed out in the garage with their stats visible and can be driven on the test track, so the player knows what they're working toward.
+
+**Color customization**
+
+- Body color from a palette of 12, a stripe/accent color and a race number (1–99).
+- Saved per car and shown live on a turntable in the garage.
+- A few special paints (chrome, gold, a woodgrain "retro set" finish) as rewards for championship wins.
+
+The game stays private for now and uses the real names. Before any public release the cars get made-up names with the same look (for example Type-H Hatch, Bavaria M Coupe, Stuttgart Nine).
+
+## Test track
+
+The Proving Ground is a small, pressure-free track, reached from the garage with one tap, where the player can drive any car, including locked ones, before choosing it for a race.
+
+- **Layout:** a short loop of about 150 units (roughly 10 s a lap) with one of each corner type: a fast sweeper, an S-bend and one tight hairpin. That way every car's limit shows up within a lap.
+- **No AI, no race:** lap times, best lap per car and the deslot count are shown, but nothing is at stake and no coins are earned.
+- **Live readout:** the corner-load meter is larger here, with the car's stat card beside it, so the player learns how close each car can get to the limit.
+- **Swap without leaving:** a garage button switches car or color and puts the new car back on the start line.
+- **Ghost:** the best lap of the previous car is shown as a translucent ghost, so swapping from the Civic to the 911 shows exactly where each gains and loses time.
+- **Setting:** a plain indoor "workbench" look (a track laid on a wooden table, a desk lamp, scattered tools). It reads as the place you try cars out, not a race venue.
+
+## Tracks
+
+V1 ships three race tracks that rise in difficulty: an open woodland circuit, a mountain hill climb that adds elevation, and a twisty street circuit. Each is larger than the demo (about 260 units a lap) and unlocks the next.
+
+| Track | Setting | Lap length | Lap time (M2, approx.) | Signature features | Unlock |
+| --- | --- | --- | --- | --- | --- |
+| Pinewood Park | Woods and grass | \~480 units | \~30 s | Long main straight, one brake-zone hairpin, a crossover bridge over the lake | Available from the start |
+| Summit Hill Climb | Mountain | \~650 units | \~45 s | Climbs and descents, switchbacks, blind crests, banked turns | Finish the Pinewood Cup |
+| Harbor Street Circuit | Monaco-style city | \~700 units | \~60 s | Dozens of corners, the slowest hairpin in the game, a tunnel, a harbor chicane | Finish the Summit Cup |
+
+### Pinewood Park
+
+Pinewood Park is the demo track scaled up and given a proper setting: it teaches braking points without elevation tricks.
+
+- Layout: about 1.8× the demo, with a long start/finish straight past the grandstand, flowing medium corners and one deliberate hairpin (radius 6+) as the first real "lift here" spot.
+- A gentle bridge over the lake is where the track crosses itself (a figure-8 crossover). That keeps both lanes the same length and gives an early taste of elevation.
+- Scenery: pines and oaks, hay bales on corner exits, a lake, campers and tents, the grandstand and start gantry.
+
+### Summit Hill Climb
+
+Summit Hill Climb adds height. The track zig-zags up one side of a mountain through switchbacks, runs across the summit and plunges down the other side back to the start, passing over the climb on a stone bridge near the base (the track's crossover).
+
+- Elevation range of about 40 units, steepest slope about 12%.
+- Uphill switchbacks are forgiving (gravity slows you). The descent is the challenge: speed builds on its own, so the player has to lift earlier.
+- Blind crests where the car goes light, and banked switchbacks that can be taken faster than they look.
+- Scenery: pine forest at the base thinning to rocks, a snow line and a weather station at the summit, cliffs on the drop side. A deslot on the drop side tumbles further down the slope (same respawn time, better crash).
+
+**Elevation physics** (new; the demo is flat)
+
+- **Slope:** acceleration gains `−g × sin(slope)`, with g = 30 units/s² (toy scale, tuned for feel).
+- **Crests:** going over a rise at vertical curvature `kv` cuts grip to `GRIP × (1 − v² kv / g)`. If `v² kv / g` reaches 1, the car leaves the slot even on a straight.
+- **Dips:** compressions add grip, `GRIP × (1 + v² |kv| / g)`, capped at 1.5×.
+- **Banking:** a corner banked at angle φ adds `g × tan(φ)` to grip.
+
+### Harbor Street Circuit
+
+The Harbor Street Circuit is the final exam. It winds through a seaside city, with corners coming back to back so there is rarely time for full throttle.
+
+- A slow hotel hairpin (radius 5.5, the tightest corner in the game), a fast tunnel that curves while you can't see the exit and runs under a street of the circuit (the track's crossover), a harbor-front chicane and a swimming-pool S-section.
+- Barriers line the track. A deslot bounces off the wall instead of flying across a field, and the respawn is shorter (1.2 s) because the car never goes far.
+- Scenery: pastel buildings with balconies, yachts in the harbor, flags and crowds on the barriers. The tunnel darkens the scene and adds echo to the motor.
+
+### Lane balance
+
+Cars keep their lane for the whole race, so every track is built so a lap takes the same time in either lane. A plain loop can't do that: its outside lane is always one full circle longer, about 15 units a lap at the current lane spacing (the demo's lanes are 257 and 272 units).
+
+- **A crossover on every track.** The track passes over itself once, making a figure-8. Each lane then has as many inside corners as outside ones, and both lanes come out the same length. Pinewood crosses on the lake bridge, Summit where the descent passes over the climb, Harbor where a street runs over the tunnel.
+- **Paired corners.** A tight corner one way is matched by a similar one the other way, so neither lane gets all the slow inside lines.
+- **Checked automatically.** `validate-track` requires the two lane lengths to be within 0.5%, then simulates an ideal lap in each lane with the same car: the lap times must also be within 0.5%. A track that fails is not merged.
+
+### Track data format
+
+Every track is a JSON file, so new tracks need no code changes:
+
+```json
+{
+  "id": "pinewood-park",
+  "name": "Pinewood Park",
+  "theme": "woods",
+  "points": [[-40, 0, 24, 0], [0, 0, 27, 0]],
+  "width": 4.8,
+  "lanes": [1.2, -1.2],
+  "rMin": 5.2,
+  "laps": 5,
+  "props": [{ "type": "grandstand", "at": 0.05, "side": "outer", "offset": 9 }],
+  "aiSkill": { "easy": 0.84, "normal": 0.9, "hard": 0.96 }
+}
+```
+
+Each point is `[x, elevation, z, bank in degrees]`, joined by a closed Catmull-Rom spline. A `validate-track` script checks every lane before a track is accepted: minimum radius, clearance between parts of the track, maximum slope and crest severity. This is the same check that found the demo's 0.8-radius hairpin.
+
+## Game modes, progression and AI
+
+Every race is two cars, one per lane, over several laps, as in real slot racing. Cars keep their lane for the whole race, and each track is built so neither lane is faster (see Lane balance under Tracks).
+
+**Modes**
+
+| Mode | What happens | Rewards |
+| --- | --- | --- |
+| Cup | On each track, beat a ladder of three rivals of rising skill. Each race is 5 laps; first across the line wins. | Coins; winning unlocks the next track and car |
+| Quick race | One race: pick track, car, lane, rival, laps (3 / 5 / 10) and difficulty | Coins |
+| Time trial | Solo laps against your ghost, with bronze / silver / gold target times per track | Coins for each new medal |
+| Test track | Free driving at the Proving Ground (see Test track) | None |
+| Grand Championship | After all three cups: one race on each track against the hardest rival | Special paints |
+
+**Progression**
+
+1. Start with the Civic and Pinewood Park.
+2. Win the Pinewood Cup: Summit Hill Climb unlocks and the M2 becomes free.
+3. Win the Summit Cup: Harbor Street Circuit unlocks and the 911 becomes free.
+4. Win the Harbor Cup: Grand Championship and special paints.
+
+Coins (about 400 for a race win, 150 for a loss, plus 50 per clean lap) let a player buy a car early instead of waiting for the cup.
+
+**AI rivals**
+
+- Rivals drive with exactly the same physics and car stats as the player. They follow a precomputed speed profile for their lane (the fastest safe speed at each point, with braking zones worked backwards) scaled by a skill factor.
+- Skill tiers: about 0.84 (easy), 0.90 (normal), 0.96 (hard). The demo rival now runs 0.86–0.92, varying each lap.
+- Each rival has a name, a car, a color and a personality. A **steady** rival never deslots but is never quick. An **aggressive** rival is fast but overcooks a corner about once a race. A **streaky** rival's pace swings from lap to lap.
+- No rubber-banding: times stay honest, so a ghost or leaderboard means something.
+
+## Controls, camera, HUD and menus
+
+The throttle is the only driving input. Everything else is a menu or camera choice, so the game plays the same with a thumb, a mouse or one key.
+
+**Controls**
+
+- Throttle: hold anywhere on screen, the GO button, Space, W or Up. All of them work together at all times.
+- Camera: C or the camera button. Pause: Esc, P or the pause button. Restart: R (outside cups).
+- Android phones buzz on a deslot. iOS Safari has no vibration support, so it gets a screen shake only.
+
+**Start lights**
+
+Each race starts with three red lights, then green. Throttle before green is a jump start and adds a 1 s penalty, a fitting test for a one-button game.
+
+**Camera**
+
+- Follow (default): behind and above the car, looking ahead so corners are visible in time. On the mountain it tilts with the slope.
+- Chase: low and close, for speed.
+- Table: the whole track from above, like standing over a real slot-car set. It fits the track to the screen, and on the street circuit it shows a sector at a time.
+
+**HUD**
+
+- Top left: lap (for example 3/5), current lap time, best and last lap, gap to the rival (+/− seconds).
+- Bottom left: speed in mph and the corner-load meter (green, yellow, red, shaking while sliding).
+- Bottom right: the GO button. Top right: camera, sound and pause.
+- Results screen: finishing order, race time, gap, clean laps and coins earned.
+
+**Menus**
+
+From the title screen the player picks Cup, Quick race, Time trial or Garage. Every race path runs track → car and color → race → results, and the garage leads straight to the test track.
+
+Screen flow: Title screen → Main menu → Cup / Quick race / Time trial / Garage. Cup, Quick race and Time trial → Choose track → Car and color → Race (start lights, then 5 laps) → Results → back to the menu (rematch, next rival or menu). Garage → Test track (try any car, even locked).
+
+## Art and audio direction
+
+The game should look like a slot-car set come to life: chunky low-poly cars and props, flat bright colors and soft shadows, built from simple shapes in code rather than imported models.
+
+**Visual rules**
+
+- Flat-shaded materials, no textures except small canvas-drawn decals (race numbers, checkers, signs).
+- Each track has its own palette: Pinewood = greens and warm wood; Summit = blue-grey rock, pine and snow white; Harbor = pastel facades and deep sea blue.
+- The track itself looks like a toy: dark grey plastic, silver braids beside each slot, a light plastic border and red-and-white curbs on corners.
+- Cars stay recognizable at small size: exaggerated wheels, a big wing or roofline that identifies each model, and a race number on top.
+- The rounded Fredoka typeface and chunky cream HUD cards from the demo carry across all menus.
+
+**Audio**
+
+- Motor: a synthesized electric whine whose pitch follows speed, louder on throttle. Each car gets a different base pitch and timbre (Civic higher and buzzier, 911 deeper).
+- Effects: deslot crash and tumble, marshal drop-back clunk, start-light beeps, lap chime, crowd cheer on a win.
+- Ambience per track: birds and wind at Pinewood, gusts at the summit, gulls, harbor and crowd in the city, plus echo in the tunnel.
+- Short menu music loop. Sound starts on the first tap (browser rule) and has a mute toggle remembered between visits.
+
+## Technical architecture and repo layout
+
+The game becomes a TypeScript + Vite project using three.js, with the simulation kept completely separate from rendering. That split lets physics, AI and track checks run in plain unit tests without a browser.
+
+**Stack**
+
+| Piece | Choice | Why |
+| --- | --- | --- |
+| Language and build | TypeScript, Vite | Fast dev server, simple static build |
+| 3D | three.js, pinned version from npm | What the demo uses; mature, mobile-friendly |
+| Tests | Vitest (sim, AI, tracks), Playwright (smoke test of a race) | Sim tests run in milliseconds |
+| CI | GitHub Actions: typecheck, tests, `validate-track` on every track | A bad track can't be merged |
+| Hosting | GitHub Pages or Vercel, as a static site | Free, one URL to share |
+| Save data | localStorage with a `version` field and a migrate step | Enough for v1; no server |
+
+**Rules for the code**
+
+- `sim/` never imports three.js. It owns cars, lanes, physics, AI and timing, and runs at a fixed 120 Hz step.
+- The sim is deterministic: the same car, track and throttle inputs always give the same lap time. Ghosts and replays are then just recorded throttle inputs.
+- Cars, tracks, rivals and cups are JSON in `data/`. Adding content should not need code.
+- `render/` reads sim state each frame and draws it. It never changes the sim.
+
+**Repo layout**
+
+```
+flat-out/
+  CLAUDE.md            conventions and commands for Claude Code
+  index.html
+  src/
+    main.ts            boot, screen state machine
+    sim/               physics.ts, lane.ts, car.ts, ai.ts, timing.ts
+    render/            scene.ts, trackMesh.ts, carModels/, scenery/, camera.ts
+    ui/                hud.ts, menus/, garage/
+    audio/             motor.ts, sfx.ts
+    save/              storage.ts, migrations.ts
+  data/
+    cars/              civic-type-r.json, m2.json, 911.json
+    tracks/            proving-ground.json, pinewood-park.json, ...
+    rivals.json, cups.json
+  tools/
+    validate-track.ts  min radius, clearance, slope and crest checks
+  tests/
+```
+
+**Migrating the demo**
+
+1. Move the single-file demo into the layout above with identical behavior: same track, physics values and look.
+2. Add a deterministic sim test that drives a scripted lap and pins the lap time, so later refactors can't silently change the feel.
+3. Only then move cars and tracks into JSON and start on new features.
+
+`CLAUDE.md` should list the commands (dev, test, validate, build), the `sim/`-never-imports-three rule and where tuning values live.
+
+## Milestones
+
+The work runs in seven milestones, each ending with something playable. Porting the demo comes first so every later change can be checked against a known-good feel.
+
+1. **M0 · Port the demo (next step).** TypeScript + Vite repo with the same feel as the demo, plus a deterministic lap-time test. Done when: the repo build plays identically to the demo.
+2. **M1 · Cars and garage.** Car JSON and stat mapping, Civic / M2 / 911 models, color picker, Proving Ground test track with ghost. Done when: all three cars feel clearly different on the test track.
+3. **M2 · Pinewood Park and racing.** Track JSON pipeline and validate-track with the lane-balance check, woods scenery, crossover bridge, start lights. Done when: a 5-lap race plays from start lights to results, and both lanes are equally fast.
+4. **M3 · Summit Hill Climb.** Slope, crest and banking physics, mountain scenery, a follow camera that tilts with the road. Done when: crests and descents feel readable and fair in playtests.
+5. **M4 · Harbor Street Circuit.** City scenery, barriers with a short respawn, tunnel lighting and echo. Done when: a clean lap is hard but every corner is learnable.
+6. **M5 · Modes and progression.** Cups and rival ladders, quick race, time trial, coins, unlocks, save data. Done when: a new player can progress from the Civic to the 911.
+7. **M6 · Polish and launch.** Menus, audio per car and track, 60 fps on a mid-range phone, hosting. Done when: the game is live at a public URL.
+
+Each track milestone adds one new physics idea (none, then elevation, then barriers), so problems stay easy to trace.
+
+## Future additions (nice to have)
+
+Two larger features are planned for after v1: online multiplayer rooms and a full parts-and-livery workshop. Neither is scheduled, but v1 is built so both can be added later without a rewrite.
+
+### Online multiplayer
+
+One player creates a room with a password, a friend joins from their own device, and they race head to head, one car per lane.
+
+- **Rooms:** the host names the room and sets a password, then picks the track, laps and lanes. The guest enters the room name and password to join, then both pick a car and wait at the start lights.
+- **Server:** a small realtime server (WebSockets) holds rooms, checks passwords and relays each player's throttle input as it happens.
+- **Why it stays cheap later:** the sim is deterministic and driven only by throttle input, so devices send just a stream of throttle values, not car positions. Each device replays the other player's inputs, and the server runs its own copy of the race to confirm the result.
+- **Lag:** a short fixed input delay (about 50–100 ms) keeps both devices in step. If an input arrives late, the rival's car is eased to its correct spot instead of jumping.
+- **What v1 must protect:** keep `sim/` free of rendering and randomness, and keep throttle input the only thing that changes a race. Then multiplayer is new code (server, room screens, network layer) rather than a refactor of the game.
+
+### Car parts, upgrades and livery
+
+The garage grows into a workshop where coins buy parts for each car. Every part has a trade-off, so building a car is a choice about how you want it to drive, not just a climb to "more power".
+
+| Part | Options (examples) | Pro | Con |
+| --- | --- | --- | --- |
+| Engine | Sport, Race | Higher top speed and acceleration | Power arrives more sharply, so a light tap gives more throttle |
+| Gearing | Short, Long | Short: quicker launch out of corners | Short: lower top speed. Long: the reverse |
+| Tires | Soft, Hard | Soft: more grip | Soft: grip fades over a long race. Hard: consistent but less grip |
+| Suspension | Stiff, Soft | Stiff: more grip on flat corners | Stiff: goes light sooner over crests (Summit) |
+| Weight reduction | Stage 1, Stage 2 | Faster acceleration and braking | Expensive; less stable over crests |
+| Traction magnet | Weak, Strong | Holds the car in the slot: much more grip | Magnet drag lowers top speed |
+
+- **How parts work:** each part shifts the car's speed, acceleration and handling stats, or one physics value directly (grip, slide tolerance, throttle ramp). Parts are capped so every car keeps its character: a fully built 911 still handles worse than a fully built Civic.
+- **Garage view:** stat bars show before and after for a part before you buy it, and any part can be tried on the test track first.
+- **Livery:** beyond body color, buy decals (stripes, flames, made-up sponsor logos), two-tone paint, wheel colors and number styles. Saved per car.
+- **Coins:** parts and livery are the main coin sink. Race payouts will need rebalancing so a car can be fully built in a reasonable number of races. Parts sell back for 50%.
+- **Data:** parts live in `data/parts/` as JSON like cars and tracks, so new parts need no code.
+
+## Open questions and suggestions
+
+Three decisions still shape later work. The biggest is where the game ships, because that decides how audio, vibration and saves are built.
+
+**Open questions**
+
+- [ ] **Where it ships.** Web only, or also iOS and Android by wrapping the web build (for example with Capacitor)? Wrapping changes how audio, vibration and saves work.
+- [ ] **Money.** Free, a one-off price, or free with paid cosmetic paints? This decides whether coins are only earned or can also be bought.
+- [ ] **Difficulty.** Fixed rival ladders in cups, or a difficulty choice that scales them?
+
+**Suggestions**
+
+- **Local two-player.** Each player holds one half of the screen, or one key each on a keyboard. This is the most authentic slot-car experience, and two-lane races already support it. Strong candidate for v1.1.
+- **Ghost leaderboards.** Upload best-lap throttle inputs per track and car, then race other people's ghosts. Possible because the sim is deterministic; needs a small backend.
+- **Track editor.** A visual editor on top of the track JSON and `validate-track`, for player-made tracks.
+- **Lane changers.** Digital slot sets let cars switch lanes at crossover pieces, but that needs a second input, so it doesn't fit the one-button rule for now.
+- **Night race.** A lit-up night version of the Harbor Street Circuit as a late unlock.

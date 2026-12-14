@@ -98,6 +98,13 @@ canvas {
   gap: 8px;
   pointer-events: auto;
 }
+/* On narrow phones the four buttons sit in a 2x2 block so they clear the lap card. */
+@media (max-width: 440px) {
+  .tr {
+    display: grid;
+    grid-template-columns: repeat(2, 44px);
+  }
+}
 .ui-btn {
   width: 44px;
   height: 44px;
@@ -223,6 +230,110 @@ canvas {
   font-size: clamp(22px, 5.5vw, 34px);
 }
 
+/* ---------- start lights ---------- */
+
+.lights {
+  position: absolute;
+  left: 50%;
+  top: calc(env(safe-area-inset-top) + 14px);
+  transform: translateX(-50%);
+  display: flex;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--ink);
+}
+.lights[hidden] {
+  display: none;
+}
+.lights i {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #39414f;
+}
+.lights i.red {
+  background: var(--red);
+  box-shadow: 0 0 14px var(--red);
+}
+.lights i.green {
+  background: #5bc26a;
+  box-shadow: 0 0 14px #5bc26a;
+}
+
+/* ---------- results ---------- */
+
+.results {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(29, 36, 51, 0.25);
+}
+.results[hidden] {
+  display: none;
+}
+.results .card {
+  width: min(380px, 100%);
+  padding: 20px 22px;
+  text-align: center;
+  box-shadow: 0 6px 0 rgba(29, 36, 51, 0.2);
+}
+.results h2 {
+  margin: 0 0 12px;
+  font-size: 36px;
+  color: var(--red);
+}
+.results-row {
+  display: grid;
+  grid-template-columns: 44px 1fr auto 64px;
+  gap: 8px;
+  align-items: baseline;
+  padding: 6px 0;
+  text-align: left;
+  border-top: 1px solid rgba(29, 36, 51, 0.12);
+}
+.results-row.you {
+  font-weight: 700;
+}
+.results-row .place {
+  color: var(--red);
+  font-weight: 700;
+}
+.results-row .gap {
+  text-align: right;
+  opacity: 0.7;
+}
+.results-notes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 14px;
+  margin: 10px 0 14px;
+  font-size: 14px;
+}
+.results-buttons {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+.results-buttons button {
+  font: inherit;
+  font-weight: 700;
+  font-size: 16px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--red);
+  color: #fff;
+  box-shadow: 0 4px 0 #b8322a;
+  cursor: pointer;
+}
+.results-buttons #rGarage {
+  background: var(--ink);
+  box-shadow: 0 4px 0 #000;
+}
+
 /* ---------- intro card ---------- */
 
 .intro {
@@ -276,4 +387,258 @@ canvas {
 }
 .intro.gone {
   display: none;
+}
+
+/* ---------- test track: bigger meter and the car's stat card ---------- */
+
+body.mode-test .bl {
+  width: min(280px, 56vw);
+}
+body.mode-test .meter {
+  height: 24px;
+  border-radius: 12px;
+}
+body.mode-test .meter i {
+  border-radius: 12px;
+}
+.stat-card {
+  position: absolute;
+  left: calc(env(safe-area-inset-left) + 12px + min(280px, 56vw) + 10px);
+  bottom: calc(env(safe-area-inset-bottom) + 14px);
+  width: 230px;
+  font-size: 13px;
+}
+.stat-card[hidden] {
+  display: none;
+}
+.stat-name {
+  font-weight: 700;
+  font-size: 15px;
+  margin-bottom: 4px;
+}
+.stat-bests {
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+#statBests span {
+  white-space: nowrap;
+}
+#statBests span + span::before {
+  content: ' · ';
+  white-space: normal;
+}
+/* On narrow screens the stat card sits above the speed card instead of beside it. */
+@media (max-width: 700px) {
+  .stat-card {
+    left: calc(env(safe-area-inset-left) + 12px);
+    bottom: calc(env(safe-area-inset-bottom) + 14px + 128px);
+    width: min(280px, 56vw);
+  }
+  /* Bars take too much of a phone screen; name and best laps stay. */
+  #statBars {
+    display: none;
+  }
+}
+.stat-row {
+  display: grid;
+  grid-template-columns: 64px 1fr auto auto;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.stat-bar {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 2px;
+}
+.stat-bar i {
+  height: 8px;
+  border-radius: 2px;
+  background: #e5e1d6;
+}
+.stat-bar i.on {
+  background: var(--red);
+}
+.stat-note {
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.75;
+  white-space: nowrap;
+}
+
+/* ---------- garage ---------- */
+
+body.in-garage .hud,
+body.in-garage .intro {
+  display: none;
+}
+.garage {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(380px, 100vw);
+  overflow: hidden;
+  background: var(--card);
+  box-shadow: -6px 0 0 rgba(29, 36, 51, 0.18);
+  display: flex;
+  flex-direction: column;
+}
+.garage[hidden] {
+  display: none;
+}
+.garage-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: calc(env(safe-area-inset-top) + 14px) calc(env(safe-area-inset-right) + 16px)
+    calc(env(safe-area-inset-bottom) + 16px) 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  touch-action: pan-y;
+}
+@media (max-aspect-ratio: 1/1) {
+  .garage {
+    top: auto;
+    left: 0;
+    width: auto;
+    max-height: 58vh;
+    border-radius: 20px 20px 0 0;
+    box-shadow: 0 -6px 0 rgba(29, 36, 51, 0.18);
+  }
+  .garage-scroll {
+    padding-left: calc(env(safe-area-inset-left) + 16px);
+  }
+}
+.garage-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.garage h2 {
+  margin: 0;
+  font-size: 26px;
+  color: var(--red);
+}
+.garage h3 {
+  margin: 0;
+  font-size: 20px;
+}
+.car-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.car-tab {
+  border: 0;
+  border-radius: 12px;
+  padding: 10px 6px;
+  background: #e5e1d6;
+  color: var(--ink);
+  font:
+    700 16px Fredoka,
+    sans-serif;
+  cursor: pointer;
+  box-shadow: 0 3px 0 rgba(29, 36, 51, 0.18);
+}
+.car-tab[aria-selected='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+.car-tab.locked {
+  opacity: 0.7;
+}
+.car-tab .lock {
+  margin-left: 4px;
+  font-size: 12px;
+}
+.car-tab:focus-visible,
+.swatch:focus-visible,
+.big-btn:focus-visible {
+  outline: 3px solid var(--red);
+  outline-offset: 2px;
+}
+.car-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.car-info.locked h3,
+.car-info.locked .stat-bar {
+  filter: grayscale(1);
+  opacity: 0.7;
+}
+.unlock {
+  margin: 0 0 4px;
+  font-size: 13px;
+  opacity: 0.8;
+}
+.paint-label {
+  font-weight: 600;
+  font-size: 13px;
+}
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  margin: 4px 0 8px;
+}
+.swatch {
+  aspect-ratio: 1;
+  min-height: 32px;
+  border-radius: 50%;
+  border: 2px solid rgba(29, 36, 51, 0.25);
+  cursor: pointer;
+}
+.swatch[aria-checked='true'] {
+  border: 3px solid var(--ink);
+  box-shadow: 0 0 0 3px var(--card) inset;
+}
+.number-picker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+.ui-btn.small {
+  width: 36px;
+  height: 36px;
+  font-size: 20px;
+}
+.number-value {
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  min-width: 2.2em;
+  text-align: center;
+}
+.garage-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 6px;
+}
+.big-btn {
+  border: 0;
+  border-radius: 16px;
+  padding: 14px 10px;
+  font:
+    700 18px Fredoka,
+    sans-serif;
+  background: #e5e1d6;
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: 0 4px 0 rgba(29, 36, 51, 0.18);
+}
+.big-btn.primary {
+  background: var(--red);
+  color: #fff;
+  box-shadow: 0 4px 0 #b8322a;
+}
+.big-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }

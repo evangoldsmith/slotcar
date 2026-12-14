@@ -1,5 +1,5 @@
-// The restart, camera and sound buttons in the top right, and the sound
-// button's icon.
+// The garage, restart, camera and sound buttons in the top right, and the
+// sound button's icon.
 
 import { byId } from './dom';
 
@@ -8,6 +8,7 @@ const SOUND_ON_ICON = SPEAKER + '<path d="M16.5 8.5a5 5 0 0 1 0 7"/>';
 const SOUND_OFF_ICON = SPEAKER + '<path d="m17 9 5 6m0-6-5 6"/>';
 
 export interface ButtonActions {
+  openGarage(): void;
   restart(): void;
   cycleCamera(): void;
   toggleSound(): void;
@@ -25,6 +26,7 @@ export function createButtons(actions: ButtonActions): Buttons {
       if (e.detail) button.blur();
     });
   }
+  byId('bGarage').onclick = actions.openGarage;
   byId('bReset').onclick = actions.restart;
   byId('bCam').onclick = actions.cycleCamera;
   byId('bSnd').onclick = actions.toggleSound;

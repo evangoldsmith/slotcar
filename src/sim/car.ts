@@ -1,15 +1,19 @@
 // The state of one slot car. The physics updates it every step; the renderer
 // and HUD only read it.
 
+import type { CarDefinition } from './carStats';
 import { vec3, type Vec3 } from './vec';
 
-export type CarId = 'player' | 'rival';
+/** A car's role: the player, the race rival, or a replayed ghost lap. */
+export type CarId = 'player' | 'rival' | 'ghost';
 
 /** 'slotted': running in its slot. 'tumbling': deslotted and flying or rolling until the marshal puts it back. */
 export type CarMode = 'slotted' | 'tumbling';
 
 export interface CarState {
   readonly id: CarId;
+  /** Which car this is (model, stats and the physics they give). */
+  readonly definition: CarDefinition;
   /** Index of the lane (slot) this car runs in for the whole race. */
   readonly laneIndex: number;
   mode: CarMode;
@@ -23,7 +27,7 @@ export interface CarState {
   throttle: number;
   /** Lateral load ÷ grip. Above 1 the car is sliding. */
   cornerLoad: number;
-  /** Accumulated slide; above SLIP_LIMIT the car deslots. */
+  /** Accumulated slide; above the car's slip limit it deslots. */
   slip: number;
   /** Visual tail-out angle around the front guide pin, radians. */
   tailYaw: number;
@@ -53,9 +57,10 @@ export interface CarState {
   readonly spin: Vec3;
 }
 
-export function createCar(id: CarId, laneIndex: number): CarState {
+export function createCar(id: CarId, definition: CarDefinition, laneIndex: number): CarState {
   return {
     id,
+    definition,
     laneIndex,
     mode: 'slotted',
     distance: 0,
@@ -74,5 +79,17 @@ export function createCar(id: CarId, laneIndex: number): CarState {
     respawnDistance: 0,
     velocity: vec3(),
     spin: vec3(),
+  };
+}
+
+/** A deep copy of a car's state, for recording where a ghost lap starts. */
+export function cloneCar(car: CarState, id: CarId = car.id): CarState {
+  return {
+    ...car,
+    id,
+    position: { ...car.position },
+    rotation: { ...car.rotation },
+    velocity: { ...car.velocity },
+    spin: { ...car.spin },
   };
 }

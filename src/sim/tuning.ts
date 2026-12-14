@@ -10,12 +10,34 @@
 /** Fixed simulation step, seconds (120 Hz). */
 export const SIM_STEP = 1 / 120;
 
+// ---------- car stats (1 to 10) to physics ----------
+// Each car's speed, acceleration and handling stats set its top speed,
+// launch acceleration, grip and slide tolerance (see sim/carStats.ts). The
+// formulas are anchored on the demo car (speed 5, acceleration 4, handling 4),
+// which gets exactly the demo's values: 34 units/s, 30 units/s², 22 units/s², 0.42.
+
+/** Top speed = base + per point × speed stat, units/s. */
+export const TOP_SPEED_BASE = 28;
+export const TOP_SPEED_PER_POINT = 1.2;
+/** Launch acceleration at full throttle from rest = base + per point × acceleration stat, units/s². Fades to 0 at top speed. */
+export const LAUNCH_ACCELERATION_BASE = 20;
+export const LAUNCH_ACCELERATION_PER_POINT = 2.5;
+/** Grip (lateral acceleration held before sliding) = base + per point × handling stat, units/s². */
+export const GRIP_BASE = 16;
+export const GRIP_PER_POINT = 1.5;
+/** Slip limit (slip above which the car deslots) = base + per point × handling stat, slip units. */
+export const SLIP_LIMIT_BASE = 0.3;
+export const SLIP_LIMIT_PER_POINT = 0.03;
+/** Tail-out scale = 1 + per point × (anchor − handling stat): low-handling cars swing out further, fraction. */
+export const TAIL_OUT_SCALE_PER_POINT = 0.1;
+/** Handling stat whose tail-out matches the demo (scale 1), stat points. */
+export const TAIL_OUT_ANCHOR_HANDLING = 4;
+/** Lowest and highest value a stat may take, stat points. */
+export const STAT_MIN = 1;
+export const STAT_MAX = 10;
+
 // ---------- throttle and straight-line speed ----------
 
-/** Top speed, units/s (shown as about 125 mph). */
-export const TOP_SPEED = 34;
-/** Launch acceleration at full throttle from rest, units/s². Fades to 0 at top speed. */
-export const LAUNCH_ACCELERATION = 30;
 /** Motor braking when off throttle, constant part, units/s². */
 export const LIFT_OFF_BRAKING = 9;
 /** Motor braking when off throttle, part that grows with speed, (units/s²) per (unit/s). */
@@ -27,12 +49,8 @@ export const THROTTLE_FALL_RATE = 12;
 
 // ---------- cornering and slip ----------
 
-/** Lateral acceleration the car can hold before it starts to slide, units/s². */
-export const GRIP = 22;
 /** Slip gained per second for each 1.0 of corner load above the limit, slip/s. */
 export const SLIP_GROWTH_RATE = 4;
-/** Slip above which the car deslots (flies off the track), slip units (dimensionless). */
-export const SLIP_LIMIT = 0.42;
 /** Slip lost per second once corner load is back at or under 1, slip/s. */
 export const SLIP_HEAL_RATE = 2;
 /** Tightest corner radius the grip model sees; sharper geometry is capped to this, units. */
@@ -46,9 +64,9 @@ export const CURVATURE_SMOOTHING_SAMPLES = 20;
 export const TAIL_OUT_START_LOAD = 0.6;
 /** Extra load over which the load-driven swing reaches its maximum, load fraction. */
 export const TAIL_OUT_LOAD_RANGE = 0.5;
-/** Maximum tail angle caused by corner load alone, radians. */
+/** Maximum tail angle caused by corner load alone, radians (times the car's tail-out scale). */
 export const TAIL_OUT_MAX_FROM_LOAD = 0.32;
-/** Extra tail angle per unit of slip, radians per slip unit. */
+/** Extra tail angle per unit of slip, radians per slip unit (times the car's tail-out scale). */
 export const TAIL_OUT_PER_SLIP = 0.9;
 /** How fast the tail angle eases toward its target, 1/s. */
 export const TAIL_OUT_EASE_RATE = 12;
@@ -87,6 +105,8 @@ export const RESPAWN_DROP_HEIGHT = 1.6;
 export const RESPAWN_DROP_RATE = 4;
 /** Height of the car's origin above the ground while in the slot, units. */
 export const RIDE_HEIGHT = 0.05;
+/** A slotted car is pitched by the road's slope measured this far ahead of and behind it, units. */
+export const PITCH_HALF_SPAN = 0.8;
 
 // ---------- rival AI ----------
 
@@ -102,3 +122,20 @@ export const AI_START_SKILL = 0.89;
 export const AI_SKILL_MIN = 0.86;
 /** Width of the skill roll range above AI_SKILL_MIN, fraction (so 0.86 to 0.92). */
 export const AI_SKILL_RANGE = 0.06;
+
+// ---------- race flow ----------
+
+/** Red start lights shown before green. */
+export const START_LIGHT_COUNT = 3;
+/** Time between each red light coming on (the first comes on this long after the lights begin), s. */
+export const START_LIGHT_INTERVAL = 0.8;
+/** After the last red, green comes this long later at the earliest, s. */
+export const START_HOLD_MIN = 0.4;
+/** ...plus a random extra up to this long, so green can't be timed by rhythm, s. */
+export const START_HOLD_RANGE = 1.0;
+/** Added to the race time of a car whose throttle was pressed before green, s. */
+export const JUMP_START_PENALTY = 1;
+/** The gap to the rival is measured at this many evenly spaced points per lap. */
+export const GAP_SPLITS_PER_LAP = 36;
+/** After crossing the finish line, the player's car is driven home at this share of its AI speed profile, fraction. */
+export const COOL_DOWN_SKILL = 0.8;

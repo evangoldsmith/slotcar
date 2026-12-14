@@ -18,7 +18,7 @@ export default defineConfig(
     },
   },
   {
-    files: ['*.config.{js,ts}', 'tests/**/*.ts'],
+    files: ['*.config.{js,ts}', 'tests/**/*.ts', 'tools/**/*.ts'],
     languageOptions: { globals: { ...globals.node } },
   },
   {

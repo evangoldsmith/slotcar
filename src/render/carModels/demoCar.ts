@@ -4,49 +4,27 @@
 // tail swings out; the body extends backwards along -z.
 
 import * as THREE from 'three';
-import { flatMaterial } from '../materials';
+import type { CarPaint } from '../../sim/carStats';
+import { addWheels, numberTexture, type Axle, type CarModel } from './parts';
 
 const BODY_SHININESS = 80;
 const TRIM_COLOR = 0xffffff;
 const TRIM_SHININESS = 60;
 const CANOPY_COLOR = 0x23344d;
 const CANOPY_SHININESS = 120;
-const TYRE_COLOR = 0x22242a;
-const HUB_COLOR = 0xe8e8e8;
-const ROUNDEL_RADIUS = 0.24;
-const NUMBER_TEXTURE_SIZE = 64;
 
-/** Front and rear axles: [half track, z position, wheel radius, tyre width], units. */
-const AXLES: readonly [number, number, number, number][] = [
-  [0.6, -0.45, 0.22, 0.22],
-  [0.64, -1.6, 0.27, 0.3],
+/** Front and rear axles. */
+const AXLES: readonly Axle[] = [
+  { halfTrack: 0.6, z: -0.45, radius: 0.22, width: 0.22 },
+  { halfTrack: 0.64, z: -1.6, radius: 0.27, width: 0.3 },
 ];
+/** Middle of the car along z, units. */
+const CENTER_Z = -0.95;
+const ROUNDEL_RADIUS = 0.24;
 
-export interface CarModel {
-  readonly root: THREE.Group;
-  /** Wheel groups with their radius; they spin around x as the car drives. */
-  readonly wheels: readonly { readonly mesh: THREE.Group; readonly radius: number }[];
-}
-
-/** White disc with the race number in the body color, drawn on a canvas. */
-function numberTexture(raceNumber: number, cssColor: string): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = NUMBER_TEXTURE_SIZE;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('2D canvas is not available');
-  ctx.fillStyle = '#fff';
-  ctx.beginPath();
-  ctx.arc(32, 32, 30, 0, 7);
-  ctx.fill();
-  ctx.fillStyle = cssColor;
-  ctx.font = 'bold 40px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(String(raceNumber), 32, 35);
-  return new THREE.CanvasTexture(canvas);
-}
-
-export function createDemoCarModel(bodyColor: number, raceNumber: number): CarModel {
+/** The demo car keeps its own look: body color plus a white trim stripe; the accent color is unused. */
+export function createDemoCarModel(paint: CarPaint): CarModel {
+  const bodyColor = new THREE.Color(paint.body);
   const root = new THREE.Group();
   const body = new THREE.MeshPhongMaterial({
     color: bodyColor,
@@ -85,38 +63,14 @@ export function createDemoCarModel(bodyColor: number, raceNumber: number): CarMo
     addPart(new THREE.BoxGeometry(0.07, 0.28, 0.07), trim, side * 0.38, 0.56, -1.88); // wing struts
   }
 
-  const cssColor = '#' + bodyColor.toString(16).padStart(6, '0');
+  const cssColor = '#' + bodyColor.getHexString();
   const roundel = new THREE.Mesh(
     new THREE.CircleGeometry(ROUNDEL_RADIUS, 20),
-    new THREE.MeshBasicMaterial({ map: numberTexture(raceNumber, cssColor) }),
+    new THREE.MeshBasicMaterial({ map: numberTexture(paint.number, cssColor) }),
   );
   roundel.rotation.x = -Math.PI / 2;
   roundel.position.set(0, 0.485, -0.55);
   root.add(roundel);
 
-  const tyre = flatMaterial(TYRE_COLOR);
-  const hub = flatMaterial(HUB_COLOR);
-  const wheels: { mesh: THREE.Group; radius: number }[] = [];
-  for (const [halfTrack, z, radius, width] of AXLES) {
-    for (const side of [-1, 1]) {
-      const wheel = new THREE.Group();
-      wheel.position.set(side * halfTrack, radius, z);
-      const tyreMesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(radius, radius, width, 12).rotateZ(Math.PI / 2),
-        tyre,
-      );
-      tyreMesh.castShadow = true;
-      const hubMesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(radius * 0.5, radius * 0.5, width + 0.02, 6).rotateZ(
-          Math.PI / 2,
-        ),
-        hub,
-      );
-      wheel.add(tyreMesh, hubMesh);
-      root.add(wheel);
-      wheels.push({ mesh: wheel, radius });
-    }
-  }
-
-  return { root, wheels };
+  return { root, wheels: addWheels(root, AXLES), centerZ: CENTER_Z };
 }

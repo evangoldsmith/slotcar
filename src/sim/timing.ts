@@ -2,7 +2,8 @@
 // press and advances one fixed step at a time, so lap times are exact
 // multiples of the step and never depend on the frame rate.
 
-import type { CarId } from './car';
+/** The cars that race and are timed. (Ghosts replay a lap; they are not timed.) */
+export type RacerId = 'player' | 'rival';
 
 export interface CarTiming {
   /** Race clock time when the current lap began, seconds. */
@@ -20,7 +21,7 @@ export interface Timing {
   started: boolean;
   /** Seconds since the start. */
   clock: number;
-  readonly cars: Record<CarId, CarTiming>;
+  readonly cars: Record<RacerId, CarTiming>;
 }
 
 function createCarTiming(): CarTiming {
@@ -45,7 +46,7 @@ export function advanceClock(timing: Timing, dt: number): void {
 }
 
 /** Time into the current lap, seconds (0 before the start). */
-export function currentLapTime(timing: Timing, car: CarId): number {
+export function currentLapTime(timing: Timing, car: RacerId): number {
   return timing.started ? timing.clock - timing.cars[car].lapStartTime : 0;
 }
 
@@ -55,7 +56,7 @@ export interface LapResult {
 }
 
 /** Closes the current lap at the current clock time and starts the next one. */
-export function completeLap(timing: Timing, car: CarId): LapResult {
+export function completeLap(timing: Timing, car: RacerId): LapResult {
   const t = timing.cars[car];
   const lapTime = timing.clock - t.lapStartTime;
   t.lapStartTime = timing.clock;
@@ -65,6 +66,6 @@ export function completeLap(timing: Timing, car: CarId): LapResult {
   return { lapTime, isNewBest };
 }
 
-export function countDeslot(timing: Timing, car: CarId): void {
+export function countDeslot(timing: Timing, car: RacerId): void {
   timing.cars[car].deslots++;
 }

@@ -1,0 +1,10 @@
+{
+  "id": "911",
+  "name": "Porsche 911",
+  "shortName": "911",
+  "model": "911",
+  "inGarage": true,
+  "stats": { "speed": 10, "acceleration": 9, "handling": 6 },
+  "unlock": { "type": "cup", "cup": "Summit Cup", "coins": 5000 },
+  "defaultPaint": { "body": "#e63946", "accent": "#1d2433", "number": 11 }
+}

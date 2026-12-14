@@ -5,7 +5,14 @@
 
 import { describe, expect, it } from 'vitest';
 import { aiWantsThrottle, buildSpeedProfile } from '../src/sim/ai';
+import { DEMO_CAR_ID, getCar } from '../src/sim/cars';
 import { createRace, PLAYER_LANE, type RaceEvent } from '../src/sim/race';
+import { demoTrack } from '../src/sim/tracks/demoTrack';
+
+/** The M0 setup: the demo car in both lanes of the demo circuit. */
+const demoCar = getCar(DEMO_CAR_ID);
+const demoRace = (seed: number) =>
+  createRace({ seed, track: demoTrack, playerCar: demoCar, rivalCar: demoCar });
 
 /** Skill for the scripted player: aims for this share of its lane's AI speed profile. */
 const SCRIPTED_PLAYER_SKILL = 0.95;
@@ -24,9 +31,9 @@ function runScriptedRace(
   laps: number,
   playerSkill = SCRIPTED_PLAYER_SKILL,
 ): RunResult {
-  const race = createRace({ seed });
+  const race = demoRace(seed);
   const lane = race.track.lanes[PLAYER_LANE];
-  const profile = buildSpeedProfile(lane);
+  const profile = buildSpeedProfile(lane, demoCar.physics);
   const result: RunResult = {
     playerLaps: [],
     rivalLaps: [],
@@ -98,9 +105,9 @@ describe('race determinism', () => {
     expect(a.playerDeslots).toBeGreaterThan(0);
     expect(a.playerLaps).toEqual(b.playerLaps);
     const firstDeslotSpin = (seed: number) => {
-      const race = createRace({ seed });
+      const race = demoRace(seed);
       const lane = race.track.lanes[PLAYER_LANE];
-      const profile = buildSpeedProfile(lane);
+      const profile = buildSpeedProfile(lane, demoCar.physics);
       for (let i = 0; i < 120 * 60; i++) {
         race.step({ playerThrottle: aiWantsThrottle(race.player, lane, profile, 1.15) });
         if (race.player.mode === 'tumbling') return { ...race.player.spin };
@@ -113,11 +120,11 @@ describe('race determinism', () => {
 
 describe('race flow', () => {
   it('waits on the grid until the first throttle press, then starts the clock', () => {
-    const race = createRace({ seed: 1 });
+    const race = demoRace(1);
     for (let i = 0; i < 120; i++) expect(race.step({ playerThrottle: false })).toEqual([]);
     expect(race.timing.started).toBe(false);
     expect(race.timing.clock).toBe(0);
-    expect(race.rival.speed).toBe(0);
+    expect(race.rival?.speed).toBe(0);
 
     expect(race.step({ playerThrottle: true })).toEqual([{ type: 'raceStart' }]);
     expect(race.timing.started).toBe(true);
@@ -125,7 +132,7 @@ describe('race flow', () => {
     for (let i = 0; i < 60; i++) race.step({ playerThrottle: true });
     expect(race.timing.clock).toBeCloseTo(61 / 120, 12);
     expect(race.player.speed).toBeGreaterThan(0);
-    expect(race.rival.speed).toBeGreaterThan(0);
+    expect(race.rival?.speed).toBeGreaterThan(0);
   });
 
   it('reports a new best only when a lap beats the previous best', () => {

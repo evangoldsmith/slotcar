@@ -204,7 +204,8 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
       ghost?.frame();
       if (race.lights?.phase === 'lights') intro.hide();
       lights.update(race.lights, race.timing.clock);
-      cameraRig.update(dt, race.player);
+      // In two-player races the table view keeps both cars in frame.
+      cameraRig.update(dt, race.player, twoPlayer && race.rival ? [race.rival] : []);
       if (race.rival) {
         splitRigs[0]?.update(dt, race.player);
         splitRigs[1]?.update(dt, race.rival);

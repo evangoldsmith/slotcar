@@ -45,8 +45,6 @@ const LOOK_HEIGHT = 0.5;
 
 /** Table view: margin added around the track's bounds, units. */
 const TABLE_MARGIN = 12;
-/** Table view: share of the framed depth that must fit vertically (the view is tilted). */
-const TABLE_DEPTH_FIT = 0.8;
 /** Table view: extra distance beyond the exact fit. */
 const TABLE_ZOOM_OUT = 1.05;
 /** Table view: camera elevation above the ground, seen from the framed center, radians. */
@@ -54,9 +52,11 @@ const TABLE_ELEVATION = THREE.MathUtils.degToRad(48);
 /** Table view: the framed center sits this share of the way from the track's center to the cars. */
 const TABLE_FOLLOW_SHARE = 0.65;
 /** Table view: never frames less than this much ground across, units. */
-const TABLE_MIN_SPAN = 56;
+const TABLE_MIN_SPAN = 64;
 /** Table view: ground kept in view around each car, units. */
 const TABLE_CAR_MARGIN = 14;
+/** Table view: extra ground kept on the near (bottom) side, so the GO buttons never cover a car, units. */
+const TABLE_NEAR_EXTRA = 8;
 const TABLE_POSITION_RATE = 4;
 const TABLE_HEADING_RATE = 2.5;
 
@@ -91,22 +91,22 @@ export function createCameraRig(
   function aimAtTable(cars: readonly CarState[]): void {
     const trackCenterX = (bounds.min.x + bounds.max.x) / 2;
     const trackCenterZ = (bounds.min.z + bounds.max.z) / 2;
-    const carsX = cars.map((car) => car.position.x);
-    const carsZ = cars.map((car) => car.position.z);
-    const carsCenterX = (Math.min(...carsX) + Math.max(...carsX)) / 2;
-    const carsCenterZ = (Math.min(...carsZ) + Math.max(...carsZ)) / 2;
-    const centerX = THREE.MathUtils.lerp(trackCenterX, carsCenterX, TABLE_FOLLOW_SHARE);
-    const centerZ = THREE.MathUtils.lerp(trackCenterZ, carsCenterZ, TABLE_FOLLOW_SHARE);
-    // Wide and deep enough around that center to hold every car, but no more than the whole track.
-    const reachX = Math.max(...carsX.map((x) => Math.abs(x - centerX)));
-    const reachZ = Math.max(...carsZ.map((z) => Math.abs(z - centerZ)));
+    // The ground each car needs around it; the near (+z, bottom of the screen) side gets extra.
+    const minX = Math.min(...cars.map((car) => car.position.x)) - TABLE_CAR_MARGIN;
+    const maxX = Math.max(...cars.map((car) => car.position.x)) + TABLE_CAR_MARGIN;
+    const minZ = Math.min(...cars.map((car) => car.position.z)) - TABLE_CAR_MARGIN;
+    const maxZ =
+      Math.max(...cars.map((car) => car.position.z)) + TABLE_CAR_MARGIN + TABLE_NEAR_EXTRA;
+    const centerX = THREE.MathUtils.lerp(trackCenterX, (minX + maxX) / 2, TABLE_FOLLOW_SHARE);
+    const centerZ = THREE.MathUtils.lerp(trackCenterZ, (minZ + maxZ) / 2, TABLE_FOLLOW_SHARE);
+    // Wide and deep enough around that center to hold all of it, but no more than the whole track.
     const width = THREE.MathUtils.clamp(
-      2 * (reachX + TABLE_CAR_MARGIN),
+      2 * Math.max(centerX - minX, maxX - centerX),
       TABLE_MIN_SPAN,
       bounds.max.x - bounds.min.x + TABLE_MARGIN,
     );
     const depth = THREE.MathUtils.clamp(
-      2 * (reachZ + TABLE_CAR_MARGIN),
+      2 * Math.max(centerZ - minZ, maxZ - centerZ),
       TABLE_MIN_SPAN,
       bounds.max.z - bounds.min.z + TABLE_MARGIN,
     );
@@ -115,7 +115,8 @@ export function createCameraRig(
     const distance =
       Math.max(
         width / 2 / Math.tan(halfHorizontal),
-        (depth * TABLE_DEPTH_FIT) / Math.tan(halfVertical),
+        // Tilted, the ground's depth looks shorter by sin(elevation).
+        (depth * Math.sin(TABLE_ELEVATION)) / 2 / Math.tan(halfVertical),
       ) * TABLE_ZOOM_OUT;
     targetPosition.set(
       centerX,

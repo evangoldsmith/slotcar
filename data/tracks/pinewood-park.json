@@ -12,7 +12,7 @@
     "at": [380, 330],
     "upperHeading": [1, -1],
     "height": 2.3,
-    "ramp": 100,
+    "ramp": 120,
     "lowerRaise": 0,
     "style": "wood"
   },
@@ -62,6 +62,6 @@
     "randomTrees": { "count": 600, "seed": 14, "span": 340, "clearance": 7.4 },
     "horizon": "woods"
   },
-  "rules": { "minRadius": 7.0, "maxGradePct": 25, "minCrestLiftSpeed": 27 },
+  "rules": { "minRadius": 7.0, "maxGradePct": 25 },
   "aiSkill": { "easy": 0.942, "normal": 0.985, "hard": 0.9 }
 }

@@ -54,19 +54,18 @@ All placed from the JSON by the sim, like Pinewood's scenery:
 | Rocks | 45 | 43 | 20 tries per rock in the ±120 field; few spots are above 9 and clear of the road. |
 | `aiSkill` | 0.84 / 0.9 / 0.96 | 0.945 / 0.985 / 0.9 | Hard is now the expert driver's slip share. The values give the same spread as the Pinewood tuning (Easy +9.5%, Normal +5.6% over Hard): 172.9, 166.7 and 158.0 s for 5 laps with the demo car. |
 
-## Rules loosened
+## Pinewood's bridge
 
-- **Pinewood crest lift speed**: the rule is at least 30 on every track. Pinewood's bridge crest
-  lifts a car at 27.3, and every car reaches that on the start straight (the 911 arrives at
-  33.9). So holding flat over Pinewood's bridge now launches the car, and its rules set
-  `minCrestLiftSpeed` to 27. Making the ramps gentler would change the track's geometry, so that
-  is left as a decision.
+With crest physics, Pinewood's original ramps (100 map units) lifted a car off the bridge at 27.3,
+under the handoff's rule of 30, and every car reaches that on the start straight. The ramps are now
+120 map units, which puts the lift speed at 31.9: the demo car, Civic and M2 take the bridge flat
+out, and only the 911 (about 34 there) has to lift. No rule is loosened.
 
 ## Pinewood lap times
 
-Slope physics slows Pinewood slightly. In the pinned 3-lap race the player goes from 52.29 to
-52.83 s and the rival from 54.59 to 55.14 s, about 0.15 to 0.2 s a lap. The demo circuit's pinned
-race is unchanged.
+With slope physics and the softer ramps, Pinewood's pinned 3-lap race is 52.36 s for the player
+(52.29 s before slope physics) and 54.84 s for the rival (54.59 s). The rival levels still give
+Easy 1:27.3, Normal 1:24.1 and Hard 1:19.8 over 5 laps. The demo circuit's pinned race is unchanged.
 
 ## Known limit
 

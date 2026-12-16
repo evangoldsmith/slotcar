@@ -71,11 +71,18 @@ describe('terrain', () => {
     expect(track.terrain.height(p.x, p.z)).toBeLessThan(track.elevation[upper] - 2);
   });
 
-  it('keeps the road above the ground all the way round', () => {
+  it('keeps the road and its border above the ground all the way round', () => {
+    const half = data.width / 2 + 1; // the plastic border reaches 1 past the racing surface
+    let lowest = Infinity;
     for (let i = 0; i < track.centerline.length; i++) {
       const p = track.centerline[i];
-      expect(track.elevation[i]).toBeGreaterThan(track.terrain.height(p.x, p.z));
+      const n = track.normals[i];
+      for (let offset = -half; offset <= half; offset += half / 4) {
+        const ground = track.terrain.height(p.x + n.x * offset, p.z + n.z * offset);
+        lowest = Math.min(lowest, track.elevation[i] - ground);
+      }
     }
+    expect(lowest).toBeGreaterThan(0.1);
   });
 
   it('leaves flat tracks flat', () => {

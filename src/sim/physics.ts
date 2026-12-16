@@ -27,6 +27,12 @@ import {
   TUMBLE_BODY_HALF_WIDTH,
   TUMBLE_BODY_HEIGHT,
   TUMBLE_BODY_REAR,
+  TUMBLE_CONTACT_GAP,
+  TUMBLE_GROUND_FRICTION,
+  TUMBLE_GROUND_SPIN_DRAG,
+  TUMBLE_IMPACT_SPEED,
+  TUMBLE_SETTLE_DAMPING,
+  TUMBLE_SETTLE_STIFFNESS,
   TUMBLE_DECK_MIN_HEIGHT,
   TUMBLE_DECK_REACH,
   RESPAWN_DROP_HEIGHT,
@@ -197,9 +203,39 @@ function floorUnder(car: CarState, lane: Lane, bottom: number): number {
 /** A car this little below a deck's surface still counts as on top of it (one step of falling), units. */
 const DECK_STEP_TOLERANCE = 0.25;
 
+/** The nearest multiple of `step` to `angle`. */
+function nearestMultiple(angle: number, step: number): number {
+  return Math.round(angle / step) * step;
+}
+
+/**
+ * While the body touches the floor: it slides and slows by friction, its spin
+ * fades, and it rocks onto its nearest flat side (wheels, either side or
+ * roof) instead of resting on a corner.
+ */
+function slideOnFloor(car: CarState, dt: number): void {
+  const { velocity, rotation, spin } = car;
+  const speed = Math.hypot(velocity.x, velocity.z);
+  if (speed > 0) {
+    const slower = Math.max(0, speed - TUMBLE_GROUND_FRICTION * dt) / speed;
+    velocity.x *= slower;
+    velocity.z *= slower;
+  }
+  const drag = Math.exp(-TUMBLE_GROUND_SPIN_DRAG * dt);
+  spin.y *= drag;
+  // Roll settles on a multiple of 90° (wheels, side, roof); pitch on a multiple of 180°.
+  const rollError = nearestMultiple(rotation.z, Math.PI / 2) - rotation.z;
+  const pitchError = nearestMultiple(rotation.x, Math.PI) - rotation.x;
+  spin.z =
+    (spin.z + (rollError * TUMBLE_SETTLE_STIFFNESS - spin.z * TUMBLE_SETTLE_DAMPING) * dt) * drag;
+  spin.x =
+    (spin.x + (pitchError * TUMBLE_SETTLE_STIFFNESS - spin.x * TUMBLE_SETTLE_DAMPING) * dt) * drag;
+}
+
 /**
  * One step of flying and bouncing: the body box bounces off the ground or
- * the bridge deck instead of passing through. Returns true when the marshal
+ * the bridge deck instead of passing through, then slides, spins down and
+ * tips onto a flat side. Returns true when the marshal
  * puts the car back in its slot.
  */
 export function stepTumble(car: CarState, lane: Lane, dt: number): boolean {
@@ -216,15 +252,21 @@ export function stepTumble(car: CarState, lane: Lane, dt: number): boolean {
   const bottom = position.y + lowestBodyOffset(rotation);
   const floor = floorUnder(car, lane, bottom);
   if (bottom < floor) {
-    // Lift the car so its lowest corner rests on the floor, then bounce.
+    // Lift the car so its lowest corner rests on the floor.
     position.y += floor - bottom;
-    if (velocity.y < 0) velocity.y *= -BOUNCE_VERTICAL_RESTITUTION;
-    velocity.x *= BOUNCE_HORIZONTAL_KEEP;
-    velocity.z *= BOUNCE_HORIZONTAL_KEEP;
-    spin.x *= BOUNCE_SPIN_KEEP;
-    spin.y *= BOUNCE_SPIN_KEEP;
-    spin.z *= BOUNCE_SPIN_KEEP;
+    if (velocity.y < -TUMBLE_IMPACT_SPEED) {
+      // A real landing: bounce, and lose some speed and spin.
+      velocity.y *= -BOUNCE_VERTICAL_RESTITUTION;
+      velocity.x *= BOUNCE_HORIZONTAL_KEEP;
+      velocity.z *= BOUNCE_HORIZONTAL_KEEP;
+      spin.x *= BOUNCE_SPIN_KEEP;
+      spin.y *= BOUNCE_SPIN_KEEP;
+      spin.z *= BOUNCE_SPIN_KEEP;
+    } else if (velocity.y < 0) {
+      velocity.y = 0;
+    }
   }
+  if (bottom < floor + TUMBLE_CONTACT_GAP) slideOnFloor(car, dt);
 
   if (car.tumbleTime > RESPAWN_DELAY) {
     car.mode = 'slotted';

@@ -94,9 +94,21 @@ export const TUMBLE_GRAVITY = 28;
 /** Vertical velocity kept on a bounce (sign flips), fraction. */
 export const BOUNCE_VERTICAL_RESTITUTION = 0.35;
 /** Horizontal velocity kept on a bounce, fraction. */
-export const BOUNCE_HORIZONTAL_KEEP = 0.6;
+export const BOUNCE_HORIZONTAL_KEEP = 0.75;
 /** Spin kept on a bounce, fraction. */
-export const BOUNCE_SPIN_KEEP = 0.55;
+export const BOUNCE_SPIN_KEEP = 0.7;
+/** Landings faster than this bounce; slower contact is resting or sliding, units/s. */
+export const TUMBLE_IMPACT_SPEED = 1.5;
+/** The body counts as touching the floor within this gap, units. */
+export const TUMBLE_CONTACT_GAP = 0.02;
+/** Sliding friction on the floor: slows a sliding car by this much each second, units/s². */
+export const TUMBLE_GROUND_FRICTION = 9;
+/** Spin fades at this rate while touching the floor, 1/s (spin × e^(−rate·t)). */
+export const TUMBLE_GROUND_SPIN_DRAG = 2.5;
+/** Stiffness pulling a grounded car's roll and pitch onto its nearest flat side, 1/s². */
+export const TUMBLE_SETTLE_STIFFNESS = 40;
+/** Damping on that settling, so it rocks once or twice and stops, 1/s. */
+export const TUMBLE_SETTLE_DAMPING = 7;
 /** Time from deslot to being put back in the slot, seconds. */
 export const RESPAWN_DELAY = 1.7;
 /**

@@ -1,6 +1,7 @@
 // The menu screens over the title backdrop: the title (Quick race, Garage,
 // Settings), the quick-race setup (one or two players, track, and a car and
-// color for each player) and Settings (sound, starting camera, reset).
+// color for each player) and Settings (sound, starting camera, graphics,
+// reset).
 
 import type { Difficulty } from '../sim/ai';
 import { CAMERA_NAMES, type CameraName } from '../render/camera';
@@ -9,7 +10,7 @@ import type { TrackDefinition } from '../sim/track';
 import { byId } from './dom';
 import { isCarUnlocked } from './garage';
 import { PALETTE, type PaintStore } from './paints';
-import type { Settings } from './settings';
+import type { GraphicsMode, Settings } from './settings';
 
 /** Tracks that are coming later, shown greyed out in the quick-race list. */
 const UPCOMING_TRACKS = ['Harbor Street Circuit'];
@@ -36,6 +37,7 @@ export interface MenuActions {
   openSettings(): void;
   setMuted(muted: boolean): void;
   setCamera(camera: CameraName): void;
+  setGraphics(mode: GraphicsMode): void;
   resetSavedData(): void;
 }
 
@@ -290,6 +292,25 @@ export function createMenus(
           actions.setCamera(camera);
           redraw();
         },
+      ),
+      element('h3', '', 'Graphics'),
+      choiceRow(
+        'Graphics',
+        [
+          { value: 'quality' as const, text: 'Quality' },
+          { value: 'performance' as const, text: 'Performance' },
+        ],
+        settings.graphics,
+        (mode) => {
+          settings.graphics = mode;
+          actions.setGraphics(mode);
+          redraw();
+        },
+      ),
+      element(
+        'p',
+        'menu-note',
+        'Performance lowers the resolution when the frame rate drops. Easier on laptops.',
       ),
       element('h3', '', 'Saved data'),
       element('p', 'menu-note', 'Clears best laps, ghosts, paints and these settings.'),

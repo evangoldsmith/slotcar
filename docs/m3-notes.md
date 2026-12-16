@@ -73,8 +73,9 @@ A long Summit session kept a laptop's GPU at full load until the machine overhea
 got lighter (the sim and lap times are untouched):
 
 - Frames are drawn at most about 60 times a second, even on a 120 Hz screen (`src/loop.ts`).
-- When frames run slower than about 48 fps, the pixel ratio steps down by 0.25 (not below 1), and
-  it steps back up once frames stay quick (`src/render/resolution.ts`).
+- With Settings → Graphics → Performance, the pixel ratio steps down by 0.25 (not below 1) when
+  frames run slower than about 48 fps, and steps back up once they stay quick
+  (`src/render/resolution.ts`). Quality, the default, always draws at full resolution.
 - Trees and rocks are instanced batches, one per shape and color, and each crowd's fence is one
   merged mesh. Draw calls per frame fell from 1,470 to 466 on Summit and from 1,731 to 470 on
   Pinewood. Every tree and rock keeps its place, size and color.

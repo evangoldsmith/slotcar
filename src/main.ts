@@ -41,6 +41,7 @@ const lapRecords = createLapRecords();
 const garageScene = createGarageScene();
 const titleScene = createTitleScene();
 const settings = loadSettings();
+view.setAdaptiveResolution(settings.graphics === 'performance');
 const results = createResults({
   raceAgain: () => restart(),
   openGarage() {
@@ -153,6 +154,11 @@ const menus = createMenus(GARAGE_CARS, RACE_TRACKS, paints, {
   setCamera(camera) {
     settings.camera = camera;
     saveSettings(settings);
+  },
+  setGraphics(mode) {
+    settings.graphics = mode;
+    saveSettings(settings);
+    view.setAdaptiveResolution(mode === 'performance');
   },
   resetSavedData() {
     clearSavedData();

@@ -163,15 +163,20 @@ test('two players drive with W and the arrow keys on a split screen', async ({ p
   expect(errors).toEqual([]);
 });
 
-test('settings keep sound and camera across a reload', async ({ page }) => {
+test('settings keep sound, camera and graphics across a reload', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('radio', { name: 'Off' }).click();
   await page.getByRole('radio', { name: 'Table view' }).click();
+  await page.getByRole('radio', { name: 'Performance' }).click();
   await page.reload();
   await page.getByRole('button', { name: 'Settings' }).click();
   await expect(page.getByRole('radio', { name: 'Off' })).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByRole('radio', { name: 'Table view' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await expect(page.getByRole('radio', { name: 'Performance' })).toHaveAttribute(
     'aria-checked',
     'true',
   );

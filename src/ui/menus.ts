@@ -12,7 +12,7 @@ import { PALETTE, type PaintStore } from './paints';
 import type { Settings } from './settings';
 
 /** Tracks that are coming later, shown greyed out in the quick-race list. */
-const UPCOMING_TRACKS = ['Summit Hill Climb', 'Harbor Street Circuit'];
+const UPCOMING_TRACKS = ['Harbor Street Circuit'];
 /** Player 2's color when both players pick the same car and color. */
 const CONTRAST_COLORS = ['#3a7bff', '#ff4d4d'];
 
@@ -95,7 +95,7 @@ function choiceRow<T>(
 
 export function createMenus(
   cars: readonly CarDefinition[],
-  pinewood: TrackDefinition,
+  raceTracks: readonly TrackDefinition[],
   paints: PaintStore,
   actions: MenuActions,
 ): Menus {
@@ -104,6 +104,7 @@ export function createMenus(
   let screen: 'title' | 'quickRace' | 'settings' | null = null;
   let twoPlayer = false;
   let difficulty: Difficulty = 'normal';
+  let track = raceTracks[0];
   const starter = cars.find(isCarUnlocked) ?? cars[0];
   const picks: [Pick, Pick] = [
     { car: starter, paint: paints.get(starter) },
@@ -206,7 +207,7 @@ export function createMenus(
     const tracks = choiceRow(
       'Track',
       [
-        { value: pinewood.name, text: pinewood.name },
+        ...raceTracks.map((t) => ({ value: t.id, text: t.name })),
         ...UPCOMING_TRACKS.map((name) => ({
           value: name,
           text: name,
@@ -214,8 +215,11 @@ export function createMenus(
           note: 'Coming soon',
         })),
       ],
-      pinewood.name,
-      () => undefined,
+      track.id,
+      (id) => {
+        track = raceTracks.find((t) => t.id === id) ?? track;
+        menus.showQuickRace();
+      },
       'track-list',
     );
     const rivalLevel = choiceRow(
@@ -240,7 +244,7 @@ export function createMenus(
       button('Start race', 'big-btn primary', () =>
         actions.quickRace({
           twoPlayer,
-          track: pinewood,
+          track,
           players: twoPlayer ? [...picks] : [picks[0]],
           difficulty,
         }),

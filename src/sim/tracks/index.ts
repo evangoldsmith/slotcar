@@ -3,8 +3,11 @@
 import type { TrackDefinition } from '../track';
 import { demoTrack } from './demoTrack';
 import { pinewoodPark } from './pinewoodPark';
+import { summitHillClimb } from './summitHillClimb';
 
-export const TRACKS: readonly TrackDefinition[] = [pinewoodPark, demoTrack];
+export const TRACKS: readonly TrackDefinition[] = [pinewoodPark, summitHillClimb, demoTrack];
+/** The tracks a quick race can be run on, in menu order. */
+export const RACE_TRACKS: readonly TrackDefinition[] = [pinewoodPark, summitHillClimb];
 export const DEFAULT_TRACK_ID = pinewoodPark.id;
 
 /** The track with this id, or the default track if there is none. */

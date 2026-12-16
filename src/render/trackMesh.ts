@@ -1,8 +1,9 @@
 // The track itself: plastic border, red-and-white curbs, the dark racing
 // surface, silver braids and black slots for each lane, the start/finish
 // checkers and the gantry over the line. Everything sits at the road's height.
-// The demo circuit stripes curbs on corners only; Pinewood stripes them all
-// the way round and its flat strips cast shadows (so the bridge does).
+// The demo circuit stripes curbs on corners only. A JSON track stripes them
+// all the way round if its data asks for curbs (Pinewood) or has none at all
+// (Summit), and its flat strips cast shadows (so the bridge does).
 
 import * as THREE from 'three';
 import type { Track } from '../sim/track';
@@ -125,8 +126,10 @@ function addStartLine(scene: THREE.Scene, track: Track): void {
 export function addTrackMesh(scene: THREE.Scene, track: Track): void {
   const halfWidth = track.definition.width / 2;
   const { curvature, cumulative } = track.centerLane;
-  const woods = track.definition.theme === 'woods';
-  const flat = (layer: number) => ({ castShadow: woods, layer });
+  const definition = track.definition;
+  const path = definition.kind === 'path';
+  const curbs = definition.kind === 'path' ? definition.data.curbs : true;
+  const flat = (layer: number) => ({ castShadow: path, layer });
   const lines = (layer: number) => ({ castShadow: false, receiveShadow: false, layer });
 
   scene.add(
@@ -143,13 +146,15 @@ export function addTrackMesh(scene: THREE.Scene, track: Track): void {
   const stripe = (i: number) =>
     Math.floor(cumulative[i] / CURB_STRIPE_LENGTH) % 2 ? CURB_RED : CURB_WHITE;
   const curbColor = (i: number) =>
-    woods || Math.abs(curvature[i]) > CURB_MIN_CURVATURE ? stripe(i) : CURB_WHITE;
-  scene.add(
-    ribbon(track, halfWidth, halfWidth + CURB_WIDTH, HEIGHT.curb, curbColor, flat(LAYER.curb)),
-  );
-  scene.add(
-    ribbon(track, -halfWidth - CURB_WIDTH, -halfWidth, HEIGHT.curb, curbColor, flat(LAYER.curb)),
-  );
+    path || Math.abs(curvature[i]) > CURB_MIN_CURVATURE ? stripe(i) : CURB_WHITE;
+  if (curbs) {
+    scene.add(
+      ribbon(track, halfWidth, halfWidth + CURB_WIDTH, HEIGHT.curb, curbColor, flat(LAYER.curb)),
+    );
+    scene.add(
+      ribbon(track, -halfWidth - CURB_WIDTH, -halfWidth, HEIGHT.curb, curbColor, flat(LAYER.curb)),
+    );
+  }
 
   scene.add(
     ribbon(track, -halfWidth, halfWidth, HEIGHT.surface, () => SURFACE_COLOR, flat(LAYER.surface)),

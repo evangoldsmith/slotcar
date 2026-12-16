@@ -1,7 +1,7 @@
 // Boot and screen switching. Builds the shared renderer, HUD, input, sound,
 // menus and garage, then moves between the title menus, the garage and a
 // drive session: a quick race (one player against the AI, or two players on
-// one screen) on Pinewood Park unless `?track=` names another track, or a
+// one screen) on the track picked in the menu unless `?track=` names another, or a
 // test drive on the demo circuit against your ghost. It holds no game logic
 // itself.
 
@@ -12,7 +12,7 @@ import type { CarDefinition } from './sim/carStats';
 import { createLapRecords } from './sim/lapRecords';
 import type { TrackDefinition } from './sim/track';
 import { demoTrack } from './sim/tracks/demoTrack';
-import { findTrack } from './sim/tracks';
+import { findTrack, RACE_TRACKS } from './sim/tracks';
 import { pinewoodPark } from './sim/tracks/pinewoodPark';
 import { createGarageScene } from './render/garageScene';
 import { createView } from './render/renderer';
@@ -84,6 +84,7 @@ function startSession(
   players: readonly Pick[],
   twoPlayer = false,
   difficulty: Difficulty = 'normal',
+  raceTrack: TrackDefinition = pinewoodPark,
 ): void {
   const cameraName = session?.cameraName ?? settings.camera;
   session?.dispose();
@@ -103,7 +104,7 @@ function startSession(
   session = createSession(
     {
       kind,
-      track: kind === 'race' ? raceTrackFor(pinewoodPark) : demoTrack,
+      track: kind === 'race' ? raceTrackFor(raceTrack) : demoTrack,
       player: first,
       rival,
       cameraName,
@@ -120,14 +121,14 @@ function startSession(
 
 function startQuickRace(choice: QuickRaceChoice): void {
   lastQuickRace = choice;
-  startSession('race', choice.players, choice.twoPlayer, choice.difficulty);
+  startSession('race', choice.players, choice.twoPlayer, choice.difficulty, choice.track);
 }
 
 /** A one-player race with this car (from the garage). */
 function raceWith(car: CarDefinition): void {
   startQuickRace({
     twoPlayer: false,
-    track: pinewoodPark,
+    track: lastQuickRace?.track ?? pinewoodPark,
     players: [{ car, paint: paints.get(car) }],
     difficulty: lastQuickRace?.difficulty ?? 'normal',
   });
@@ -140,7 +141,7 @@ function showTitle(): void {
   menus.showTitle();
 }
 
-const menus = createMenus(GARAGE_CARS, pinewoodPark, paints, {
+const menus = createMenus(GARAGE_CARS, RACE_TRACKS, paints, {
   quickRace: startQuickRace,
   openGarage,
   openSettings: () => menus.showSettings(settings),

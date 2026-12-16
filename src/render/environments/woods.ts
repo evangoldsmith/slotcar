@@ -11,6 +11,7 @@ import { addWoodsProps } from '../scenery/woodsProps';
 import { addWoodsHorizon } from './horizon';
 import { addSunlight } from './lighting';
 import { addSky } from './sky';
+import { trackSize } from './trackSize';
 
 const HORIZON_COLOR = 0xd8f1fb;
 /** Fog starts and is complete at these multiples of the track's size. */
@@ -28,13 +29,6 @@ const SHORE_LIFT = 0.02;
 const ABOVE_GRASS = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 };
 /** Far plane for the woods: the mountains stand about 1200 away, units. */
 export const WOODS_CAMERA_FAR = 3200;
-
-/** Width or depth of the track's footprint, whichever is bigger, units. */
-function trackSize(track: Track): number {
-  const xs = track.centerline.map((p) => p.x);
-  const zs = track.centerline.map((p) => p.z);
-  return Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs));
-}
 
 function addLake(scene: THREE.Scene, lake: Lake): void {
   const water = new THREE.Mesh(

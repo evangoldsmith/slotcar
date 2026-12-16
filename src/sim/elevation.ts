@@ -7,6 +7,9 @@ const GRADE_LIMIT_PASSES = 6;
 /**
  * Clamps every sample to within maxGrade × segment length of its neighbors,
  * around a closed loop. `segmentLength[i]` runs from sample i to i + 1.
+ * The passes run in the reference viewer's order. They can leave a step at
+ * sample 0 when a steep hill sits right on the start line; tracks start on
+ * flat ground, and validate-tracks' Grade check would catch it if one didn't.
  */
 export function limitGrade(
   heights: Float64Array,

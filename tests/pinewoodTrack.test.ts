@@ -24,8 +24,12 @@ describe('Pinewood Park track rules', () => {
     expect(results.map((r) => r.name)).toEqual([
       'Path',
       'Lane length balance',
-      'Lap time balance',
+      'Lap time balance, flat',
+      'Lap time balance, with slope',
       'Tightest corner',
+      'Ribbon fold',
+      'Grade',
+      'Crest lift speed',
       'Crossover',
       'Bridge clearance',
       'Self-clearance',

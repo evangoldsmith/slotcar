@@ -19,6 +19,10 @@ export interface SunlightSettings {
   sunPosition: THREE.Vector3;
   /** Point the sun aims at. Defaults to the origin. */
   sunTarget?: THREE.Vector3;
+  /** Half-size of the square the sun's shadow covers, units. Defaults to SHADOW_EXTENT. */
+  shadowExtent?: number;
+  /** Far end of the shadow camera, units. Defaults to SHADOW_FAR. */
+  shadowFar?: number;
 }
 
 export function addSunlight(scene: THREE.Scene, settings: SunlightSettings): void {
@@ -33,13 +37,14 @@ export function addSunlight(scene: THREE.Scene, settings: SunlightSettings): voi
   }
   sun.castShadow = true;
   sun.shadow.mapSize.set(SHADOW_MAP_SIZE, SHADOW_MAP_SIZE);
+  const extent = settings.shadowExtent ?? SHADOW_EXTENT;
   Object.assign(sun.shadow.camera, {
-    left: -SHADOW_EXTENT,
-    right: SHADOW_EXTENT,
-    top: SHADOW_EXTENT,
-    bottom: -SHADOW_EXTENT,
+    left: -extent,
+    right: extent,
+    top: extent,
+    bottom: -extent,
     near: SHADOW_NEAR,
-    far: SHADOW_FAR,
+    far: settings.shadowFar ?? SHADOW_FAR,
   });
   sun.shadow.bias = SHADOW_BIAS;
   scene.add(sun);

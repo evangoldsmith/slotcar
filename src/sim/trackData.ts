@@ -70,7 +70,15 @@ export interface TrackRules {
   minRadius: number;
   /** Steepest lane grade allowed, percent. */
   maxGradePct: number;
+  /** Lowest speed at which a crest may lift a car off the road, units/s (default 30). */
+  minCrestLiftSpeed: number;
 }
+
+/** Share of random trees that are pines when a track does not say. */
+const DEFAULT_PINE_SHARE = 0.6;
+
+/** Crest lift speed every track must reach unless its rules say otherwise, units/s. */
+export const DEFAULT_MIN_CREST_LIFT_SPEED = 30;
 
 export interface SceneryData {
   ground: string;
@@ -96,14 +104,17 @@ export interface SceneryData {
   hayBales: MapPoint[];
   tents: { at: MapPoint; color: string }[];
   camper?: { at: MapPoint };
-  randomTrees?: {
+  /** Fields of seeded random trees, placed in order. */
+  randomTrees: {
     count: number;
     seed: number;
     span: number;
     clearance: number;
     /** Trees only grow where the ground is lower than this, units. */
     maxHeight: number;
-  };
+    /** Share of the trees that are pines; the rest are oaks (default 0.6). */
+    pineShare: number;
+  }[];
   horizon: 'woods' | 'mountain';
 }
 
@@ -286,7 +297,10 @@ export function parseTrackData(json: unknown): TrackData {
       to: point(line.to, `${field}[${i}].to`),
     }));
   const camper = optionalObject(s.camper, 'scenery.camper');
-  const randomTrees = optionalObject(s.randomTrees, 'scenery.randomTrees');
+  // One field of random trees or a list of them (say a sparse wide one and a dense belt).
+  const randomTrees = Array.isArray(s.randomTrees)
+    ? list(s.randomTrees, 'scenery.randomTrees')
+    : [optionalObject(s.randomTrees, 'scenery.randomTrees')].filter((f) => f !== undefined);
   const horizon = s.horizon;
   if (horizon !== 'woods' && horizon !== 'mountain') {
     fail(id, 'scenery.horizon', 'must be "woods" or "mountain"');
@@ -333,6 +347,10 @@ export function parseTrackData(json: unknown): TrackData {
     rules: {
       minRadius: number(rules.minRadius, 'rules.minRadius', 0),
       maxGradePct: number(rules.maxGradePct, 'rules.maxGradePct', 0),
+      minCrestLiftSpeed:
+        rules.minCrestLiftSpeed === undefined
+          ? DEFAULT_MIN_CREST_LIFT_SPEED
+          : number(rules.minCrestLiftSpeed, 'rules.minCrestLiftSpeed', 0),
     },
     curbs: json.curbs === true,
     barriers: json.barriers === true,
@@ -383,16 +401,21 @@ export function parseTrackData(json: unknown): TrackData {
         };
       }),
       camper: camper && { at: point(camper.at, 'scenery.camper.at') },
-      randomTrees: randomTrees && {
-        count: number(randomTrees.count, 'scenery.randomTrees.count', 0),
-        seed: number(randomTrees.seed, 'scenery.randomTrees.seed'),
-        span: number(randomTrees.span, 'scenery.randomTrees.span', 0),
-        clearance: number(randomTrees.clearance, 'scenery.randomTrees.clearance', 0),
-        maxHeight:
-          randomTrees.maxHeight === undefined
-            ? Infinity
-            : number(randomTrees.maxHeight, 'scenery.randomTrees.maxHeight'),
-      },
+      randomTrees: randomTrees.map((field, i) => {
+        const name = `scenery.randomTrees[${i}]`;
+        return {
+          count: number(field.count, `${name}.count`, 0),
+          seed: number(field.seed, `${name}.seed`),
+          span: number(field.span, `${name}.span`, 0),
+          clearance: number(field.clearance, `${name}.clearance`, 0),
+          maxHeight:
+            field.maxHeight === undefined ? Infinity : number(field.maxHeight, `${name}.maxHeight`),
+          pineShare:
+            field.pineShare === undefined
+              ? DEFAULT_PINE_SHARE
+              : number(field.pineShare, `${name}.pineShare`, 0),
+        };
+      }),
       horizon,
     },
     aiSkill: {

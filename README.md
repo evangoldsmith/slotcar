@@ -67,6 +67,10 @@ npm run build
 This typechecks, then writes a static site to `dist/`. `npm run preview` serves it locally. The
 build uses relative paths, so `dist/` can be hosted from any folder.
 
+The game is published to GitHub Pages by `.github/workflows/deploy.yml` on every push to `main`
+(typecheck and unit tests first, then the build). It needs **Settings → Pages → Source: GitHub
+Actions** once. The workflow can also be run by hand from the Actions tab.
+
 ## How the code is organized
 
 ```

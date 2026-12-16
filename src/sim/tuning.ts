@@ -94,11 +94,36 @@ export const TUMBLE_GRAVITY = 28;
 /** Vertical velocity kept on a bounce (sign flips), fraction. */
 export const BOUNCE_VERTICAL_RESTITUTION = 0.35;
 /** Horizontal velocity kept on a bounce, fraction. */
-export const BOUNCE_HORIZONTAL_KEEP = 0.6;
+export const BOUNCE_HORIZONTAL_KEEP = 0.75;
 /** Spin kept on a bounce, fraction. */
-export const BOUNCE_SPIN_KEEP = 0.55;
+export const BOUNCE_SPIN_KEEP = 0.7;
+/** Landings faster than this bounce; slower contact is resting or sliding, units/s. */
+export const TUMBLE_IMPACT_SPEED = 1.5;
+/** The body counts as touching the floor within this gap, units. */
+export const TUMBLE_CONTACT_GAP = 0.02;
+/** Sliding friction on the floor: slows a sliding car by this much each second, units/s². */
+export const TUMBLE_GROUND_FRICTION = 9;
+/** Spin fades at this rate while touching the floor, 1/s (spin × e^(−rate·t)). */
+export const TUMBLE_GROUND_SPIN_DRAG = 2.5;
+/** Stiffness pulling a grounded car's roll and pitch onto its nearest flat side, 1/s². */
+export const TUMBLE_SETTLE_STIFFNESS = 40;
+/** Damping on that settling, so it rocks once or twice and stops, 1/s. */
+export const TUMBLE_SETTLE_DAMPING = 7;
 /** Time from deslot to being put back in the slot, seconds. */
 export const RESPAWN_DELAY = 1.7;
+/**
+ * A flying car collides with the floor as this box, relative to its origin
+ * (the front guide pin, facing +z, body extending back along -z), units.
+ * It covers all the car models: about 1.4 wide, 0.85 tall and 2.45 long.
+ */
+export const TUMBLE_BODY_HALF_WIDTH = 0.7;
+export const TUMBLE_BODY_HEIGHT = 0.85;
+export const TUMBLE_BODY_FRONT = 0.3;
+export const TUMBLE_BODY_REAR = -2.15;
+/** A flying car lands on a raised deck within this distance of its lane, units (the deck spans the lane ±1.2 to the track's edge ±3.4). */
+export const TUMBLE_DECK_REACH = 2.2;
+/** Road lower than this is the ground itself, not a deck to land on, units. */
+export const TUMBLE_DECK_MIN_HEIGHT = 0.3;
 /** Height the marshal drops the car from when it is put back, units. */
 export const RESPAWN_DROP_HEIGHT = 1.6;
 /** How fast the drop-in finishes, drop fraction per second (0.25 s). */

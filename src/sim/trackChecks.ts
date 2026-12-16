@@ -206,7 +206,7 @@ export function checkTrack(data: TrackData): CheckResult[] {
   }
   for (const crowd of scenery.crowds) {
     for (const fan of crowd.fans) {
-      const margin = distanceToCenterline(track, fan) - TRACK_RULES.propClearance - FAN_RADIUS;
+      const margin = distanceToCenterline(track, fan.at) - TRACK_RULES.propClearance - FAN_RADIUS;
       if (margin < worst.margin) worst = { margin, what: 'crowd' };
     }
   }

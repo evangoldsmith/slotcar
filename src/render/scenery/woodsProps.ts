@@ -11,7 +11,7 @@ import { createFans, type FanSpot } from './fans';
 import { addLakeside } from './lakeside';
 import { addPits } from './pits';
 import { addCrowd, addGrandstand } from './stands';
-import { flag, marshalPost, parkedCar, tireStack } from './trackside';
+import { flag, parkedCar } from './trackside';
 
 const DECORATION_SEED = 21;
 
@@ -33,8 +33,6 @@ interface Kit {
   trunkMaterial: THREE.Material;
   leafMaterials: THREE.Material[];
   baleMaterial: THREE.Material;
-  /** Tyre stacks built so far, so every third gets a painted top. */
-  tireStacks: number;
 }
 
 function createKit(): Kit {
@@ -48,7 +46,6 @@ function createKit(): Kit {
     trunkMaterial: flatMaterial(TRUNK_COLOR),
     leafMaterials: LEAF_COLORS.map((c) => flatMaterial(c)),
     baleMaterial: flatMaterial(BALE_COLOR),
-    tireStacks: 0,
   };
 }
 
@@ -70,15 +67,11 @@ type Animation = (time: number) => void;
 
 function propObject(prop: Prop, kit: Kit, random: Rng, animations: Animation[]): THREE.Object3D {
   switch (prop.kind) {
-    case 'tireStack':
-      return tireStack(kit.tireStacks++).object;
     case 'flag': {
       const pole = flag(random);
       if (pole.update) animations.push(pole.update);
       return pole.object;
     }
-    case 'marshalPost':
-      return marshalPost().object;
     case 'parkedCar':
       return parkedCar(random).object;
     case 'pine':

@@ -28,12 +28,12 @@ export interface SceneryData {
   grandstands: { center: MapPoint; width: number; turn: number }[];
   /** The pit garage and lane, anchored at the garage front; `turn` as for grandstands. */
   pits?: { center: MapPoint; width: number; turn: number };
-  /** Standing fans behind a fence from one map point to another. */
+  /**
+   * Standing fans behind a fence that follows the road from near one map
+   * point to near another, at the first point's distance and side.
+   */
   crowds: { from: MapPoint; to: MapPoint }[];
-  /** Rows of stacked tyres from one map point to another. */
-  tireWalls: { from: MapPoint; to: MapPoint }[];
   flags: MapPoint[];
-  marshalPosts: MapPoint[];
   /** A row of parked cars starting at `at`, `turn` degrees as above. */
   parkedCars: { at: MapPoint; count: number; turn: number }[];
   pines: MapPoint[];
@@ -179,9 +179,7 @@ export function parseTrackData(json: unknown): TrackData {
         turn: pits.turn === undefined ? 0 : number(pits.turn, 'scenery.pits.turn'),
       },
       crowds: lines(s.crowds, 'scenery.crowds'),
-      tireWalls: lines(s.tireWalls, 'scenery.tireWalls'),
       flags: points(s.flags, 'scenery.flags'),
-      marshalPosts: points(s.marshalPosts, 'scenery.marshalPosts'),
       parkedCars: list(s.parkedCars, 'scenery.parkedCars').map((row, i) => ({
         at: point(row.at, `scenery.parkedCars[${i}].at`),
         count: number(row.count, `scenery.parkedCars[${i}].count`, 1),

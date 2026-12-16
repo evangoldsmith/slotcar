@@ -92,23 +92,30 @@ export function addGrandstand(
 
 /** Builds a crowd's fence and adds its standing fans to `fans`. */
 export function addCrowd(scene: THREE.Scene, crowd: CrowdLayout, fans: FanSpot[]): void {
-  const dx = crowd.to.x - crowd.from.x;
-  const dz = crowd.to.z - crowd.from.z;
-  const length = Math.hypot(dx, dz);
   const fence = new THREE.Group();
-  fence.position.set(crowd.from.x, 0, crowd.from.z);
-  fence.rotation.y = Math.atan2(-dz, dx);
-  for (const height of [FENCE_HEIGHT * 0.5, FENCE_HEIGHT]) {
-    const rail = block(length, FENCE_RAIL, FENCE_RAIL, FENCE_COLOR);
-    rail.position.set(length / 2, height, 0);
-    fence.add(rail);
-  }
-  const posts = Math.max(1, Math.round(length / FENCE_POST_SPACING));
-  for (let i = 0; i <= posts; i++) {
-    const post = block(0.1, FENCE_HEIGHT, 0.1, FENCE_COLOR);
-    post.position.set((i / posts) * length, FENCE_HEIGHT / 2, 0);
-    fence.add(post);
+  let sincePost = FENCE_POST_SPACING;
+  for (let i = 1; i < crowd.fence.length; i++) {
+    const a = crowd.fence[i - 1];
+    const b = crowd.fence[i];
+    const length = Math.hypot(b.x - a.x, b.z - a.z);
+    const section = new THREE.Group();
+    section.position.set(a.x, 0, a.z);
+    section.rotation.y = Math.atan2(-(b.z - a.z), b.x - a.x);
+    for (const height of [FENCE_HEIGHT * 0.5, FENCE_HEIGHT]) {
+      // A little overlap hides the joins where the fence bends.
+      const rail = block(length + FENCE_RAIL, FENCE_RAIL, FENCE_RAIL, FENCE_COLOR);
+      rail.position.set(length / 2, height, 0);
+      section.add(rail);
+    }
+    if (sincePost >= FENCE_POST_SPACING || i === crowd.fence.length - 1) {
+      const post = block(0.1, FENCE_HEIGHT, 0.1, FENCE_COLOR);
+      post.position.set(0, FENCE_HEIGHT / 2, 0);
+      section.add(post);
+      sincePost = 0;
+    }
+    sincePost += length;
+    fence.add(section);
   }
   scene.add(fence);
-  for (const fan of crowd.fans) fans.push({ x: fan.x, y: 0, z: fan.z, facing: crowd.facing });
+  for (const fan of crowd.fans) fans.push({ x: fan.at.x, y: 0, z: fan.at.z, facing: fan.facing });
 }

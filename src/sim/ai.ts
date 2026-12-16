@@ -1,5 +1,6 @@
 // The rival driver. It precomputes the fastest safe speed at every point of
-// its lane (with braking zones worked backwards from each corner), then holds
+// its lane (corners, crests and dips, with braking zones worked backwards from
+// each one, helped or hindered by the slope), then holds
 // the throttle whenever it is below that speed times its skill. It drives with
 // exactly the same physics as the player, so it can deslot too.
 
@@ -9,6 +10,8 @@ import { sampleLane, type Lane } from './lane';
 import type { Rng } from './rng';
 import {
   AI_CORNER_GRIP_SHARE,
+  AI_CREST_SHARE,
+  GRAVITY,
   AI_MIN_CURVATURE,
   AI_PROFILE_BRAKING_PASSES,
   AI_SKILL_MIN,
@@ -16,6 +19,7 @@ import {
   AI_START_SKILL,
   LIFT_OFF_BRAKING,
   LIFT_OFF_BRAKING_PER_SPEED,
+  MAX_DIP_GRIP,
 } from './tuning';
 
 /** Target speed at each lane sample, units/s. */
@@ -26,21 +30,29 @@ export function buildSpeedProfile(lane: Lane, physics: CarPhysics): SpeedProfile
   const profile = new Float64Array(n);
   for (let i = 0; i < n; i++) {
     const curvature = Math.max(AI_MIN_CURVATURE, Math.abs(lane.curvature[i]));
-    // Fastest speed that keeps corner load at AI_CORNER_GRIP_SHARE of the limit.
-    profile[i] = Math.min(
-      physics.topSpeed,
-      Math.sqrt((physics.grip * AI_CORNER_GRIP_SHARE) / curvature),
-    );
+    const vertical = lane.verticalCurvature[i];
+    const grip = physics.grip * AI_CORNER_GRIP_SHARE;
+    // Fastest speed that keeps corner load at AI_CORNER_GRIP_SHARE of the
+    // limit, where grip itself is grip × (1 + v² kv / g), at most MAX_DIP_GRIP × grip:
+    // v² k = grip (1 + v² kv / g)  gives  v² = grip / (k − grip kv / g).
+    const denominator = curvature - (grip * vertical) / GRAVITY;
+    let speed = denominator > 0 ? Math.sqrt(grip / denominator) : physics.topSpeed;
+    speed = Math.min(speed, Math.sqrt((grip * MAX_DIP_GRIP) / curvature));
+    // Over a crest, stay under the speed that would lift the car off the road.
+    if (vertical < 0) speed = Math.min(speed, Math.sqrt((AI_CREST_SHARE * GRAVITY) / -vertical));
+    profile[i] = Math.min(physics.topSpeed, speed);
   }
   // Work backwards: the speed at i can be no more than what lift-off braking
-  // can shed before i + 1. Two passes carry braking zones across the start line.
+  // (plus gravity on a climb, minus it on a descent) can shed before i + 1.
+  // Two passes carry braking zones across the start line.
   for (let pass = 0; pass < AI_PROFILE_BRAKING_PASSES; pass++) {
     for (let i = n - 1; i >= 0; i--) {
       const next = profile[(i + 1) % n];
-      const braking = LIFT_OFF_BRAKING + LIFT_OFF_BRAKING_PER_SPEED * next;
+      const braking =
+        LIFT_OFF_BRAKING + LIFT_OFF_BRAKING_PER_SPEED * next + GRAVITY * lane.slope[i];
       profile[i] = Math.min(
         profile[i],
-        Math.sqrt(next * next + 2 * braking * lane.segmentLength[i]),
+        Math.sqrt(Math.max(0, next * next + 2 * braking * lane.segmentLength[i])),
       );
     }
   }

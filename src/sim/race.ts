@@ -169,6 +169,7 @@ export function createRace({
       SIM_STEP,
       timing.started,
       crashRngs[id],
+      track.terrain.height,
     )) {
       if (happened === 'lap') {
         const { lapTime, isNewBest } = completeLap(timing, id);

@@ -10,6 +10,17 @@
 /** Fixed simulation step, seconds (120 Hz). */
 export const SIM_STEP = 1 / 120;
 
+// ---------- hills ----------
+
+/** Gravity along slopes and over crests (toy scale, tuned for feel), units/s². */
+export const GRAVITY = 30;
+/** Smoothing of each lane's vertical curvature, ± samples. */
+export const VERTICAL_CURVATURE_SMOOTHING_SAMPLES = 20;
+/** Dips can raise grip to at most this multiple, fraction. */
+export const MAX_DIP_GRIP = 1.5;
+/** A car lifted off a crest is launched with this share of its speed upward, fraction. */
+export const CREST_LAUNCH_UP_SHARE = 0.35;
+
 // ---------- car stats (1 to 10) to physics ----------
 // Each car's speed, acceleration and handling stats set its top speed,
 // launch acceleration, grip and slide tolerance (see sim/carStats.ts). The
@@ -122,8 +133,6 @@ export const TUMBLE_BODY_FRONT = 0.3;
 export const TUMBLE_BODY_REAR = -2.15;
 /** A flying car lands on a raised deck within this distance of its lane, units (the deck spans the lane ±1.2 to the track's edge ±3.4). */
 export const TUMBLE_DECK_REACH = 2.2;
-/** Road lower than this is the ground itself, not a deck to land on, units. */
-export const TUMBLE_DECK_MIN_HEIGHT = 0.3;
 /** Height the marshal drops the car from when it is put back, units. */
 export const RESPAWN_DROP_HEIGHT = 1.6;
 /** How fast the drop-in finishes, drop fraction per second (0.25 s). */
@@ -137,6 +146,8 @@ export const PITCH_HALF_SPAN = 0.8;
 
 /** How far ahead the expert rival imagines lifting off, seconds (long enough to brake for any corner). */
 export const AI_EXPERT_LOOKAHEAD = 1.5;
+/** The rival's profile stays under this share of the speed that lifts a car off a crest, squared, fraction. */
+export const AI_CREST_SHARE = 0.85;
 /** Share of grip the rival's speed profile plans to use in corners, fraction. */
 export const AI_CORNER_GRIP_SHARE = 0.92;
 /** Backward braking passes over the lane when building the speed profile (2 covers the wrap). */

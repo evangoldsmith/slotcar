@@ -7,6 +7,7 @@
 import { buildLane, loopNormals, type Lane } from './lane';
 import { buildPathTrackGeometry } from './pathTrack';
 import { evenlySpacedPoints } from './spline';
+import { createTerrain, type Terrain } from './terrain';
 import type { TrackData, TrackTheme } from './trackData';
 import type { Vec2 } from './vec';
 
@@ -73,7 +74,11 @@ export interface Track extends TrackGeometry {
   readonly centerLane: Lane;
   /** Lap length of the centerline, units. */
   readonly length: number;
+  /** The ground around the track: flat, or a hillside with the road's ledge cut in. */
+  readonly terrain: Terrain;
 }
+
+const FLAT_TERRAIN: Terrain = { natural: () => 0, height: () => 0 };
 
 function splineGeometry(definition: SplineTrackDefinition): TrackGeometry {
   const centerline = evenlySpacedPoints(
@@ -106,6 +111,7 @@ export function buildTrack(definition: TrackDefinition): Track {
     ),
     centerLane,
     length: centerLane.length,
+    terrain: definition.kind === 'path' ? createTerrain(definition.data, geometry) : FLAT_TERRAIN,
   };
 }
 

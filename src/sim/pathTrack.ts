@@ -1,13 +1,16 @@
 // Geometry of a JSON track: the path is parsed, resampled evenly and smoothed
-// in map units, converted to world units, and then the crossover is found and
-// raised into a bridge. Finally the loop is turned so that sample 0 sits on
-// the start/finish line. Same steps and values as the track viewer's
+// in map units, converted to world units, given a base height (flat, or the
+// terrain's natural height, smoothed and grade-limited), and then the
+// crossover is found and raised into a bridge. Finally the loop is turned so
+// that sample 0 sits on the start/finish line. Same steps and values as the track viewer's
 // buildGeometry (reference/track-viewer.html).
 
+import { limitGrade } from './elevation';
 import { loopNormals } from './lane';
 import { smoothLoop } from './math';
 import { parsePath, resampleClosed, smoothClosed } from './path';
 import type { TrackCrossing, TrackGeometry } from './track';
+import { naturalHeight } from './terrain';
 import { mapToWorld, type TrackData } from './trackData';
 import type { Vec2 } from './vec';
 
@@ -24,8 +27,6 @@ const CROSSING_WINDOW = 40;
 const UPPER_HEADING_MATCH = 0.7;
 /** Smoothing of the road height, ± samples. */
 const ELEVATION_SMOOTHING = 6;
-/** The lower road's optional lift ramps over this distance either side, map units. */
-const LOWER_RAISE_RAMP = 70;
 /** The start line can't sit where the bridge has raised the road more than this, units. */
 export const START_MAX_BUMP = 0.1;
 
@@ -145,22 +146,35 @@ export function buildPathTrackGeometry(data: TrackData): TrackGeometry {
   const cumulative = cumulativeLengths(points);
   const crossing = findCrossing(data, points);
 
+  // The road's base height before the bridge: flat, or the hillside under it.
+  let ground: Float64Array = new Float64Array(n);
+  if (data.elevation.source === 'terrain') {
+    const natural = naturalHeight(data);
+    ground = smoothLoop(
+      points.map((p) => natural(p.x, p.z)),
+      data.elevation.presmooth,
+    );
+  }
+  if (data.elevation.maxGrade !== null) {
+    const segments = Float64Array.from({ length: n }, (_, i) => cumulative[i + 1] - cumulative[i]);
+    ground = limitGrade(ground, segments, data.elevation.maxGrade);
+  }
+
   const bump = new Float64Array(n);
   const raise = new Float64Array(n);
   if (crossing && data.crossover) {
-    const { height, ramp, lowerRaise } = data.crossover;
+    const { height, ramp, lowerRaise, lowerRamp } = data.crossover;
     for (let i = 0; i < n; i++) {
       const fromUpper = loopDistance(cumulative, i, crossing.upper);
       bump[i] = height * smoothstep(1 - fromUpper / (ramp * data.map.scale));
       if (lowerRaise > 0) {
         const fromLower = loopDistance(cumulative, i, crossing.lower);
-        raise[i] = lowerRaise * smoothstep(1 - fromLower / (LOWER_RAISE_RAMP * data.map.scale));
+        raise[i] = lowerRaise * smoothstep(1 - fromLower / (lowerRamp * data.map.scale));
       }
     }
   }
-  // Ground is flat (height 0) on every track so far.
   const elevation = smoothLoop(
-    bump.map((b, i) => b + raise[i]),
+    bump.map((b, i) => ground[i] + b + raise[i]),
     ELEVATION_SMOOTHING,
   );
 

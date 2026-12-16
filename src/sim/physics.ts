@@ -1,5 +1,7 @@
-// Car physics for one fixed step: throttle ramp, acceleration along the slot,
-// cornering load and slip, the deslot launch, the tumble and the respawn.
+// Car physics for one fixed step: throttle ramp, acceleration along the slot
+// (with gravity on slopes), cornering load and slip (with less grip over
+// crests and more in dips), lift-off on sharp crests, the deslot launch, the
+// tumble onto the ground and the respawn.
 // The car follows its slot exactly; the only control is the throttle.
 
 import type { CarState } from './car';
@@ -7,11 +9,13 @@ import type { CarPhysics } from './carStats';
 import { laneSlopeAngle, sampleLane, type Lane, type LaneSample } from './lane';
 import { clamp } from './math';
 import type { Rng } from './rng';
+import type { HeightField } from './terrain';
 import { setVec3 } from './vec';
 import {
   BOUNCE_HORIZONTAL_KEEP,
   BOUNCE_SPIN_KEEP,
   BOUNCE_VERTICAL_RESTITUTION,
+  CREST_LAUNCH_UP_SHARE,
   DESLOT_FORWARD_SHARE,
   DESLOT_OUTWARD_SHARE,
   DESLOT_SPIN_X_MAX,
@@ -20,8 +24,10 @@ import {
   DESLOT_SPIN_Z_MAX,
   DESLOT_UP_PER_SPEED,
   DESLOT_UP_SPEED,
+  GRAVITY,
   LIFT_OFF_BRAKING,
   LIFT_OFF_BRAKING_PER_SPEED,
+  MAX_DIP_GRIP,
   RESPAWN_DELAY,
   TUMBLE_BODY_FRONT,
   TUMBLE_BODY_HALF_WIDTH,
@@ -33,7 +39,6 @@ import {
   TUMBLE_IMPACT_SPEED,
   TUMBLE_SETTLE_DAMPING,
   TUMBLE_SETTLE_STIFFNESS,
-  TUMBLE_DECK_MIN_HEIGHT,
   TUMBLE_DECK_REACH,
   RESPAWN_DROP_HEIGHT,
   RESPAWN_DROP_RATE,
@@ -60,20 +65,41 @@ export function rampThrottle(throttle: number, held: boolean, dt: number): numbe
     : Math.max(0, throttle - THROTTLE_FALL_RATE * dt);
 }
 
-/** Acceleration along the slot: motor drive fading toward top speed, blended with lift-off braking, units/s². */
+/**
+ * Acceleration along the slot: motor drive fading toward top speed, blended
+ * with lift-off braking, plus gravity along the slope (rise over run, positive
+ * uphill), units/s².
+ */
 export function longitudinalAcceleration(
   speed: number,
   throttle: number,
   physics: CarPhysics,
+  slope = 0,
 ): number {
   const drive = physics.launchAcceleration * throttle * (1 - speed / physics.topSpeed);
   const braking = (1 - throttle) * (LIFT_OFF_BRAKING + LIFT_OFF_BRAKING_PER_SPEED * speed);
-  return drive - braking;
+  return drive - braking - GRAVITY * slope;
 }
 
-/** Lateral acceleration ÷ grip. Below 1 the car holds; above 1 it slides. */
+/**
+ * How much of the car's weight presses it into the slot at this speed and
+ * vertical curvature: under 1 over a crest, over 1 in a dip, 0 or less when
+ * the crest throws it off the road.
+ */
+export function crestFactor(speed: number, verticalCurvature: number): number {
+  return 1 + (speed * speed * verticalCurvature) / GRAVITY;
+}
+
+/** Grip over crests and dips: the car's grip times its crest factor, between 0 and MAX_DIP_GRIP times grip. */
+export function effectiveGrip(grip: number, speed: number, verticalCurvature: number): number {
+  return grip * clamp(crestFactor(speed, verticalCurvature), 0, MAX_DIP_GRIP);
+}
+
+/** Lateral acceleration ÷ grip. Below 1 the car holds; above 1 it slides (no grip at all slides any corner). */
 export function cornerLoad(speed: number, curvature: number, grip: number): number {
-  return (speed * speed * Math.abs(curvature)) / grip;
+  const lateral = speed * speed * Math.abs(curvature);
+  if (grip <= 0) return lateral > 0 ? Infinity : 0;
+  return lateral / grip;
 }
 
 /** Slip builds while the load is over the limit and heals once it is back under. */
@@ -123,8 +149,12 @@ export function placeInSlot(car: CarState, here: LaneSample, dt: number, pitch =
   setVec3(car.rotation, -pitch + 0, here.heading + car.tailYaw, 0);
 }
 
-/** Throws the car out of its slot: along its heading, outward from the corner and up, with a random spin. */
-export function deslot(car: CarState, here: LaneSample, rng: Rng): void {
+/**
+ * Throws the car out of its slot: along its heading, outward from the corner
+ * and up, with a random spin. Off a crest (`overCrest`) it flies mostly
+ * forward and up instead of outward.
+ */
+export function deslot(car: CarState, here: LaneSample, rng: Rng, overCrest = false): void {
   car.mode = 'tumbling';
   car.tumbleTime = 0;
   car.respawnDistance = car.distance;
@@ -133,11 +163,15 @@ export function deslot(car: CarState, here: LaneSample, rng: Rng): void {
   const heading = car.heading;
   const outward = heading - (turn * Math.PI) / 2;
   const v = car.speed;
+  const outwardShare = overCrest ? 0 : DESLOT_OUTWARD_SHARE;
+  const upPerSpeed = overCrest ? CREST_LAUNCH_UP_SHARE : DESLOT_UP_PER_SPEED;
+  // Going up or down a hill, the car leaves along the road's slope.
+  const climb = v * here.slope;
   setVec3(
     car.velocity,
-    Math.sin(heading) * v * DESLOT_FORWARD_SHARE + Math.sin(outward) * v * DESLOT_OUTWARD_SHARE,
-    DESLOT_UP_SPEED + v * DESLOT_UP_PER_SPEED,
-    Math.cos(heading) * v * DESLOT_FORWARD_SHARE + Math.cos(outward) * v * DESLOT_OUTWARD_SHARE,
+    Math.sin(heading) * v * DESLOT_FORWARD_SHARE + Math.sin(outward) * v * outwardShare,
+    DESLOT_UP_SPEED + v * upPerSpeed + climb,
+    Math.cos(heading) * v * DESLOT_FORWARD_SHARE + Math.cos(outward) * v * outwardShare,
   );
   const spinX = (rng() - 0.5) * 2 * DESLOT_SPIN_X_MAX;
   const spinY = turn * (DESLOT_SPIN_Y_MIN + rng() * DESLOT_SPIN_Y_RANGE);
@@ -178,26 +212,20 @@ export function lowestBodyOffset(rotation: { x: number; z: number }): number {
 }
 
 /**
- * Height of the floor under a flying car: the bridge deck if the car is over
- * it and was above it, else the ground (0).
+ * Height of the floor under a flying car: the road (a bridge deck included)
+ * if the car is over it and was above it, else the ground.
  */
-function floorUnder(car: CarState, lane: Lane, bottom: number): number {
-  let deck = 0;
+function floorUnder(car: CarState, lane: Lane, bottom: number, ground: HeightField): number {
+  let floor = ground(car.position.x, car.position.z);
   const { points, elevation } = lane;
   for (let i = 0; i < lane.count; i++) {
     const height = elevation[i];
-    if (
-      height < TUMBLE_DECK_MIN_HEIGHT ||
-      height <= deck ||
-      bottom < height - DECK_STEP_TOLERANCE
-    ) {
-      continue;
-    }
+    if (height <= floor || bottom < height - DECK_STEP_TOLERANCE) continue;
     const dx = points[i].x - car.position.x;
     const dz = points[i].z - car.position.z;
-    if (dx * dx + dz * dz < TUMBLE_DECK_REACH * TUMBLE_DECK_REACH) deck = height;
+    if (dx * dx + dz * dz < TUMBLE_DECK_REACH * TUMBLE_DECK_REACH) floor = height;
   }
-  return deck;
+  return floor;
 }
 
 /** A car this little below a deck's surface still counts as on top of it (one step of falling), units. */
@@ -232,13 +260,20 @@ function slideOnFloor(car: CarState, dt: number): void {
     (spin.x + (pitchError * TUMBLE_SETTLE_STIFFNESS - spin.x * TUMBLE_SETTLE_DAMPING) * dt) * drag;
 }
 
+/** Flat ground at height 0, for tracks without terrain. */
+const FLAT_GROUND: HeightField = () => 0;
+
 /**
  * One step of flying and bouncing: the body box bounces off the ground or
- * the bridge deck instead of passing through, then slides, spins down and
- * tips onto a flat side. Returns true when the marshal
- * puts the car back in its slot.
+ * the road instead of passing through, then slides, spins down and tips onto
+ * a flat side. Returns true when the marshal puts the car back in its slot.
  */
-export function stepTumble(car: CarState, lane: Lane, dt: number): boolean {
+export function stepTumble(
+  car: CarState,
+  lane: Lane,
+  dt: number,
+  ground: HeightField = FLAT_GROUND,
+): boolean {
   const { position, velocity, rotation, spin } = car;
   car.tumbleTime += dt;
   velocity.y -= TUMBLE_GRAVITY * dt;
@@ -250,7 +285,7 @@ export function stepTumble(car: CarState, lane: Lane, dt: number): boolean {
   rotation.z += spin.z * dt;
 
   const bottom = position.y + lowestBodyOffset(rotation);
-  const floor = floorUnder(car, lane, bottom);
+  const floor = floorUnder(car, lane, bottom, ground);
   if (bottom < floor) {
     // Lift the car so its lowest corner rests on the floor.
     position.y += floor - bottom;
@@ -289,8 +324,9 @@ export function stepCar(
   dt: number,
   raceStarted: boolean,
   rng: Rng,
+  ground: HeightField = FLAT_GROUND,
 ): PhysicsEvent[] {
-  if (car.mode === 'tumbling') return stepTumble(car, lane, dt) ? ['respawn'] : [];
+  if (car.mode === 'tumbling') return stepTumble(car, lane, dt, ground) ? ['respawn'] : [];
 
   if (!raceStarted) {
     placeInSlot(car, sampleLane(lane, car.distance), dt, laneSlopeAngle(lane, car.distance));
@@ -300,9 +336,10 @@ export function stepCar(
   const events: PhysicsEvent[] = [];
   car.throttle = rampThrottle(car.throttle, throttleHeld, dt);
   const { physics } = car.definition;
+  const slope = sampleLane(lane, car.distance).slope;
   car.speed = Math.max(
     0,
-    car.speed + longitudinalAcceleration(car.speed, car.throttle, physics) * dt,
+    car.speed + longitudinalAcceleration(car.speed, car.throttle, physics, slope) * dt,
   );
   car.distance += car.speed * dt;
   car.odometer += car.speed * dt;
@@ -313,12 +350,15 @@ export function stepCar(
   }
 
   const here = sampleLane(lane, car.distance);
-  car.cornerLoad = cornerLoad(car.speed, here.curvature, physics.grip);
+  const grip = effectiveGrip(physics.grip, car.speed, here.verticalCurvature);
+  car.cornerLoad = cornerLoad(car.speed, here.curvature, grip);
   car.slip = updateSlip(car.slip, car.cornerLoad, dt);
   placeInSlot(car, here, dt, laneSlopeAngle(lane, car.distance));
 
-  if (car.slip > physics.slipLimit) {
-    deslot(car, here, rng);
+  // Too fast over a crest, the car leaves the slot even on a straight.
+  const overCrest = crestFactor(car.speed, here.verticalCurvature) <= 0;
+  if (overCrest || car.slip > physics.slipLimit) {
+    deslot(car, here, rng, overCrest);
     events.push('deslot');
   }
   return events;

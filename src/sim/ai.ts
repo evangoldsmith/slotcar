@@ -58,18 +58,30 @@ export function aiWantsThrottle(
   return car.speed < profile[here.index] * skill;
 }
 
+/** Quick-race difficulty; each track sets a rival skill for each (aiSkill in its JSON). */
+export type Difficulty = 'easy' | 'normal' | 'hard';
+
 export interface RivalDriver {
   /** Share of the profile speed the rival aims for this lap. */
   skill: number;
+  /** Middle of the range each lap's skill is rolled from, fraction. */
+  readonly baseSkill: number;
   readonly profile: SpeedProfile;
   readonly rng: Rng;
 }
 
-export function createRivalDriver(lane: Lane, physics: CarPhysics, rng: Rng): RivalDriver {
-  return { skill: AI_START_SKILL, profile: buildSpeedProfile(lane, physics), rng };
+export function createRivalDriver(
+  lane: Lane,
+  physics: CarPhysics,
+  rng: Rng,
+  baseSkill: number = AI_START_SKILL,
+): RivalDriver {
+  return { skill: baseSkill, baseSkill, profile: buildSpeedProfile(lane, physics), rng };
 }
 
 /** Re-rolls the rival's skill at the end of each of its laps. */
 export function rollRivalSkill(driver: RivalDriver): void {
-  driver.skill = AI_SKILL_MIN + driver.rng() * AI_SKILL_RANGE;
+  // Rolled around the base skill; the default base gives AI_SKILL_MIN to MIN + RANGE.
+  const lowest = AI_SKILL_MIN + (driver.baseSkill - AI_START_SKILL);
+  driver.skill = lowest + driver.rng() * AI_SKILL_RANGE;
 }

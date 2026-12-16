@@ -60,6 +60,8 @@ export interface RaceOptions {
   laps?: number | null;
   /** True when a second person drives the rival's car (local multiplayer); false (default) for the AI. */
   rivalHuman?: boolean;
+  /** The AI rival's base skill (share of its safe speed), default AI_START_SKILL. */
+  rivalSkill?: number;
 }
 
 export interface RaceInput {
@@ -101,6 +103,7 @@ export interface Race {
 
 export function createRace({
   seed,
+  rivalSkill,
   track: definition,
   playerCar,
   rivalCar,
@@ -117,6 +120,7 @@ export function createRace({
           track.lanes[RIVAL_LANE],
           rivalCar.physics,
           createRng(deriveSeed(seed, RNG_STREAM.rivalSkill)),
+          rivalSkill,
         )
       : null;
   const crashRngs: Record<RacerId, Rng> = {

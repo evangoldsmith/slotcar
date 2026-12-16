@@ -5,6 +5,7 @@
 // test drive on the demo circuit against your ghost. It holds no game logic
 // itself.
 
+import type { Difficulty } from './sim/ai';
 import { startLoop } from './loop';
 import { DEMO_CAR_ID, GARAGE_CARS, getCar, STARTER_CAR_ID } from './sim/cars';
 import type { CarDefinition } from './sim/carStats';
@@ -78,7 +79,12 @@ let session: Session | null = null;
 /** The last quick race, so the garage's Race button and restarts can repeat it. */
 let lastQuickRace: QuickRaceChoice | null = null;
 
-function startSession(kind: SessionKind, players: readonly Pick[], twoPlayer = false): void {
+function startSession(
+  kind: SessionKind,
+  players: readonly Pick[],
+  twoPlayer = false,
+  difficulty: Difficulty = 'normal',
+): void {
   const cameraName = session?.cameraName ?? settings.camera;
   session?.dispose();
   const [first, second] = players;
@@ -102,6 +108,7 @@ function startSession(kind: SessionKind, players: readonly Pick[], twoPlayer = f
       rival,
       cameraName,
       twoPlayer,
+      difficulty,
       ghost:
         kind === 'testDrive'
           ? createTestDriveGhost(first.car, previousTestCarId, lapRecords, paints, GARAGE_CARS)
@@ -113,7 +120,7 @@ function startSession(kind: SessionKind, players: readonly Pick[], twoPlayer = f
 
 function startQuickRace(choice: QuickRaceChoice): void {
   lastQuickRace = choice;
-  startSession('race', choice.players, choice.twoPlayer);
+  startSession('race', choice.players, choice.twoPlayer, choice.difficulty);
 }
 
 /** A one-player race with this car (from the garage). */
@@ -122,6 +129,7 @@ function raceWith(car: CarDefinition): void {
     twoPlayer: false,
     track: pinewoodPark,
     players: [{ car, paint: paints.get(car) }],
+    difficulty: lastQuickRace?.difficulty ?? 'normal',
   });
 }
 

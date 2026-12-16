@@ -62,6 +62,10 @@ export interface TrackData {
   curbs: boolean;
   barriers: boolean;
   scenery: SceneryData;
+  /**
+   * Rival difficulty. Easy and normal: share of the rival's safe speed it aims
+   * for. Hard is the expert driver: share of its slip limit it dares to use.
+   */
   aiSkill: { easy: number; normal: number; hard: number };
 }
 

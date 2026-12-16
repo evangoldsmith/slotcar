@@ -8,6 +8,7 @@
 // calling step().
 
 import { createRace, type Race, type RaceEvent } from '../sim/race';
+import type { Difficulty } from '../sim/ai';
 import type { CarDefinition, CarPaint } from '../sim/carStats';
 import type { TrackDefinition } from '../sim/track';
 import * as THREE from 'three';
@@ -56,6 +57,8 @@ export interface SessionSetup {
   ghost?: TestDriveGhost;
   /** A race where a second person drives the rival's car. */
   twoPlayer?: boolean;
+  /** How hard the AI rival drives (default normal). */
+  difficulty?: Difficulty;
 }
 
 export interface Session {
@@ -83,6 +86,15 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
   const { view, hud, intro, sound, lights, results, duoHud } = deps;
   const racing = setup.kind === 'race';
   const twoPlayer = racing && !!setup.twoPlayer && setup.rival !== null;
+  /** The track's rival settings for the chosen difficulty; hard is the expert driver. */
+  const rivalLevel = () => {
+    if (setup.track.kind !== 'path') return {};
+    const skill = setup.track.data.aiSkill;
+    const difficulty = setup.difficulty ?? 'normal';
+    return difficulty === 'hard'
+      ? { rivalExpertSlip: skill.hard }
+      : { rivalSkill: skill[difficulty] };
+  };
   const newRace = (): Race =>
     createRace({
       seed: newSeed(),
@@ -92,6 +104,7 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
       start: racing ? 'lights' : 'firstPress',
       laps: racing ? setup.track.laps : null,
       rivalHuman: twoPlayer,
+      ...rivalLevel(),
     });
 
   let race = newRace();

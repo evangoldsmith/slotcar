@@ -39,6 +39,7 @@ import {
   type RacerId,
   type Timing,
 } from './timing';
+import { expertWantsThrottle } from './expertDriver';
 import { COOL_DOWN_SKILL, JUMP_START_PENALTY, SIM_STEP } from './tuning';
 
 export const PLAYER_LANE = 0;
@@ -60,6 +61,13 @@ export interface RaceOptions {
   laps?: number | null;
   /** True when a second person drives the rival's car (local multiplayer); false (default) for the AI. */
   rivalHuman?: boolean;
+  /** The AI rival's base skill (share of its safe speed), default AI_START_SKILL. */
+  rivalSkill?: number;
+  /**
+   * When set, the AI rival is the expert (expertDriver.ts) and this is the
+   * share of its slip limit it lets itself use, 0 to 1; rivalSkill is ignored.
+   */
+  rivalExpertSlip?: number;
 }
 
 export interface RaceInput {
@@ -101,6 +109,8 @@ export interface Race {
 
 export function createRace({
   seed,
+  rivalSkill,
+  rivalExpertSlip,
   track: definition,
   playerCar,
   rivalCar,
@@ -117,6 +127,7 @@ export function createRace({
           track.lanes[RIVAL_LANE],
           rivalCar.physics,
           createRng(deriveSeed(seed, RNG_STREAM.rivalSkill)),
+          rivalSkill,
         )
       : null;
   const crashRngs: Record<RacerId, Rng> = {
@@ -232,7 +243,14 @@ export function createRace({
     const rivalThrottle = !rival
       ? false
       : rivalDriver
-        ? aiWantsThrottle(rival, track.lanes[RIVAL_LANE], rivalDriver.profile, rivalDriver.skill)
+        ? rivalExpertSlip !== undefined
+          ? expertWantsThrottle(
+              rival,
+              track.lanes[RIVAL_LANE],
+              rival.definition.physics,
+              rivalExpertSlip,
+            )
+          : aiWantsThrottle(rival, track.lanes[RIVAL_LANE], rivalDriver.profile, rivalDriver.skill)
         : humanThrottle('rival', held.rival);
     stepOneCar(player, 'player', humanThrottle('player', held.player), events);
     if (rival) stepOneCar(rival, 'rival', rivalThrottle, events);

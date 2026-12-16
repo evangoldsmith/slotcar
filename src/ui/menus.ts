@@ -2,6 +2,7 @@
 // Settings), the quick-race setup (one or two players, track, and a car and
 // color for each player) and Settings (sound, starting camera, reset).
 
+import type { Difficulty } from '../sim/ai';
 import { CAMERA_NAMES, type CameraName } from '../render/camera';
 import type { CarDefinition, CarPaint } from '../sim/carStats';
 import type { TrackDefinition } from '../sim/track';
@@ -25,6 +26,8 @@ export interface QuickRaceChoice {
   track: TrackDefinition;
   /** Player 1, then player 2 in a two-player race. */
   players: Pick[];
+  /** How hard the AI rival drives (one-player races). */
+  difficulty: Difficulty;
 }
 
 export interface MenuActions {
@@ -100,6 +103,7 @@ export function createMenus(
   const panel = byId('menuPanel');
   let screen: 'title' | 'quickRace' | 'settings' | null = null;
   let twoPlayer = false;
+  let difficulty: Difficulty = 'normal';
   const starter = cars.find(isCarUnlocked) ?? cars[0];
   const picks: [Pick, Pick] = [
     { car: starter, paint: paints.get(starter) },
@@ -214,6 +218,19 @@ export function createMenus(
       () => undefined,
       'track-list',
     );
+    const rivalLevel = choiceRow(
+      'Rival',
+      [
+        { value: 'easy' as const, text: 'Easy' },
+        { value: 'normal' as const, text: 'Normal' },
+        { value: 'hard' as const, text: 'Hard' },
+      ],
+      difficulty,
+      (value) => {
+        difficulty = value;
+        menus.showQuickRace();
+      },
+    );
     const pickers = element('div', 'menu-players');
     pickers.append(playerPicker(0));
     if (twoPlayer) pickers.append(playerPicker(1));
@@ -225,6 +242,7 @@ export function createMenus(
           twoPlayer,
           track: pinewood,
           players: twoPlayer ? [...picks] : [picks[0]],
+          difficulty,
         }),
       ),
     );
@@ -234,6 +252,7 @@ export function createMenus(
       players,
       element('h3', '', 'Track'),
       tracks,
+      ...(twoPlayer ? [] : [element('h3', '', 'Rival'), rivalLevel]),
       pickers,
       go,
     ];

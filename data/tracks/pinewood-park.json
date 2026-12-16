@@ -62,5 +62,5 @@
     "randomTrees": { "count": 600, "seed": 14, "span": 340, "clearance": 7.4 },
     "horizon": "woods"
   },
-  "aiSkill": { "easy": 0.84, "normal": 0.9, "hard": 0.96 }
+  "aiSkill": { "easy": 0.942, "normal": 0.985, "hard": 0.9 }
 }

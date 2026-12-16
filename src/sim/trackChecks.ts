@@ -8,7 +8,8 @@ import { buildLane, type Lane } from './lane';
 import { smoothLoop } from './math';
 import { parsePath } from './path';
 import { crossingPasses, START_MAX_BUMP } from './pathTrack';
-import { buildScenery, distanceToCenterline, distanceToGrandstand, PROP_RADIUS } from './scenery';
+import { footprintClearance } from './footprint';
+import { buildScenery, distanceToCenterline, lakeClearance, PROP_RADIUS } from './scenery';
 import { buildTrack, pathTrackDefinition, type Track } from './track';
 import { mapToWorld, type TrackData } from './trackData';
 import {
@@ -31,7 +32,12 @@ export const TRACK_RULES = {
   selfClearanceExtra: 2,
   /** Props must stand farther than this plus their own radius from the centerline, units. */
   propClearance: 3.4,
+  /** The lake shore must stay this far from the road's edge, units. */
+  lakeShoreGap: 2,
 } as const;
+
+/** Room each standing fan takes, units. */
+const FAN_RADIUS = 0.3;
 
 /** Depth of the bridge deck below the road surface, units. */
 export const BRIDGE_DECK_DEPTH = 0.45;
@@ -198,15 +204,28 @@ export function checkTrack(data: TrackData): CheckResult[] {
       PROP_RADIUS[prop.kind] * prop.scale;
     if (margin < worst.margin) worst = { margin, what: prop.kind };
   }
-  let standMargin = Infinity;
-  if (scenery.grandstand) {
-    standMargin = distanceToGrandstand(track, scenery.grandstand) - TRACK_RULES.propClearance;
+  for (const crowd of scenery.crowds) {
+    for (const fan of crowd.fans) {
+      const margin = distanceToCenterline(track, fan) - TRACK_RULES.propClearance - FAN_RADIUS;
+      if (margin < worst.margin) worst = { margin, what: 'crowd' };
+    }
   }
-  add(
-    'Props',
-    worst.margin > 0 && standMargin > 0,
-    `closest margin ${fixed(worst.margin)} (${worst.what})` +
-      (scenery.grandstand ? `, grandstand ${fixed(standMargin)}` : ''),
-  );
+  const buildings = [
+    ...scenery.grandstands.map((stand) => ({ what: 'grandstand', footprint: stand })),
+    ...(scenery.pits ? [{ what: 'pits', footprint: scenery.pits }] : []),
+  ];
+  for (const { what, footprint } of buildings) {
+    const margin = footprintClearance(track, footprint) - TRACK_RULES.propClearance;
+    if (margin < worst.margin) worst = { margin, what };
+  }
+  add('Props', worst.margin > 0, `closest margin ${fixed(worst.margin)} (${worst.what})`);
+  if (scenery.lake) {
+    const gap = lakeClearance(track, scenery.lake) - data.width / 2;
+    add(
+      'Lake',
+      gap >= TRACK_RULES.lakeShoreGap,
+      `${fixed(gap)} from the road's edge (at least ${TRACK_RULES.lakeShoreGap})`,
+    );
+  }
   return results;
 }

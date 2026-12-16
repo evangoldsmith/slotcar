@@ -31,6 +31,7 @@ describe('Pinewood Park track rules', () => {
       'Self-clearance',
       'Start',
       'Props',
+      'Lake',
     ]);
     for (const r of results) expect(r.ok, `${r.name}: ${r.detail}`).toBe(true);
   });

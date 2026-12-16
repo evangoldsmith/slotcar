@@ -98,6 +98,7 @@ export function createTitleScene(): TitleScene {
       views[0].update(race.player);
       if (race.rival) views[1]?.update(race.rival);
       puffs.update(dt);
+      world.update(dt);
 
       const aspect = innerWidth / innerHeight;
       if (camera.aspect !== aspect || camera.far !== world.cameraFar) {

@@ -24,7 +24,18 @@ export interface CrossoverData {
 export interface SceneryData {
   ground: string;
   lake?: { center: MapPoint; radii: MapPoint };
-  grandstand?: { center: MapPoint; width: number };
+  /** Seated stands. `turn` is degrees, counterclockwise seen from above; at 0 the fans face map up. */
+  grandstands: { center: MapPoint; width: number; turn: number }[];
+  /** The pit garage and lane, anchored at the garage front; `turn` as for grandstands. */
+  pits?: { center: MapPoint; width: number; turn: number };
+  /** Standing fans behind a fence from one map point to another. */
+  crowds: { from: MapPoint; to: MapPoint }[];
+  /** Rows of stacked tyres from one map point to another. */
+  tireWalls: { from: MapPoint; to: MapPoint }[];
+  flags: MapPoint[];
+  marshalPosts: MapPoint[];
+  /** A row of parked cars starting at `at`, `turn` degrees as above. */
+  parkedCars: { at: MapPoint; count: number; turn: number }[];
   pines: MapPoint[];
   oaks: MapPoint[];
   hayBales: MapPoint[];
@@ -120,7 +131,17 @@ export function parseTrackData(json: unknown): TrackData {
   const optionalObject = (value: unknown, field: string) =>
     value === undefined ? undefined : object(value, field);
   const lake = optionalObject(s.lake, 'scenery.lake');
-  const grandstand = optionalObject(s.grandstand, 'scenery.grandstand');
+  const pits = optionalObject(s.pits, 'scenery.pits');
+  const list = (value: unknown, field: string): Json[] => {
+    if (value === undefined) return [];
+    if (!Array.isArray(value)) fail(id, field, 'must be a list');
+    return value.map((item: unknown, i) => object(item, `${field}[${i}]`));
+  };
+  const lines = (value: unknown, field: string) =>
+    list(value, field).map((line, i) => ({
+      from: point(line.from, `${field}[${i}].from`),
+      to: point(line.to, `${field}[${i}].to`),
+    }));
   const camper = optionalObject(s.camper, 'scenery.camper');
   const randomTrees = optionalObject(s.randomTrees, 'scenery.randomTrees');
   if (s.horizon !== 'woods') fail(id, 'scenery.horizon', 'must be "woods"');
@@ -147,10 +168,25 @@ export function parseTrackData(json: unknown): TrackData {
         center: point(lake.center, 'scenery.lake.center'),
         radii: point(lake.radii, 'scenery.lake.radii'),
       },
-      grandstand: grandstand && {
-        center: point(grandstand.center, 'scenery.grandstand.center'),
-        width: number(grandstand.width, 'scenery.grandstand.width', 1),
+      grandstands: list(s.grandstands, 'scenery.grandstands').map((stand, i) => ({
+        center: point(stand.center, `scenery.grandstands[${i}].center`),
+        width: number(stand.width, `scenery.grandstands[${i}].width`, 1),
+        turn: stand.turn === undefined ? 0 : number(stand.turn, `scenery.grandstands[${i}].turn`),
+      })),
+      pits: pits && {
+        center: point(pits.center, 'scenery.pits.center'),
+        width: number(pits.width, 'scenery.pits.width', 1),
+        turn: pits.turn === undefined ? 0 : number(pits.turn, 'scenery.pits.turn'),
       },
+      crowds: lines(s.crowds, 'scenery.crowds'),
+      tireWalls: lines(s.tireWalls, 'scenery.tireWalls'),
+      flags: points(s.flags, 'scenery.flags'),
+      marshalPosts: points(s.marshalPosts, 'scenery.marshalPosts'),
+      parkedCars: list(s.parkedCars, 'scenery.parkedCars').map((row, i) => ({
+        at: point(row.at, `scenery.parkedCars[${i}].at`),
+        count: number(row.count, `scenery.parkedCars[${i}].count`, 1),
+        turn: row.turn === undefined ? 0 : number(row.turn, `scenery.parkedCars[${i}].turn`),
+      })),
       pines: points(s.pines, 'scenery.pines'),
       oaks: points(s.oaks, 'scenery.oaks'),
       hayBales: points(s.hayBales, 'scenery.hayBales'),

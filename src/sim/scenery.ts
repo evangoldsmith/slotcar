@@ -1,14 +1,25 @@
-// Where a JSON track's props stand in the world, and how much ground each
-// covers. The renderer draws them here, and validate-track checks that none
-// is too close to the road. Random trees are placed with the seeded
-// generator, so every player sees the same woods.
+// Where a JSON track's scenery stands in the world, and how much ground each
+// piece covers: trees and small props, the grandstands, the pit garage, the
+// fenced crowds and the lake. The renderer draws them here, and
+// validate-track checks that none is too close to the road. Everything random
+// comes from the seeded generator, so every player sees the same park.
 
+import { distanceToFootprint, type Footprint } from './footprint';
 import { createRng } from './rng';
 import type { Track } from './track';
 import { mapToWorld, type TrackData } from './trackData';
 import type { Vec2 } from './vec';
 
-export type PropKind = 'pine' | 'oak' | 'hayBale' | 'tent' | 'camper';
+export type PropKind =
+  | 'pine'
+  | 'oak'
+  | 'hayBale'
+  | 'tent'
+  | 'camper'
+  | 'tireStack'
+  | 'flag'
+  | 'marshalPost'
+  | 'parkedCar';
 
 /** Footprint radius of each prop, units (a tree's canopy, a bale's length). */
 export const PROP_RADIUS: Record<PropKind, number> = {
@@ -17,6 +28,10 @@ export const PROP_RADIUS: Record<PropKind, number> = {
   hayBale: 1.0,
   tent: 1.3,
   camper: 2.05,
+  tireStack: 0.45,
+  flag: 0.3,
+  marshalPost: 0.9,
+  parkedCar: 1.2,
 };
 
 export interface Prop {
@@ -30,19 +45,23 @@ export interface Prop {
   color?: string;
 }
 
-/**
- * The grandstand's footprint: an axis-aligned box from its front-center
- * point. The seats rise away from the track (+z); the roof overhangs both sides.
- */
-export interface GrandstandLayout {
-  /** Front-center of the first row, world. */
-  at: Vec2;
+/** A seated stand. `at` is the front-center of the first row; seats rise along local +z. */
+export interface GrandstandLayout extends Footprint {
   width: number;
-  /** Footprint relative to `at`, units. */
-  minX: number;
-  maxX: number;
-  minZ: number;
-  maxZ: number;
+}
+
+/** The pit garage: `at` is the middle of its open front, which faces local −z. */
+export interface PitLayout extends Footprint {
+  width: number;
+}
+
+/** Standing fans behind a fence. */
+export interface CrowdLayout {
+  from: Vec2;
+  to: Vec2;
+  fans: Vec2[];
+  /** Turn that has the fans face the track, radians. */
+  facing: number;
 }
 
 /** Grandstand rows: depth of each row and how many rows, units. */
@@ -58,9 +77,17 @@ export interface Lake {
   radiusZ: number;
 }
 
+/** In front of the garage: pit lane depth, then the pit wall's thickness, units. */
+export const PIT_LANE_DEPTH = 2.4;
+export const PIT_WALL_DEPTH = 0.35;
+/** Depth of the garage building, units. */
+export const PIT_GARAGE_DEPTH = 3.4;
+
 export interface Scenery {
   props: Prop[];
-  grandstand: GrandstandLayout | null;
+  grandstands: GrandstandLayout[];
+  pits: PitLayout | null;
+  crowds: CrowdLayout[];
   lake: Lake | null;
 }
 
@@ -76,17 +103,6 @@ export function distanceToCenterline(track: Track, at: Vec2): number {
   return best;
 }
 
-/** Shortest distance from the centerline to a grandstand's footprint, units. */
-export function distanceToGrandstand(track: Track, stand: GrandstandLayout): number {
-  let best = Infinity;
-  for (const p of track.centerline) {
-    const dx = Math.max(stand.at.x + stand.minX - p.x, 0, p.x - (stand.at.x + stand.maxX));
-    const dz = Math.max(stand.at.z + stand.minZ - p.z, 0, p.z - (stand.at.z + stand.maxZ));
-    best = Math.min(best, Math.hypot(dx, dz));
-  }
-  return best;
-}
-
 function insideLake(lake: Lake | null, at: Vec2, margin: number): boolean {
   if (!lake) return false;
   const u = (at.x - lake.center.x) / (lake.radiusX + margin);
@@ -94,15 +110,102 @@ function insideLake(lake: Lake | null, at: Vec2, margin: number): boolean {
   return u * u + v * v < 1;
 }
 
-function insideGrandstand(stand: GrandstandLayout | null, at: Vec2, margin: number): boolean {
-  if (!stand) return false;
-  return (
-    at.x > stand.at.x + stand.minX - margin &&
-    at.x < stand.at.x + stand.maxX + margin &&
-    at.z > stand.at.z + stand.minZ - margin &&
-    at.z < stand.at.z + stand.maxZ + margin
-  );
+/** Points around the lake's shore, for clearance checks. */
+const SHORE_SAMPLES = 72;
+
+/** Shortest distance from the track's centerline to the lake's shore, units. */
+export function lakeClearance(track: Track, lake: Lake): number {
+  let best = Infinity;
+  for (let i = 0; i < SHORE_SAMPLES; i++) {
+    const angle = (i / SHORE_SAMPLES) * Math.PI * 2;
+    const shore = {
+      x: lake.center.x + Math.cos(angle) * lake.radiusX,
+      z: lake.center.z + Math.sin(angle) * lake.radiusZ,
+    };
+    best = Math.min(best, distanceToCenterline(track, shore));
+  }
+  return best;
 }
+
+function distanceToSegment(at: Vec2, from: Vec2, to: Vec2): number {
+  const dx = to.x - from.x;
+  const dz = to.z - from.z;
+  const share = Math.max(
+    0,
+    Math.min(1, ((at.x - from.x) * dx + (at.z - from.z) * dz) / (dx * dx + dz * dz)),
+  );
+  return Math.hypot(at.x - (from.x + dx * share), at.z - (from.z + dz * share));
+}
+
+/** Turns a map-degrees turn into radians. */
+const degrees = (turn: number) => (turn * Math.PI) / 180;
+
+function grandstandLayout(at: Vec2, width: number, turn: number): GrandstandLayout {
+  return {
+    at,
+    turn,
+    width,
+    minX: -(width + GRANDSTAND_ROOF_EXTRA_WIDTH) / 2,
+    maxX: (width + GRANDSTAND_ROOF_EXTRA_WIDTH) / 2,
+    // The roof is centered over the middle row.
+    minZ: GRANDSTAND_ROW_DEPTH - GRANDSTAND_ROOF_DEPTH / 2,
+    maxZ: GRANDSTAND_ROW_DEPTH + GRANDSTAND_ROOF_DEPTH / 2,
+  };
+}
+
+function pitLayout(at: Vec2, width: number, turn: number): PitLayout {
+  return {
+    at,
+    turn,
+    width,
+    minX: -width / 2,
+    maxX: width / 2,
+    minZ: -(PIT_LANE_DEPTH + PIT_WALL_DEPTH),
+    maxZ: PIT_GARAGE_DEPTH,
+  };
+}
+
+/** Crowd fans stand this far apart along the fence, and rows this far apart, units. */
+const FAN_SPACING = 0.8;
+const FAN_ROW_DEPTH = 0.85;
+/** The first row stands this far behind the fence, units. */
+const FAN_FIRST_ROW = 0.7;
+const FAN_ROWS = 2;
+/** Chance a spot has a fan, and how far each wanders from its spot, units. */
+const FAN_FILL_CHANCE = 0.8;
+const FAN_JITTER = 0.25;
+/** Seed for the crowds' generator. */
+const CROWD_SEED = 5;
+
+function crowdLayout(track: Track, from: Vec2, to: Vec2, random: () => number): CrowdLayout {
+  const length = Math.hypot(to.x - from.x, to.z - from.z);
+  const along = { x: (to.x - from.x) / length, z: (to.z - from.z) / length };
+  // Fans stand on the side of the fence away from the road.
+  let back = { x: -along.z, z: along.x };
+  const middle = { x: (from.x + to.x) / 2, z: (from.z + to.z) / 2 };
+  const probe = (side: Vec2) =>
+    distanceToCenterline(track, { x: middle.x + side.x * 2, z: middle.z + side.z * 2 });
+  if (probe(back) < probe({ x: -back.x, z: -back.z })) back = { x: -back.x, z: -back.z };
+  const fans: Vec2[] = [];
+  for (let row = 0; row < FAN_ROWS; row++) {
+    const depth = FAN_FIRST_ROW + row * FAN_ROW_DEPTH;
+    for (let step = FAN_SPACING / 2; step < length; step += FAN_SPACING) {
+      if (random() >= FAN_FILL_CHANCE) continue;
+      const offset = step + (random() - 0.5) * FAN_JITTER + (row % 2) * (FAN_SPACING / 2);
+      const sideways = depth + (random() - 0.5) * FAN_JITTER;
+      fans.push({
+        x: from.x + along.x * offset + back.x * sideways,
+        z: from.z + along.z * offset + back.z * sideways,
+      });
+    }
+  }
+  return { from, to, fans, facing: Math.atan2(back.x, back.z) };
+}
+
+/** Parked cars stand this far apart in a row, units. */
+const PARKED_CAR_SPACING = 2.4;
+/** Stacked tyres stand this far apart along a tyre wall, units. */
+const TIRE_STACK_SPACING = 0.9;
 
 /** Random trees keep at least this far from the lake shore and the grandstand, units. */
 const RANDOM_TREE_SPACING = 2;
@@ -128,17 +231,15 @@ export function buildScenery(data: TrackData, track: Track): Scenery {
       }
     : null;
 
-  const grandstand: GrandstandLayout | null = s.grandstand
-    ? {
-        at: world(s.grandstand.center),
-        width: s.grandstand.width,
-        minX: -(s.grandstand.width + GRANDSTAND_ROOF_EXTRA_WIDTH) / 2,
-        maxX: (s.grandstand.width + GRANDSTAND_ROOF_EXTRA_WIDTH) / 2,
-        // The roof is centered over the middle row.
-        minZ: GRANDSTAND_ROW_DEPTH - GRANDSTAND_ROOF_DEPTH / 2,
-        maxZ: GRANDSTAND_ROW_DEPTH + GRANDSTAND_ROOF_DEPTH / 2,
-      }
-    : null;
+  const grandstands = s.grandstands.map((stand) =>
+    grandstandLayout(world(stand.center), stand.width, degrees(stand.turn)),
+  );
+  const pits = s.pits ? pitLayout(world(s.pits.center), s.pits.width, degrees(s.pits.turn)) : null;
+  const crowdRandom = createRng(CROWD_SEED);
+  const crowds = s.crowds.map((line) =>
+    crowdLayout(track, world(line.from), world(line.to), crowdRandom),
+  );
+  const buildings: Footprint[] = [...grandstands, ...(pits ? [pits] : [])];
 
   const props: Prop[] = [];
   const fixed = (kind: PropKind, at: Vec2, scale = 1, color?: string) =>
@@ -148,6 +249,32 @@ export function buildScenery(data: TrackData, track: Track): Scenery {
   for (const p of s.hayBales) fixed('hayBale', world(p));
   for (const t of s.tents) fixed('tent', world(t.at), 1, t.color);
   if (s.camper) fixed('camper', world(s.camper.at));
+  for (const p of s.flags) fixed('flag', world(p));
+  for (const p of s.marshalPosts) fixed('marshalPost', world(p));
+  for (const wall of s.tireWalls) {
+    const from = world(wall.from);
+    const to = world(wall.to);
+    const length = Math.hypot(to.x - from.x, to.z - from.z);
+    const stacks = Math.max(1, Math.round(length / TIRE_STACK_SPACING));
+    for (let i = 0; i <= stacks; i++) {
+      const share = i / stacks;
+      fixed('tireStack', {
+        x: from.x + (to.x - from.x) * share,
+        z: from.z + (to.z - from.z) * share,
+      });
+    }
+  }
+  for (const row of s.parkedCars) {
+    const start = world(row.at);
+    const turn = degrees(row.turn);
+    for (let i = 0; i < row.count; i++) {
+      const at = {
+        x: start.x + Math.cos(turn) * PARKED_CAR_SPACING * i,
+        z: start.z - Math.sin(turn) * PARKED_CAR_SPACING * i,
+      };
+      props.push({ kind: 'parkedCar', at, scale: 1, turn });
+    }
+  }
 
   const random = s.randomTrees;
   if (random) {
@@ -167,10 +294,14 @@ export function buildScenery(data: TrackData, track: Track): Scenery {
       const turn = rng() * Math.PI * 2;
       if (distanceToCenterline(track, at) < random.clearance) continue;
       if (insideLake(lake, at, RANDOM_TREE_SPACING)) continue;
-      if (insideGrandstand(grandstand, at, RANDOM_TREE_SPACING)) continue;
+      if (buildings.some((b) => distanceToFootprint(b, at) < RANDOM_TREE_SPACING)) continue;
+      const nearCrowd = crowds.some(
+        (crowd) => distanceToSegment(at, crowd.from, crowd.to) < RANDOM_TREE_SPACING + FAN_ROWS,
+      );
+      if (nearCrowd) continue;
       props.push({ kind, at, scale, turn });
       placed++;
     }
   }
-  return { props, grandstand, lake };
+  return { props, grandstands, pits, crowds, lake };
 }

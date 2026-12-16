@@ -199,6 +199,7 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
     },
     frame(dt, held) {
       puffs.update(dt);
+      world.update(dt);
       playerView.update(race.player);
       if (rivalView && race.rival) rivalView.update(race.rival);
       ghost?.frame();

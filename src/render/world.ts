@@ -1,6 +1,7 @@
 // Builds the 3D world for a track: its surroundings (the demo's park or the
 // woods) and the track itself, with a bridge where it crosses over. Returns
-// the scene, how far the camera must see, and a way to free it.
+// the scene, how far the camera must see, a step that animates the
+// scenery, and a way to free it.
 
 import * as THREE from 'three';
 import type { Track } from '../sim/track';
@@ -14,6 +15,8 @@ export interface World {
   readonly scene: THREE.Scene;
   /** Far clipping distance this world needs, units. */
   readonly cameraFar: number;
+  /** Moves the living parts of the scenery (fans, flags, the boat). */
+  update(dt: number): void;
   dispose(): void;
 }
 
@@ -21,8 +24,9 @@ export function buildWorld(track: Track): World {
   const scene = new THREE.Scene();
   const definition = track.definition;
   let cameraFar = PARK_CAMERA_FAR;
+  let animate: (time: number) => void = () => {};
   if (definition.kind === 'path' && definition.theme === 'woods') {
-    addWoods(scene, track, definition.data);
+    animate = addWoods(scene, track, definition.data);
     addTrackMesh(scene, track);
     addBridge(scene, track);
     cameraFar = WOODS_CAMERA_FAR;
@@ -32,5 +36,14 @@ export function buildWorld(track: Track): World {
     addTrackMesh(scene, track);
     addParkScenery(scene, track);
   }
-  return { scene, cameraFar, dispose: () => disposeObject(scene) };
+  let time = 0;
+  return {
+    scene,
+    cameraFar,
+    update(dt) {
+      time += dt;
+      animate(time);
+    },
+    dispose: () => disposeObject(scene),
+  };
 }

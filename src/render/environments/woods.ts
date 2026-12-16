@@ -57,7 +57,12 @@ function addLake(scene: THREE.Scene, lake: Lake): void {
   }
 }
 
-export function addWoods(scene: THREE.Scene, track: Track, data: TrackData): void {
+/** Builds the woods and returns the step that animates them (seconds since built). */
+export function addWoods(
+  scene: THREE.Scene,
+  track: Track,
+  data: TrackData,
+): (time: number) => void {
   const size = trackSize(track);
   scene.background = new THREE.Color(HORIZON_COLOR);
   scene.fog = new THREE.Fog(HORIZON_COLOR, size * FOG_NEAR_SHARE, size * FOG_FAR_SHARE);
@@ -81,6 +86,7 @@ export function addWoods(scene: THREE.Scene, track: Track, data: TrackData): voi
 
   const scenery = buildScenery(data, track);
   if (scenery.lake) addLake(scene, scenery.lake);
-  addWoodsProps(scene, scenery.props, scenery.grandstand);
+  const animate = addWoodsProps(scene, scenery);
   addWoodsHorizon(scene);
+  return animate;
 }

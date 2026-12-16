@@ -1,6 +1,7 @@
 // The results card after a race: finishing order with each car's race time
 // and the gap to the winner, then the player's best lap, clean laps and any
-// jump-start penalty, with buttons to race again or open the garage.
+// jump-start penalty, with buttons to race again, open the garage or go
+// back to the menu.
 // (Coins arrive with the economy in a later milestone.)
 
 import type { Race } from '../sim/race';
@@ -11,10 +12,17 @@ import { formatGap, formatLapTime, formatPlace } from './format';
 export interface ResultsActions {
   raceAgain(): void;
   openGarage(): void;
+  openMenu(): void;
 }
 
 export interface Results {
-  show(race: Race, order: readonly RacerId[], names: Record<RacerId, string>): void;
+  /** `twoPlayer` names the winner and lists both players' laps. */
+  show(
+    race: Race,
+    order: readonly RacerId[],
+    names: Record<RacerId, string>,
+    twoPlayer?: boolean,
+  ): void;
   hide(): void;
   readonly isOpen: boolean;
 }
@@ -34,6 +42,7 @@ export function createResults(actions: ResultsActions): Results {
   for (const [id, action] of [
     ['rAgain', actions.raceAgain],
     ['rGarage', actions.openGarage],
+    ['rMenu', actions.openMenu],
   ] as const) {
     const button = byId(id);
     button.addEventListener('click', (e) => {
@@ -44,10 +53,14 @@ export function createResults(actions: ResultsActions): Results {
   }
 
   return {
-    show(race, order, names) {
+    show(race, order, names, twoPlayer = false) {
       const winnerTime = race.standings[order[0]].finishTime ?? 0;
       const place = order.indexOf('player') + 1;
-      title.textContent = place === 1 ? 'You win!' : formatPlace(place) + ' place';
+      title.textContent = twoPlayer
+        ? (order[0] === 'player' ? 'Player 1' : 'Player 2') + ' wins!'
+        : place === 1
+          ? 'You win!'
+          : formatPlace(place) + ' place';
       table.replaceChildren(
         ...order.map((id, i) => {
           const row = document.createElement('div');
@@ -62,12 +75,20 @@ export function createResults(actions: ResultsActions): Results {
           return row;
         }),
       );
-      const standing = race.standings.player;
-      const lines = [
-        'Best lap ' + formatLapTime(race.timing.cars.player.bestLap),
-        'Clean laps ' + standing.cleanLaps + '/' + (race.laps ?? race.player.laps),
-      ];
-      if (standing.penalty > 0) lines.push('Jump start +' + standing.penalty.toFixed(1) + ' s');
+      const lapCount = race.laps ?? race.player.laps;
+      const people: RacerId[] = twoPlayer ? ['player', 'rival'] : ['player'];
+      const lines = people.flatMap((id) => {
+        const standing = race.standings[id];
+        const who = twoPlayer ? (id === 'player' ? 'P1 ' : 'P2 ') : '';
+        const parts = [
+          who + 'Best lap ' + formatLapTime(race.timing.cars[id].bestLap),
+          who + 'Clean laps ' + standing.cleanLaps + '/' + lapCount,
+        ];
+        if (standing.penalty > 0) {
+          parts.push(who + 'Jump start +' + standing.penalty.toFixed(1) + ' s');
+        }
+        return parts;
+      });
       notes.replaceChildren(...lines.map((line) => cell(line)));
       panel.hidden = false;
     },

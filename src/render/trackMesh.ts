@@ -29,6 +29,12 @@ const SLOT_COLOR = 0x15171c;
 /** Half the width of each slot, units. */
 const SLOT_HALF_WIDTH = 0.07;
 
+/**
+ * Draw order of the stacked layers, so they never flicker from afar (see
+ * ribbons.ts). The heights above keep them apart up close.
+ */
+const LAYER = { border: 1, curb: 2, surface: 2, braid: 3, slot: 4, checkers: 5 };
+
 /** Heights of each layer, stacked so they never z-fight, units. */
 const HEIGHT = {
   border: 0.02,
@@ -75,7 +81,12 @@ function addStartLine(scene: THREE.Scene, track: Track): void {
 
   const checkers = new THREE.Mesh(
     new THREE.PlaneGeometry(width, CHECKER_DEPTH),
-    new THREE.MeshLambertMaterial({ map: checkerTexture() }),
+    new THREE.MeshLambertMaterial({
+      map: checkerTexture(),
+      polygonOffset: true,
+      polygonOffsetFactor: -LAYER.checkers,
+      polygonOffsetUnits: -LAYER.checkers * 2,
+    }),
   );
   checkers.rotation.x = -Math.PI / 2;
   checkers.rotation.z = acrossTrack;
@@ -115,8 +126,8 @@ export function addTrackMesh(scene: THREE.Scene, track: Track): void {
   const halfWidth = track.definition.width / 2;
   const { curvature, cumulative } = track.centerLane;
   const woods = track.definition.theme === 'woods';
-  const flat = { castShadow: woods };
-  const lines = { castShadow: false, receiveShadow: false };
+  const flat = (layer: number) => ({ castShadow: woods, layer });
+  const lines = (layer: number) => ({ castShadow: false, receiveShadow: false, layer });
 
   scene.add(
     ribbon(
@@ -125,7 +136,7 @@ export function addTrackMesh(scene: THREE.Scene, track: Track): void {
       halfWidth + BORDER_OVERHANG,
       HEIGHT.border,
       () => BORDER_COLOR,
-      flat,
+      flat(LAYER.border),
     ),
   );
 
@@ -133,18 +144,38 @@ export function addTrackMesh(scene: THREE.Scene, track: Track): void {
     Math.floor(cumulative[i] / CURB_STRIPE_LENGTH) % 2 ? CURB_RED : CURB_WHITE;
   const curbColor = (i: number) =>
     woods || Math.abs(curvature[i]) > CURB_MIN_CURVATURE ? stripe(i) : CURB_WHITE;
-  scene.add(ribbon(track, halfWidth, halfWidth + CURB_WIDTH, HEIGHT.curb, curbColor, flat));
-  scene.add(ribbon(track, -halfWidth - CURB_WIDTH, -halfWidth, HEIGHT.curb, curbColor, flat));
+  scene.add(
+    ribbon(track, halfWidth, halfWidth + CURB_WIDTH, HEIGHT.curb, curbColor, flat(LAYER.curb)),
+  );
+  scene.add(
+    ribbon(track, -halfWidth - CURB_WIDTH, -halfWidth, HEIGHT.curb, curbColor, flat(LAYER.curb)),
+  );
 
-  scene.add(ribbon(track, -halfWidth, halfWidth, HEIGHT.surface, () => SURFACE_COLOR, flat));
+  scene.add(
+    ribbon(track, -halfWidth, halfWidth, HEIGHT.surface, () => SURFACE_COLOR, flat(LAYER.surface)),
+  );
 
   for (const offset of track.definition.laneOffsets) {
     const braid = () => BRAID_COLOR;
     scene.add(
-      ribbon(track, offset - BRAID_OUTER, offset - BRAID_INNER, HEIGHT.braid, braid, lines),
+      ribbon(
+        track,
+        offset - BRAID_OUTER,
+        offset - BRAID_INNER,
+        HEIGHT.braid,
+        braid,
+        lines(LAYER.braid),
+      ),
     );
     scene.add(
-      ribbon(track, offset + BRAID_INNER, offset + BRAID_OUTER, HEIGHT.braid, braid, lines),
+      ribbon(
+        track,
+        offset + BRAID_INNER,
+        offset + BRAID_OUTER,
+        HEIGHT.braid,
+        braid,
+        lines(LAYER.braid),
+      ),
     );
     scene.add(
       ribbon(
@@ -153,7 +184,7 @@ export function addTrackMesh(scene: THREE.Scene, track: Track): void {
         offset + SLOT_HALF_WIDTH,
         HEIGHT.slot,
         () => SLOT_COLOR,
-        lines,
+        lines(LAYER.slot),
       ),
     );
   }

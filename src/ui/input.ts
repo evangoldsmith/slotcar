@@ -1,7 +1,9 @@
 // Throttle input from pointer, touch and keyboard, plus the C, M, R, G and
 // Esc keys. The throttle is on while any pointer is held anywhere except a UI
-// button or the garage panel, or while Space, W or Up is held; all of these
-// work together.
+// button or a menu panel, or while Space, W or Up is held; all of these work
+// together. In two-player mode there are two throttles: player 1 has W (and
+// Space) and the left half of the screen, player 2 has the arrow keys and the
+// right half.
 //
 // Each quirk below fixes a real bug; keep them:
 // - preventDefault() on pointerdown for touch only (blocks zoom), never for
@@ -12,6 +14,12 @@
 // UI buttons blur themselves after a mouse click (see buttons.ts).
 
 const THROTTLE_KEYS = ['Space', 'ArrowUp', 'KeyW'];
+/** Two-player mode: each player's throttle keys. */
+const PLAYER_ONE_KEYS = ['KeyW', 'Space'];
+const PLAYER_TWO_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+
+/** Which throttle: 0 for player 1 (and single player), 1 for player 2. */
+export type Seat = 0 | 1;
 
 export interface InputActions {
   /** Any throttle press. Browsers only allow audio to start from one. */
@@ -26,45 +34,60 @@ export interface InputActions {
 }
 
 export interface Input {
-  /** Whether the throttle is held right now (for the GO button and the motor sound). */
-  isThrottleHeld(): boolean;
+  /** Whether a throttle is held right now (for the GO button and the motor sound). */
+  isThrottleHeld(seat?: Seat): boolean;
   /**
    * Throttle for one simulation step: held now, or pressed since the last
    * step, so even a tap shorter than one step reaches the sim.
    */
-  takeThrottleForStep(): boolean;
+  takeThrottleForStep(seat?: Seat): boolean;
+  /** Splits the throttle between two players, or joins it back into one. */
+  setTwoPlayer(on: boolean): void;
   /** Forgets every held input. */
   clear(): void;
 }
 
 export function createInput(actions: InputActions): Input {
-  const pointers = new Set<number>();
-  let keyHeld = false;
-  let pressedSinceStep = false;
+  /** Held pointers and keys, with the seat each one drives. */
+  const pointers = new Map<number, Seat>();
+  const keys = new Map<string, Seat>();
+  const pressedSinceStep = [false, false];
+  let twoPlayer = false;
 
-  const isThrottleHeld = () => pointers.size > 0 || keyHeld;
+  const isThrottleHeld = (seat: Seat = 0) =>
+    [...pointers.values(), ...keys.values()].some((s) => s === seat);
   const clear = () => {
     pointers.clear();
-    keyHeld = false;
-    pressedSinceStep = false;
+    keys.clear();
+    pressedSinceStep[0] = pressedSinceStep[1] = false;
   };
-  const press = () => {
-    pressedSinceStep = true;
+  const press = (seat: Seat) => {
+    pressedSinceStep[seat] = true;
     actions.press();
+  };
+  /** The seat a throttle key drives, or null if it is not a throttle key in this mode. */
+  const seatForKey = (code: string): Seat | null => {
+    if (!twoPlayer) return THROTTLE_KEYS.includes(code) ? 0 : null;
+    if (PLAYER_ONE_KEYS.includes(code)) return 0;
+    if (PLAYER_TWO_KEYS.includes(code)) return 1;
+    return null;
   };
 
   addEventListener(
     'pointerdown',
     (e) => {
-      if (e.target instanceof Element && e.target.closest('.ui-btn, .garage, .results')) return;
+      if (e.target instanceof Element && e.target.closest('.ui-btn, .garage, .results, .menu')) {
+        return;
+      }
       if (e.pointerType !== 'mouse') e.preventDefault();
       try {
         window.focus();
       } catch {
         // Some embedded contexts refuse focus; the game still works.
       }
-      pointers.add(e.pointerId);
-      press();
+      const seat: Seat = twoPlayer && e.clientX >= innerWidth / 2 ? 1 : 0;
+      pointers.set(e.pointerId, seat);
+      press(seat);
     },
     { passive: false },
   );
@@ -75,11 +98,12 @@ export function createInput(actions: InputActions): Input {
   addEventListener('contextmenu', (e) => e.preventDefault());
 
   addEventListener('keydown', (e) => {
-    if (THROTTLE_KEYS.includes(e.code)) {
+    const seat = seatForKey(e.code);
+    if (seat !== null) {
       e.preventDefault();
       if (!e.repeat) {
-        keyHeld = true;
-        press();
+        keys.set(e.code, seat);
+        press(seat);
       }
     } else if (e.code === 'KeyC') actions.cycleCamera();
     else if (e.code === 'KeyM') actions.toggleSound();
@@ -88,18 +112,22 @@ export function createInput(actions: InputActions): Input {
     else if (e.code === 'Escape') actions.back();
   });
   addEventListener('keyup', (e) => {
-    if (THROTTLE_KEYS.includes(e.code)) {
+    if (keys.has(e.code) || seatForKey(e.code) !== null) {
       e.preventDefault();
-      keyHeld = false;
+      keys.delete(e.code);
     }
   });
 
   return {
     isThrottleHeld,
-    takeThrottleForStep() {
-      const on = isThrottleHeld() || pressedSinceStep;
-      pressedSinceStep = false;
+    takeThrottleForStep(seat: Seat = 0) {
+      const on = isThrottleHeld(seat) || pressedSinceStep[seat];
+      pressedSinceStep[seat] = false;
       return on;
+    },
+    setTwoPlayer(on) {
+      twoPlayer = on;
+      clear();
     },
     clear,
   };

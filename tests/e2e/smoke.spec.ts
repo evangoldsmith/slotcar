@@ -1,10 +1,20 @@
-// Browser smoke test: the built game loads Pinewood Park without errors, a
-// tap starts the lights and holding Space after green drives the car (the HUD
-// speed rises), C switches the camera, R restarts, a one-lap race on the demo
-// circuit ends on the results card, and the garage opens, recolors a car and
-// starts a test drive against your ghost.
+// Browser smoke test: the built game opens on the title menu without errors;
+// a quick race on Pinewood Park starts from the lights and holding Space
+// after green drives the car (the HUD speed rises), C switches the camera,
+// R restarts, a one-lap race on the demo circuit ends on the results card, a
+// two-player race splits the throttle between W and the arrow keys, settings
+// survive a reload, and the garage opens, recolors a car and starts a test
+// drive against your ghost.
 
 import { expect, test, type Page } from '@playwright/test';
+
+/** From the title menu, sets up a quick race and starts it. */
+async function startQuickRace(page: Page, twoPlayer = false): Promise<void> {
+  await page.getByRole('button', { name: 'Quick race' }).click();
+  if (twoPlayer) await page.getByRole('radio', { name: '2 players' }).click();
+  await page.getByRole('button', { name: 'Start race' }).click();
+  await expect(page.locator('#menu')).toBeHidden();
+}
 
 /** Taps Space to start the lights and waits for green. */
 async function startFromLights(page: Page): Promise<void> {
@@ -12,7 +22,7 @@ async function startFromLights(page: Page): Promise<void> {
   await expect(page.locator('#intro')).toBeHidden();
   await expect(page.locator('#lights i.red').first()).toBeVisible({ timeout: 5_000 });
   // Green shows only briefly (and software WebGL renders few frames), so wait for the clock instead.
-  await expect(page.locator('#cur')).not.toHaveText('0:00.00', { timeout: 8_000 });
+  await expect(page.locator('#cur')).not.toHaveText('0:00.00', { timeout: 15_000 });
 }
 
 test('loads, drives on Space and switches camera on C', async ({ page }) => {
@@ -24,6 +34,8 @@ test('loads, drives on Space and switches camera on C', async ({ page }) => {
 
   await page.goto('/');
   await expect(page.locator('canvas')).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Flat Out/ })).toBeVisible();
+  await startQuickRace(page);
   await expect(page.locator('#intro')).toBeVisible();
   await expect(page.locator('#spd')).toHaveText('0 mph');
   await expect(page.locator('#lapN')).toHaveText('LAP 1/5');
@@ -48,6 +60,7 @@ test('loads, drives on Space and switches camera on C', async ({ page }) => {
 
 test('R restarts the race and shows the intro again', async ({ page }) => {
   await page.goto('/');
+  await startQuickRace(page);
   await startFromLights(page);
   await page.keyboard.down('Space');
   await page.waitForTimeout(500);
@@ -63,6 +76,7 @@ test('a one-lap race on the demo circuit ends on the results card', async ({ pag
   page.on('pageerror', (error) => errors.push(String(error)));
 
   await page.goto('/?track=demo-circuit&laps=1');
+  await startQuickRace(page);
   await expect(page.locator('#lapN')).toHaveText('LAP 1/1');
   await startFromLights(page);
   const results = page.locator('#results');
@@ -81,6 +95,58 @@ test('a one-lap race on the demo circuit ends on the results card', async ({ pag
   await expect(results).toBeHidden();
   await expect(page.locator('#intro')).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test('two players drive with W and the arrow keys on a split screen', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(String(error)));
+
+  await page.goto('/');
+  await startQuickRace(page, true);
+  await expect(page.locator('#introDuo')).toBeVisible();
+  await expect(page.locator('#duoP1')).toBeVisible();
+  await expect(page.locator('#duoP2')).toContainText('LAP 1/5');
+
+  // Software WebGL draws the split screen slowly, so race on the table view.
+  await page.keyboard.press('KeyC');
+  await expect(page.locator('#toast')).toHaveText('Table view');
+
+  // Player 2 arms the lights; wait for the clock, then each throttle lights only its own GO button.
+  await page.keyboard.press('ArrowUp');
+  await expect(page.locator('#duoP1 .duo-time')).not.toHaveText('0:00.00', { timeout: 15_000 });
+  await page.keyboard.down('ArrowUp');
+  await expect(page.locator('#go2')).toHaveClass(/on/);
+  await expect(page.locator('#go1')).not.toHaveClass(/on/);
+  await page.keyboard.up('ArrowUp');
+  await page.keyboard.down('KeyW');
+  await expect(page.locator('#go1')).toHaveClass(/on/);
+  await expect(page.locator('#go2')).not.toHaveClass(/on/);
+  await page.keyboard.up('KeyW');
+
+  await page.keyboard.press('KeyC');
+  await expect(page.locator('#toast')).toHaveText('Split screen');
+
+  // Esc goes back to the title.
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Quick race' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('settings keep sound and camera across a reload', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('radio', { name: 'Off' }).click();
+  await page.getByRole('radio', { name: 'Table view' }).click();
+  await page.reload();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await expect(page.getByRole('radio', { name: 'Off' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('radio', { name: 'Table view' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await page.getByRole('button', { name: 'Back' }).click();
+  await startQuickRace(page);
+  await expect(page.locator('#camName')).toHaveText('Table view');
 });
 
 test('garage picks a car and paint, then opens the test track', async ({ page }) => {

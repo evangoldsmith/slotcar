@@ -262,6 +262,7 @@ startLoop({
     else if (!garage.isOpen) titleScene.step();
   },
   frame(dt) {
+    view.adaptResolution(dt);
     if (session && driving()) {
       session.frame(dt, [input.isThrottleHeld(0), input.isThrottleHeld(1)]);
       return;

@@ -22,7 +22,7 @@
     "ground": "#8fcf6f",
     "lake": { "center": [380, 482], "radii": [56, 36] },
     "grandstands": [
-      { "center": [147, 591], "width": 24, "turn": 0 },
+      { "center": [147, 605], "width": 24, "turn": 0 },
       { "center": [600, 106], "width": 13, "turn": 180 }
     ],
     "pits": { "center": [147, 499], "width": 12, "turn": 180 },
@@ -59,7 +59,7 @@
     "camper": { "at": [630, 640] },
     "flags": [[62, 588], [232, 588], [100, 494], [196, 494], [548, 100], [652, 100], [388, 262], [462, 190]],
     "parkedCars": [{ "at": [575, 672], "count": 5, "turn": 0 }, { "at": [575, 700], "count": 4, "turn": 0 }],
-    "randomTrees": { "count": 200, "seed": 11, "span": 280, "clearance": 7.4 },
+    "randomTrees": { "count": 600, "seed": 14, "span": 340, "clearance": 7.4 },
     "horizon": "woods"
   },
   "aiSkill": { "easy": 0.84, "normal": 0.9, "hard": 0.96 }

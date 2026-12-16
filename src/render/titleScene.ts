@@ -16,8 +16,8 @@ import { buildWorld, type World } from './world';
 /** Seconds for one full circle. */
 const ORBIT_PERIOD = 90;
 /** The camera circles this far from the track's center and this high, units. */
-const ORBIT_RADIUS = 78;
-const ORBIT_HEIGHT = 46;
+const ORBIT_RADIUS = 50;
+const ORBIT_HEIGHT = 40;
 const FOV = 55;
 /**
  * Nothing is ever closer than about 40 units, so a far-off near plane keeps
@@ -98,6 +98,7 @@ export function createTitleScene(): TitleScene {
       views[0].update(race.player);
       if (race.rival) views[1]?.update(race.rival);
       puffs.update(dt);
+      world.update(dt);
 
       const aspect = innerWidth / innerHeight;
       if (camera.aspect !== aspect || camera.far !== world.cameraFar) {

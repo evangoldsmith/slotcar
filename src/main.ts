@@ -257,7 +257,7 @@ startLoop({
       session.frame(dt, [input.isThrottleHeld(0), input.isThrottleHeld(1)]);
       return;
     }
-    sound.updateMotor({ speed: 0, throttleHeld: false, onTrack: false });
+    sound.updateEngines([]);
     if (garage.isOpen) garageScene.render(view.renderer, dt, garage.freeArea());
     else titleScene.render(view, dt);
   },

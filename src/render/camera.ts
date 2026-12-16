@@ -46,7 +46,7 @@ const LOOK_HEIGHT = 0.5;
 /** Table view: margin added around the track's bounds, units. */
 const TABLE_MARGIN = 12;
 /** Table view: extra distance beyond the exact fit. */
-const TABLE_ZOOM_OUT = 1.05;
+const TABLE_ZOOM_OUT = 1.25;
 /** Table view: camera elevation above the ground, seen from the framed center, radians. */
 const TABLE_ELEVATION = THREE.MathUtils.degToRad(48);
 /** Table view: the framed center sits this share of the way from the track's center to the cars. */

@@ -23,6 +23,7 @@ import type { Results } from '../ui/results';
 import type { StartLightsView } from '../ui/startLights';
 import { formatLapTime } from '../ui/format';
 import type { Sound } from '../audio/sound';
+import { engineForModel } from '../audio/engines';
 import type { TestDriveGhost } from './testDriveGhost';
 
 export type SessionKind = 'race' | 'testDrive';
@@ -197,7 +198,6 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
       for (const event of events) handleEvent(event);
     },
     frame(dt, held) {
-      const throttleHeld = held[0] || (twoPlayer && held[1]);
       puffs.update(dt);
       playerView.update(race.player);
       if (rivalView && race.rival) rivalView.update(race.rival);
@@ -217,14 +217,16 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
         hud.setBests(ghost.bests());
       }
       hud.tick(dt);
-      // One motor sound: in two-player it follows whichever car is faster.
-      const loudest =
-        twoPlayer && race.rival && race.rival.speed > race.player.speed ? race.rival : race.player;
-      sound.updateMotor({
-        speed: loudest.speed,
-        throttleHeld,
-        onTrack: loudest.mode === 'slotted',
-      });
+      // Each player hears their own car's engine; the AI rival stays quiet.
+      const drivers = twoPlayer && race.rival ? [race.player, race.rival] : [race.player];
+      sound.updateEngines(
+        drivers.map((car) => ({
+          engine: engineForModel(car.definition.model),
+          speed: car.speed,
+          throttle: car.throttle,
+          onTrack: car.mode === 'slotted',
+        })),
+      );
       if (split && splitCameras.length === 2) {
         view.renderSplit(world.scene, splitCameras[0], splitCameras[1]);
       } else {

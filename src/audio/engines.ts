@@ -22,7 +22,11 @@ export interface EnginePreset {
   idleRpm: number;
   /** Highest engine speed; the gearbox shifts up just below it, revs per minute. */
   redlineRpm: number;
-  /** Car speed at the redline in each gear, units/s. */
+  /**
+   * Car speed at the redline in each gear, units/s. Fewer entries means fewer
+   * gear changes; a bigger first value holds first gear longer. Cars reach
+   * about 30 to 36 units/s, so gears that top out above that are never left.
+   */
   gearTopSpeeds: readonly number[];
   /** Strength of the uneven, between-firing harmonics that give burble, 0 to 1. */
   lumpiness: number;
@@ -54,7 +58,7 @@ export const ENGINES: Readonly<Record<EngineName, EnginePreset>> = {
     cylinders: 8,
     idleRpm: 700,
     redlineRpm: 6000,
-    gearTopSpeeds: [11, 18, 25, 33, 40],
+    gearTopSpeeds: [17, 30, 44],
     lumpiness: 0.65,
     brightness: 0.42,
     drive: 2.2,
@@ -75,7 +79,7 @@ export const ENGINES: Readonly<Record<EngineName, EnginePreset>> = {
     cylinders: 6,
     idleRpm: 850,
     redlineRpm: 7600,
-    gearTopSpeeds: [10, 16, 22, 28, 34, 40],
+    gearTopSpeeds: [15, 26, 40],
     lumpiness: 0.4,
     brightness: 0.48,
     drive: 1.7,
@@ -96,7 +100,7 @@ export const ENGINES: Readonly<Record<EngineName, EnginePreset>> = {
     cylinders: 6,
     idleRpm: 750,
     redlineRpm: 7000,
-    gearTopSpeeds: [10, 16, 23, 30, 37, 44],
+    gearTopSpeeds: [16, 28, 42],
     lumpiness: 0.5,
     brightness: 0.4,
     drive: 2.0,
@@ -117,7 +121,7 @@ export const ENGINES: Readonly<Record<EngineName, EnginePreset>> = {
     cylinders: 4,
     idleRpm: 850,
     redlineRpm: 7000,
-    gearTopSpeeds: [9, 15, 21, 27, 33, 40],
+    gearTopSpeeds: [14, 25, 38],
     lumpiness: 0.45,
     brightness: 0.4,
     drive: 1.8,

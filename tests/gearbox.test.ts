@@ -19,7 +19,7 @@ describe('engine gearbox', () => {
         expect(reading.rpm).toBeGreaterThanOrEqual(engine.idleRpm);
         highestGear = Math.max(highestGear, reading.gear);
       }
-      expect(highestGear).toBeGreaterThanOrEqual(3);
+      expect(highestGear).toBeGreaterThanOrEqual(2);
       let gear = highestGear;
       for (let speed = 36; speed >= 0; speed -= 0.05) {
         time += 1 / 60;

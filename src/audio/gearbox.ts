@@ -7,8 +7,11 @@ import type { EnginePreset } from './engines';
 
 /** Shift up when the revs pass this share of the redline (on throttle only). */
 const UPSHIFT_SHARE = 0.94;
-/** Shift down when the next gear down would be below this share of the redline. */
-const DOWNSHIFT_SHARE = 0.62;
+/**
+ * Shift down when the next gear down would be below this share of the
+ * redline. Lower holds the gear through corners and so shifts less often.
+ */
+const DOWNSHIFT_SHARE = 0.5;
 /** The throttle must be past this to shift up, 0 to 1. */
 const UPSHIFT_THROTTLE = 0.5;
 /** Time the drive is cut while changing up / down, seconds. */

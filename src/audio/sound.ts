@@ -39,7 +39,7 @@ export function createSound(): Sound {
   return {
     unlock() {
       if (context) {
-        if (context.state === 'suspended') void context.resume();
+        if (context.state === 'suspended' && !document.hidden) void context.resume();
         return;
       }
       try {
@@ -51,6 +51,13 @@ export function createSound(): Sound {
         context = new Ctor();
         engineBus = context.createGain();
         engineBus.connect(context.destination);
+        // A hidden tab stops drawing frames, so the engines would hold their
+        // last note forever: pause all audio while the page is out of sight.
+        const audio = context;
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) void audio.suspend();
+          else void audio.resume();
+        });
       } catch {
         context = null;
         engineBus = null;

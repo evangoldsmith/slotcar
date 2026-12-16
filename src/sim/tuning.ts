@@ -135,6 +135,8 @@ export const PITCH_HALF_SPAN = 0.8;
 
 // ---------- rival AI ----------
 
+/** How far ahead the expert rival imagines lifting off, seconds (long enough to brake for any corner). */
+export const AI_EXPERT_LOOKAHEAD = 1.5;
 /** Share of grip the rival's speed profile plans to use in corners, fraction. */
 export const AI_CORNER_GRIP_SHARE = 0.92;
 /** Backward braking passes over the lane when building the speed profile (2 covers the wrap). */

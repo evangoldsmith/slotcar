@@ -86,6 +86,15 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
   const { view, hud, intro, sound, lights, results, duoHud } = deps;
   const racing = setup.kind === 'race';
   const twoPlayer = racing && !!setup.twoPlayer && setup.rival !== null;
+  /** The track's rival settings for the chosen difficulty; hard is the expert driver. */
+  const rivalLevel = () => {
+    if (setup.track.kind !== 'path') return {};
+    const skill = setup.track.data.aiSkill;
+    const difficulty = setup.difficulty ?? 'normal';
+    return difficulty === 'hard'
+      ? { rivalExpertSlip: skill.hard }
+      : { rivalSkill: skill[difficulty] };
+  };
   const newRace = (): Race =>
     createRace({
       seed: newSeed(),
@@ -95,10 +104,7 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
       start: racing ? 'lights' : 'firstPress',
       laps: racing ? setup.track.laps : null,
       rivalHuman: twoPlayer,
-      rivalSkill:
-        setup.track.kind === 'path'
-          ? setup.track.data.aiSkill[setup.difficulty ?? 'normal']
-          : undefined,
+      ...rivalLevel(),
     });
 
   let race = newRace();

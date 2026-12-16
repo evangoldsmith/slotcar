@@ -67,6 +67,18 @@ With slope physics and the softer ramps, Pinewood's pinned 3-lap race is 52.36 s
 (52.29 s before slope physics) and 54.84 s for the rival (54.59 s). The rival levels still give
 Easy 1:27.3, Normal 1:24.1 and Hard 1:19.8 over 5 laps. The demo circuit's pinned race is unchanged.
 
+## Rendering load
+
+A long Summit session kept a laptop's GPU at full load until the machine overheated, so rendering
+got lighter (the sim and lap times are untouched):
+
+- Frames are drawn at most about 60 times a second, even on a 120 Hz screen (`src/loop.ts`).
+- When frames run slower than about 48 fps, the pixel ratio steps down by 0.25 (not below 1), and
+  it steps back up once frames stay quick (`src/render/resolution.ts`).
+- Trees and rocks are instanced batches, one per shape and color, and each crowd's fence is one
+  merged mesh. Draw calls per frame fell from 1,470 to 466 on Summit and from 1,731 to 470 on
+  Pinewood. Every tree and rock keeps its place, size and color.
+
 ## Known limit
 
 The grade limit runs the reference viewer's passes in its order. A steep hill sitting right on the

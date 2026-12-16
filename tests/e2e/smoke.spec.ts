@@ -17,13 +17,17 @@ async function startQuickRace(page: Page, twoPlayer = false): Promise<void> {
   await expect(page.locator('#menu')).toBeHidden();
 }
 
-/** Taps Space to start the lights and waits for green. */
-async function startFromLights(page: Page): Promise<void> {
+/**
+ * Taps Space to start the lights and waits for green. `timeout` is how long
+ * to wait for the clock, ms: software WebGL runs heavy tracks well behind
+ * real time.
+ */
+async function startFromLights(page: Page, timeout = 15_000): Promise<void> {
   await page.keyboard.press('Space');
   await expect(page.locator('#intro')).toBeHidden();
   await expect(page.locator('#lights i.red').first()).toBeVisible({ timeout: 5_000 });
   // Green shows only briefly (and software WebGL renders few frames), so wait for the clock instead.
-  await expect(page.locator('#cur')).not.toHaveText('0:00.00', { timeout: 15_000 });
+  await expect(page.locator('#cur')).not.toHaveText('0:00.00', { timeout });
 }
 
 test('loads, drives on Space and switches camera on C', async ({ page }) => {
@@ -86,7 +90,7 @@ test('Summit Hill Climb can be picked in the quick race and driven', async ({ pa
   await page.getByRole('button', { name: 'Start race' }).click();
   await expect(page.locator('#menu')).toBeHidden();
   await expect(page.locator('#lapN')).toHaveText('LAP 1/5');
-  await startFromLights(page);
+  await startFromLights(page, 45_000);
   await page.keyboard.down('Space');
   await expect
     .poll(async () => parseInt((await page.locator('#spd').textContent()) ?? '0', 10), {

@@ -17,7 +17,7 @@ import { buildWorld, type World } from './world';
 const ORBIT_PERIOD = 90;
 /** The camera circles this far from the track's center and this high, units. */
 const ORBIT_RADIUS = 78;
-const ORBIT_HEIGHT = 46;
+const ORBIT_HEIGHT = 28;
 const FOV = 55;
 /**
  * Nothing is ever closer than about 40 units, so a far-off near plane keeps

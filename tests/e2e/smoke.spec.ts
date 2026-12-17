@@ -1,8 +1,8 @@
 // Browser smoke test: the built game opens on the title menu without errors;
 // a quick race on Pinewood Park starts from the lights and holding Space
 // after green drives the car (the HUD speed rises), C switches the camera,
-// R restarts, Summit Hill Climb can be picked and raced, a one-lap race on
-// the demo circuit ends on the results card, a
+// R restarts, Summit Hill Climb and Harbor Street Circuit can be picked and
+// raced, a one-lap race on the demo circuit ends on the results card, a
 // two-player race splits the throttle between W and the arrow keys, settings
 // survive a reload, and the garage opens, recolors a car and starts a test
 // drive against your ghost.
@@ -84,6 +84,35 @@ test('Summit Hill Climb can be picked in the quick race and driven', async ({ pa
   await page.getByRole('button', { name: 'Quick race' }).click();
   await page.getByRole('radio', { name: 'Summit Hill Climb' }).click();
   await expect(page.getByRole('radio', { name: 'Summit Hill Climb' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await page.getByRole('button', { name: 'Start race' }).click();
+  await expect(page.locator('#menu')).toBeHidden();
+  await expect(page.locator('#lapN')).toHaveText('LAP 1/5');
+  await startFromLights(page, 45_000);
+  await page.keyboard.down('Space');
+  await expect
+    .poll(async () => parseInt((await page.locator('#spd').textContent()) ?? '0', 10), {
+      timeout: 60_000,
+    })
+    .toBeGreaterThan(10);
+  await page.keyboard.up('Space');
+  expect(errors).toEqual([]);
+});
+
+test('Harbor Street Circuit can be picked in the quick race and driven', async ({ page }) => {
+  // Software WebGL draws the town slowly, so the sim runs well behind real time.
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(String(error)));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Quick race' }).click();
+  await page.getByRole('radio', { name: 'Harbor Street Circuit' }).click();
+  await expect(page.getByRole('radio', { name: 'Harbor Street Circuit' })).toHaveAttribute(
     'aria-checked',
     'true',
   );

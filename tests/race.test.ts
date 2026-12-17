@@ -9,6 +9,7 @@ import { DEMO_CAR_ID, getCar } from '../src/sim/cars';
 import { createRace, PLAYER_LANE, type RaceEvent } from '../src/sim/race';
 import type { TrackDefinition } from '../src/sim/track';
 import { demoTrack } from '../src/sim/tracks/demoTrack';
+import { harborStreetCircuit } from '../src/sim/tracks/harborStreetCircuit';
 import { summitHillClimb } from '../src/sim/tracks/summitHillClimb';
 
 /** The M0 setup: the demo car in both lanes of the demo circuit. */
@@ -173,6 +174,37 @@ describe('Summit Hill Climb race', () => {
         "rivalLaps": [
           37.183333,
           35.575,
+        ],
+      }
+    `);
+  });
+});
+
+describe('Harbor Street Circuit race', () => {
+  it('pins three laps of lap times through the town', () => {
+    const { playerLaps, rivalLaps, playerDeslots, rivalDeslots } = runScriptedRace(
+      1234,
+      3,
+      SCRIPTED_PLAYER_SKILL,
+      harborStreetCircuit,
+    );
+    expect({
+      playerLaps: round(playerLaps),
+      rivalLaps: round(rivalLaps),
+      playerDeslots,
+      rivalDeslots,
+    }).toMatchInlineSnapshot(`
+      {
+        "playerDeslots": 0,
+        "playerLaps": [
+          27.45,
+          26.583333,
+          26.725,
+        ],
+        "rivalDeslots": 0,
+        "rivalLaps": [
+          28.591667,
+          27.408333,
         ],
       }
     `);

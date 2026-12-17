@@ -25,7 +25,9 @@ async function startQuickRace(page: Page, twoPlayer = false): Promise<void> {
 async function startFromLights(page: Page, timeout = 15_000): Promise<void> {
   await page.keyboard.press('Space');
   await expect(page.locator('#intro')).toBeHidden();
-  await expect(page.locator('#lights i.red').first()).toBeVisible({ timeout: 5_000 });
+  await expect(page.locator('#lights i.red').first()).toBeVisible({
+    timeout: Math.max(5_000, timeout / 3),
+  });
   // Green shows only briefly (and software WebGL renders few frames), so wait for the clock instead.
   await expect(page.locator('#cur')).not.toHaveText('0:00.00', { timeout });
 }

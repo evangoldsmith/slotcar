@@ -1,7 +1,8 @@
 // Browser smoke test: the built game opens on the title menu without errors;
 // a quick race on Pinewood Park starts from the lights and holding Space
 // after green drives the car (the HUD speed rises), C switches the camera,
-// R restarts, a one-lap race on the demo circuit ends on the results card, a
+// R restarts, Summit Hill Climb can be picked and raced, a one-lap race on
+// the demo circuit ends on the results card, a
 // two-player race splits the throttle between W and the arrow keys, settings
 // survive a reload, and the garage opens, recolors a car and starts a test
 // drive against your ghost.
@@ -16,13 +17,17 @@ async function startQuickRace(page: Page, twoPlayer = false): Promise<void> {
   await expect(page.locator('#menu')).toBeHidden();
 }
 
-/** Taps Space to start the lights and waits for green. */
-async function startFromLights(page: Page): Promise<void> {
+/**
+ * Taps Space to start the lights and waits for green. `timeout` is how long
+ * to wait for the clock, ms: software WebGL runs heavy tracks well behind
+ * real time.
+ */
+async function startFromLights(page: Page, timeout = 15_000): Promise<void> {
   await page.keyboard.press('Space');
   await expect(page.locator('#intro')).toBeHidden();
   await expect(page.locator('#lights i.red').first()).toBeVisible({ timeout: 5_000 });
   // Green shows only briefly (and software WebGL renders few frames), so wait for the clock instead.
-  await expect(page.locator('#cur')).not.toHaveText('0:00.00', { timeout: 15_000 });
+  await expect(page.locator('#cur')).not.toHaveText('0:00.00', { timeout });
 }
 
 test('loads, drives on Space and switches camera on C', async ({ page }) => {
@@ -68,6 +73,32 @@ test('R restarts the race and shows the intro again', async ({ page }) => {
   await page.keyboard.press('KeyR');
   await expect(page.locator('#intro')).toBeVisible();
   await expect(page.locator('#cur')).toHaveText('0:00.00');
+});
+
+test('Summit Hill Climb can be picked in the quick race and driven', async ({ page }) => {
+  // Software WebGL draws the mountain's fine terrain slowly, so the sim runs well behind real time.
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(String(error)));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Quick race' }).click();
+  await page.getByRole('radio', { name: 'Summit Hill Climb' }).click();
+  await expect(page.getByRole('radio', { name: 'Summit Hill Climb' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await page.getByRole('button', { name: 'Start race' }).click();
+  await expect(page.locator('#menu')).toBeHidden();
+  await expect(page.locator('#lapN')).toHaveText('LAP 1/5');
+  await startFromLights(page, 45_000);
+  await page.keyboard.down('Space');
+  await expect
+    .poll(async () => parseInt((await page.locator('#spd').textContent()) ?? '0', 10), {
+      timeout: 60_000,
+    })
+    .toBeGreaterThan(10);
+  await page.keyboard.up('Space');
+  expect(errors).toEqual([]);
 });
 
 test('a one-lap race on the demo circuit ends on the results card', async ({ page }) => {
@@ -132,15 +163,20 @@ test('two players drive with W and the arrow keys on a split screen', async ({ p
   expect(errors).toEqual([]);
 });
 
-test('settings keep sound and camera across a reload', async ({ page }) => {
+test('settings keep sound, camera and graphics across a reload', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('radio', { name: 'Off' }).click();
   await page.getByRole('radio', { name: 'Table view' }).click();
+  await page.getByRole('radio', { name: 'Performance' }).click();
   await page.reload();
   await page.getByRole('button', { name: 'Settings' }).click();
   await expect(page.getByRole('radio', { name: 'Off' })).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByRole('radio', { name: 'Table view' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await expect(page.getByRole('radio', { name: 'Performance' })).toHaveAttribute(
     'aria-checked',
     'true',
   );

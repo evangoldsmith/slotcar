@@ -1,5 +1,5 @@
-// Player settings that last between visits: sound on or off and the camera
-// a race starts with. Stored in localStorage; if storage is blocked (private
+// Player settings that last between visits: sound on or off, the camera a
+// race starts with and the graphics mode. Stored in localStorage; if storage is blocked (private
 // mode, embedded frames) the defaults simply apply each visit.
 
 import { CAMERA_NAMES, type CameraName } from '../render/camera';
@@ -8,12 +8,20 @@ import { CAMERA_NAMES, type CameraName } from '../render/camera';
 const STORAGE_PREFIX = 'flatout.';
 const SETTINGS_KEY = STORAGE_PREFIX + 'settings';
 
+/**
+ * 'quality' always draws at the screen's full resolution. 'performance'
+ * lowers the resolution while frames run slow, which is easier on laptops.
+ */
+export type GraphicsMode = 'quality' | 'performance';
+export const GRAPHICS_MODES: readonly GraphicsMode[] = ['quality', 'performance'];
+
 export interface Settings {
   muted: boolean;
   camera: CameraName;
+  graphics: GraphicsMode;
 }
 
-const DEFAULTS: Settings = { muted: false, camera: CAMERA_NAMES[0] };
+const DEFAULTS: Settings = { muted: false, camera: CAMERA_NAMES[0], graphics: 'quality' };
 
 export function loadSettings(): Settings {
   try {
@@ -23,6 +31,7 @@ export function loadSettings(): Settings {
     return {
       muted: typeof saved.muted === 'boolean' ? saved.muted : DEFAULTS.muted,
       camera: CAMERA_NAMES.find((name) => name === saved.camera) ?? DEFAULTS.camera,
+      graphics: GRAPHICS_MODES.find((mode) => mode === saved.graphics) ?? DEFAULTS.graphics,
     };
   } catch {
     return { ...DEFAULTS };

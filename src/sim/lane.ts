@@ -1,10 +1,15 @@
 // Lane geometry. A lane is the path of one slot: the centerline shifted
 // sideways by a fixed offset. For each sample it stores the distance along
 // the lane, the heading and the (smoothed) curvature that the physics reads,
-// and the road's height. Distances and curvature are measured flat (x and z);
-// height is only for drawing and placing the car.
+// the road's height, its slope and its vertical curvature (crests and dips).
+// Distances and curvature are measured flat (x and z).
 
-import { CURVATURE_SMOOTHING_SAMPLES, MIN_CORNER_RADIUS, PITCH_HALF_SPAN } from './tuning';
+import {
+  CURVATURE_SMOOTHING_SAMPLES,
+  MIN_CORNER_RADIUS,
+  PITCH_HALF_SPAN,
+  VERTICAL_CURVATURE_SMOOTHING_SAMPLES,
+} from './tuning';
 import { clamp, smoothLoop, wrapAngle, wrapDistance } from './math';
 import { headingBetween, type Vec2 } from './vec';
 
@@ -25,6 +30,10 @@ export interface Lane {
   readonly curvature: Float64Array;
   /** Height of the road surface at sample i, units (0 is the ground). */
   readonly elevation: Float64Array;
+  /** Rise over run along the lane at sample i: positive uphill. */
+  readonly slope: Float64Array;
+  /** Smoothed second derivative of height over distance at sample i, 1/units. Negative on crests. */
+  readonly verticalCurvature: Float64Array;
   /** Lap length, units. */
   readonly length: number;
 }
@@ -41,6 +50,10 @@ export interface LaneSample {
   curvature: number;
   /** Road height, units. */
   elevation: number;
+  /** Rise over run, positive uphill. */
+  slope: number;
+  /** 1/units, negative on crests. */
+  verticalCurvature: number;
 }
 
 /**
@@ -110,6 +123,19 @@ export function buildLane(
     }
   }
 
+  const height = elevation ?? new Float64Array(n);
+  const slope = new Float64Array(n);
+  const rawVertical = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const before = (i - 1 + n) % n;
+    const after = (i + 1) % n;
+    slope[i] = (height[after] - height[before]) / (segmentLength[before] + segmentLength[i]);
+    const gradeAhead = (height[after] - height[i]) / segmentLength[i];
+    const gradeBehind = (height[i] - height[before]) / segmentLength[before];
+    rawVertical[i] = (gradeAhead - gradeBehind) / ((segmentLength[before] + segmentLength[i]) / 2);
+  }
+  const verticalCurvature = smoothLoop(rawVertical, VERTICAL_CURVATURE_SMOOTHING_SAMPLES);
+
   return {
     points,
     count: n,
@@ -118,7 +144,9 @@ export function buildLane(
     heading,
     rawCurvature,
     curvature,
-    elevation: elevation ?? new Float64Array(n),
+    elevation: height,
+    slope,
+    verticalCurvature,
     length: cumulative[n],
   };
 }
@@ -146,6 +174,9 @@ export function sampleLane(lane: Lane, distance: number): LaneSample {
     heading: lane.heading[i] + wrapAngle(lane.heading[j] - lane.heading[i]) * f,
     curvature: lane.curvature[i] + (lane.curvature[j] - lane.curvature[i]) * f,
     elevation: lane.elevation[i] + (lane.elevation[j] - lane.elevation[i]) * f,
+    slope: lane.slope[i] + (lane.slope[j] - lane.slope[i]) * f,
+    verticalCurvature:
+      lane.verticalCurvature[i] + (lane.verticalCurvature[j] - lane.verticalCurvature[i]) * f,
   };
 }
 

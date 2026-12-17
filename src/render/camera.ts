@@ -1,7 +1,9 @@
 // The three cameras: Follow (behind and above the player, looking ahead),
 // Chase (low and close) and Table (from above at an angle, like standing at
 // the table: it drifts toward the car and widens just enough to keep every
-// car it is given in view, up to the whole track). Position and heading are
+// car it is given in view, up to the whole track). Follow and Chase pitch
+// with the road: they sit at the road's height behind the car and look at its
+// height ahead, and never sink into a hillside. Position and heading are
 // eased so the view never jerks.
 
 import * as THREE from 'three';
@@ -42,6 +44,8 @@ const CHASE: FollowSettings = {
 };
 /** Height of the look-at point for Follow and Chase, units. */
 const LOOK_HEIGHT = 0.5;
+/** Follow and Chase keep at least this far above the ground under them, units. */
+const GROUND_CLEARANCE = 1.5;
 
 /** Table view: margin added around the track's bounds, units. */
 const TABLE_MARGIN = 12;
@@ -84,7 +88,7 @@ export function createCameraRig(
   const targetLookAt = new THREE.Vector3();
 
   const bounds = new THREE.Box3().setFromPoints(
-    track.centerline.map((p) => new THREE.Vector3(p.x, 0, p.z)),
+    track.centerline.map((p, i) => new THREE.Vector3(p.x, track.elevation[i], p.z)),
   );
 
   /** Frames the cars from an angle, drifting toward them from the track's center. */
@@ -99,6 +103,10 @@ export function createCameraRig(
       Math.max(...cars.map((car) => car.position.z)) + TABLE_CAR_MARGIN + TABLE_NEAR_EXTRA;
     const centerX = THREE.MathUtils.lerp(trackCenterX, (minX + maxX) / 2, TABLE_FOLLOW_SHARE);
     const centerZ = THREE.MathUtils.lerp(trackCenterZ, (minZ + maxZ) / 2, TABLE_FOLLOW_SHARE);
+    // Aim at the height between the track's middle and the cars, for a track on a hill.
+    const trackCenterY = (bounds.min.y + bounds.max.y) / 2;
+    const carsY = cars.reduce((sum, car) => sum + car.position.y, 0) / cars.length;
+    const centerY = THREE.MathUtils.lerp(trackCenterY, carsY, TABLE_FOLLOW_SHARE);
     // Wide and deep enough around that center to hold all of it, but no more than the whole track.
     const width = THREE.MathUtils.clamp(
       2 * Math.max(centerX - minX, maxX - centerX),
@@ -120,27 +128,37 @@ export function createCameraRig(
       ) * TABLE_ZOOM_OUT;
     targetPosition.set(
       centerX,
-      distance * Math.sin(TABLE_ELEVATION),
+      centerY + distance * Math.sin(TABLE_ELEVATION),
       centerZ + distance * Math.cos(TABLE_ELEVATION),
     );
-    targetLookAt.set(centerX, 0, centerZ);
+    targetLookAt.set(centerX, centerY, centerZ);
   }
 
-  /** Height of the road under the car (also while it tumbles), so the view rides over the bridge. */
-  function roadHeight(player: CarState): number {
+  /**
+   * Height of the road this far along the player's lane from the car (also
+   * while it tumbles, from where it will respawn), so the view rides over
+   * the bridge and pitches with hills.
+   */
+  function roadHeight(player: CarState, along: number): number {
     const lane = track.lanes[player.laneIndex];
     if (!lane) return 0;
     const distance = player.mode === 'tumbling' ? player.respawnDistance : player.distance;
-    return sampleLane(lane, distance).elevation;
+    return sampleLane(lane, distance + along).elevation;
   }
 
-  function aimBehind(settings: FollowSettings, x: number, z: number, ground: number): void {
+  function aimBehind(settings: FollowSettings, player: CarState): void {
+    const { x, z } = player.position;
     const sin = Math.sin(heading);
     const cos = Math.cos(heading);
-    targetPosition.set(x - sin * settings.back, ground + settings.height, z - cos * settings.back);
+    const cameraX = x - sin * settings.back;
+    const cameraZ = z - cos * settings.back;
+    const behind = roadHeight(player, -settings.back);
+    const ahead = roadHeight(player, settings.lookAhead);
+    const floor = track.terrain.height(cameraX, cameraZ) + GROUND_CLEARANCE;
+    targetPosition.set(cameraX, Math.max(behind + settings.height, floor), cameraZ);
     targetLookAt.set(
       x + sin * settings.lookAhead,
-      ground + LOOK_HEIGHT,
+      ahead + LOOK_HEIGHT,
       z + cos * settings.lookAhead,
     );
   }
@@ -165,7 +183,7 @@ export function createCameraRig(
       heading += wrapAngle(player.heading - heading) * Math.min(1, dt * headingRate);
 
       if (name === 'Table view') aimAtTable([player, ...others]);
-      else aimBehind(settings, player.position.x, player.position.z, roadHeight(player));
+      else aimBehind(settings, player);
 
       const blend = snapNext ? 1 : 1 - Math.exp(-dt * positionRate);
       position.lerp(targetPosition, blend);

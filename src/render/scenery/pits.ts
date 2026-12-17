@@ -10,7 +10,9 @@ import {
   PIT_WALL_DEPTH,
   type PitLayout,
 } from '../../sim/scenery';
+import type { HeightField } from '../../sim/terrain';
 import { flatMaterial } from '../materials';
+import { foundation } from './foundation';
 
 const GARAGE_HEIGHT = 2.6;
 const WALL_COLOR = 0xf4f1ea;
@@ -116,11 +118,18 @@ function addLaneAndWall(group: THREE.Group, width: number): void {
   }
 }
 
-export function addPits(scene: THREE.Scene, pits: PitLayout, random: Rng): void {
+export function addPits(
+  scene: THREE.Scene,
+  pits: PitLayout,
+  random: Rng,
+  ground: HeightField,
+): void {
+  const { base, plinth } = foundation(pits, ground);
+  if (plinth) scene.add(plinth);
   const group = new THREE.Group();
   addGarage(group, pits.width, random);
   addLaneAndWall(group, pits.width);
-  group.position.set(pits.at.x, 0, pits.at.z);
+  group.position.set(pits.at.x, base, pits.at.z);
   group.rotation.y = pits.turn;
   scene.add(group);
 }

@@ -7,12 +7,14 @@ import { describe, expect, it } from 'vitest';
 import { aiWantsThrottle, buildSpeedProfile } from '../src/sim/ai';
 import { DEMO_CAR_ID, getCar } from '../src/sim/cars';
 import { createRace, PLAYER_LANE, type RaceEvent } from '../src/sim/race';
+import type { TrackDefinition } from '../src/sim/track';
 import { demoTrack } from '../src/sim/tracks/demoTrack';
+import { summitHillClimb } from '../src/sim/tracks/summitHillClimb';
 
 /** The M0 setup: the demo car in both lanes of the demo circuit. */
 const demoCar = getCar(DEMO_CAR_ID);
-const demoRace = (seed: number) =>
-  createRace({ seed, track: demoTrack, playerCar: demoCar, rivalCar: demoCar });
+const demoRace = (seed: number, track: TrackDefinition = demoTrack) =>
+  createRace({ seed, track, playerCar: demoCar, rivalCar: demoCar });
 
 /** Skill for the scripted player: aims for this share of its lane's AI speed profile. */
 const SCRIPTED_PLAYER_SKILL = 0.95;
@@ -30,8 +32,9 @@ function runScriptedRace(
   seed: number,
   laps: number,
   playerSkill = SCRIPTED_PLAYER_SKILL,
+  track: TrackDefinition = demoTrack,
 ): RunResult {
-  const race = demoRace(seed);
+  const race = demoRace(seed, track);
   const lane = race.track.lanes[PLAYER_LANE];
   const profile = buildSpeedProfile(lane, demoCar.physics);
   const result: RunResult = {
@@ -142,5 +145,36 @@ describe('race flow', () => {
     expect(laps).toHaveLength(3);
     expect(bests.length).toBeGreaterThanOrEqual(1);
     expect(bests[0]).toMatchObject({ lap: 1 });
+  });
+});
+
+describe('Summit Hill Climb race', () => {
+  it('pins three laps of lap times over the mountain', () => {
+    const { playerLaps, rivalLaps, playerDeslots, rivalDeslots } = runScriptedRace(
+      1234,
+      3,
+      SCRIPTED_PLAYER_SKILL,
+      summitHillClimb,
+    );
+    expect({
+      playerLaps: round(playerLaps),
+      rivalLaps: round(rivalLaps),
+      playerDeslots,
+      rivalDeslots,
+    }).toMatchInlineSnapshot(`
+      {
+        "playerDeslots": 0,
+        "playerLaps": [
+          35.216667,
+          34.3,
+          34.166667,
+        ],
+        "rivalDeslots": 0,
+        "rivalLaps": [
+          37.183333,
+          35.575,
+        ],
+      }
+    `);
   });
 });

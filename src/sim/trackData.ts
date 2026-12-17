@@ -1,10 +1,11 @@
 // The track JSON format (data/tracks/*.json) and its loader. A track is drawn
 // on a 720 x 720 map in map units and converted to world units with
-// world = (map - size / 2) * scale. See docs/handoff-pinewood.md.
+// world = (map - size / 2) * scale. See docs/handoff-pinewood.md and
+// docs/handoff-summit.md.
 
 import type { MapPoint } from './path';
 
-export type TrackTheme = 'park' | 'woods';
+export type TrackTheme = 'park' | 'woods' | 'mountain';
 export type BridgeStyle = 'wood' | 'stone' | 'concrete';
 
 export interface CrossoverData {
@@ -18,11 +19,73 @@ export interface CrossoverData {
   ramp: number;
   /** Small lift for the lower road, units. */
   lowerRaise: number;
+  /** The lower road's lift ramps over this distance either side, map units along the track. */
+  lowerRamp: number;
   style: BridgeStyle;
 }
 
+/** Where the road's base height comes from. */
+export interface ElevationData {
+  /** 'flat': height 0. 'terrain': the terrain's natural height under the centerline. */
+  source: 'flat' | 'terrain';
+  /** Smoothing of that base height, ± samples. */
+  presmooth: number;
+  /** Steepest grade the road's base height may have, rise over run, or null for no limit. */
+  maxGrade: number | null;
+}
+
+/** A mountain's height field (see terrain.ts). */
+export interface TerrainData {
+  /** The main mountain: a Gaussian hill. `spread` is in map units. */
+  mountain: { center: MapPoint; height: number; spread: MapPoint };
+  /** Small rolling bumps everywhere, world units: amplitude × sin(fx·x) × cos(fz·z). */
+  ripple: { amplitude: number; frequency: MapPoint };
+  /** Surrounding peaks, world units: [x, z, height, radius]. */
+  peaks: [number, number, number, number][];
+  /** The flat ledge cut for the road: extra width past the road's half-width, drop below the road, blend distance, units. */
+  shelf: { extraWidth: number; drop: number; blend: number };
+  mesh: {
+    inner: { size: number; segments: number };
+    outer: { size: number; segments: number; lower: number };
+  };
+  colors: {
+    low: string;
+    grass: string;
+    scrub: string;
+    rock: string;
+    steep: string;
+    snow: string;
+    /** Height bands: low below [0], grass below [1], scrub below [2], rock below [3], snow above. */
+    bands: [number, number, number, number];
+    snowAbove: number;
+    /** Faces whose normal's y is below this are steep rock. */
+    steepNormalY: number;
+    outerGround: string;
+  };
+}
+
+/** Validation limits that differ per track. */
+export interface TrackRules {
+  /** Tightest raw lane radius allowed, units. */
+  minRadius: number;
+  /** Steepest lane grade allowed, percent. */
+  maxGradePct: number;
+  /** Lowest speed at which a crest may lift a car off the road, units/s (default 30). */
+  minCrestLiftSpeed: number;
+}
+
+/** Share of random trees that are pines when a track does not say. */
+const DEFAULT_PINE_SHARE = 0.6;
+
+/** Crest lift speed every track must reach unless its rules say otherwise, units/s. */
+export const DEFAULT_MIN_CREST_LIFT_SPEED = 30;
+
 export interface SceneryData {
   ground: string;
+  /** The weather station's hut and mast. */
+  weatherStation?: { at: MapPoint };
+  /** Scattered rocks, only where the ground is at least minHeight. */
+  rocks?: { count: number; seed: number; span: number; minHeight: number; clearance: number };
   lake?: { center: MapPoint; radii: MapPoint };
   /** Seated stands. `turn` is degrees, counterclockwise seen from above; at 0 the fans face map up. */
   grandstands: { center: MapPoint; width: number; turn: number }[];
@@ -41,8 +104,18 @@ export interface SceneryData {
   hayBales: MapPoint[];
   tents: { at: MapPoint; color: string }[];
   camper?: { at: MapPoint };
-  randomTrees?: { count: number; seed: number; span: number; clearance: number };
-  horizon: 'woods';
+  /** Fields of seeded random trees, placed in order. */
+  randomTrees: {
+    count: number;
+    seed: number;
+    span: number;
+    clearance: number;
+    /** Trees only grow where the ground is lower than this, units. */
+    maxHeight: number;
+    /** Share of the trees that are pines; the rest are oaks (default 0.6). */
+    pineShare: number;
+  }[];
+  horizon: 'woods' | 'mountain';
 }
 
 export interface TrackData {
@@ -59,6 +132,9 @@ export interface TrackData {
   start: MapPoint;
   laps: number;
   crossover: CrossoverData | null;
+  elevation: ElevationData;
+  terrain: TerrainData | null;
+  rules: TrackRules;
   curbs: boolean;
   barriers: boolean;
   scenery: SceneryData;
@@ -107,9 +183,82 @@ export function parseTrackData(json: unknown): TrackData {
     return value;
   };
 
+  const color = (value: unknown, field: string): string => string(value, field);
+  const parseTerrain = (t: Json): TerrainData => {
+    const mountain = object(t.mountain, 'terrain.mountain');
+    const ripple = object(t.ripple, 'terrain.ripple');
+    const peaks = object(t.peaks, 'terrain.peaks');
+    const peakList = peaks.list;
+    if (!Array.isArray(peakList)) fail(id, 'terrain.peaks.list', 'must be a list');
+    const shelf = object(t.shelf, 'terrain.shelf');
+    const mesh = object(t.mesh, 'terrain.mesh');
+    const inner = object(mesh.inner, 'terrain.mesh.inner');
+    const outer = object(mesh.outer, 'terrain.mesh.outer');
+    const c = object(t.colors, 'terrain.colors');
+    const bands = c.bands;
+    if (!Array.isArray(bands) || bands.length !== 4)
+      fail(id, 'terrain.colors.bands', 'must list 4 heights');
+    return {
+      mountain: {
+        center: point(mountain.center, 'terrain.mountain.center'),
+        height: number(mountain.height, 'terrain.mountain.height'),
+        spread: point(mountain.spread, 'terrain.mountain.spread'),
+      },
+      ripple: {
+        amplitude: number(ripple.amplitude, 'terrain.ripple.amplitude'),
+        frequency: point(ripple.frequency, 'terrain.ripple.frequency'),
+      },
+      peaks: peakList.map((p: unknown, i) => {
+        const field = `terrain.peaks.list[${i}]`;
+        if (!Array.isArray(p) || p.length !== 4) fail(id, field, 'must be [x, z, height, radius]');
+        return [
+          number(p[0], `${field}[0]`),
+          number(p[1], `${field}[1]`),
+          number(p[2], `${field}[2]`),
+          number(p[3], `${field}[3]`, 0.001),
+        ];
+      }),
+      shelf: {
+        extraWidth: number(shelf.extraWidth, 'terrain.shelf.extraWidth', 0),
+        drop: number(shelf.drop, 'terrain.shelf.drop'),
+        blend: number(shelf.blend, 'terrain.shelf.blend', 0.001),
+      },
+      mesh: {
+        inner: {
+          size: number(inner.size, 'terrain.mesh.inner.size', 1),
+          segments: number(inner.segments, 'terrain.mesh.inner.segments', 1),
+        },
+        outer: {
+          size: number(outer.size, 'terrain.mesh.outer.size', 1),
+          segments: number(outer.segments, 'terrain.mesh.outer.segments', 1),
+          lower: number(outer.lower, 'terrain.mesh.outer.lower'),
+        },
+      },
+      colors: {
+        low: color(c.low, 'terrain.colors.low'),
+        grass: color(c.grass, 'terrain.colors.grass'),
+        scrub: color(c.scrub, 'terrain.colors.scrub'),
+        rock: color(c.rock, 'terrain.colors.rock'),
+        steep: color(c.steep, 'terrain.colors.steep'),
+        snow: color(c.snow, 'terrain.colors.snow'),
+        bands: [
+          number(bands[0], 'terrain.colors.bands[0]'),
+          number(bands[1], 'terrain.colors.bands[1]'),
+          number(bands[2], 'terrain.colors.bands[2]'),
+          number(bands[3], 'terrain.colors.bands[3]'),
+        ],
+        snowAbove: number(c.snowAbove, 'terrain.colors.snowAbove'),
+        steepNormalY: number(c.steepNormalY, 'terrain.colors.steepNormalY'),
+        outerGround: color(c.outerGround, 'terrain.colors.outerGround'),
+      },
+    };
+  };
+
   string(json.id, 'id');
   const theme = json.theme;
-  if (theme !== 'park' && theme !== 'woods') fail(id, 'theme', 'must be "park" or "woods"');
+  if (theme !== 'park' && theme !== 'woods' && theme !== 'mountain') {
+    fail(id, 'theme', 'must be "park", "woods" or "mountain"');
+  }
   const map = object(json.map, 'map');
   const lanes = json.lanes;
   if (!Array.isArray(lanes) || lanes.length !== 2) fail(id, 'lanes', 'must list two lane offsets');
@@ -127,6 +276,7 @@ export function parseTrackData(json: unknown): TrackData {
       height: number(c.height, 'crossover.height', 0),
       ramp: number(c.ramp, 'crossover.ramp', 1),
       lowerRaise: c.lowerRaise === undefined ? 0 : number(c.lowerRaise, 'crossover.lowerRaise', 0),
+      lowerRamp: c.lowerRamp === undefined ? 70 : number(c.lowerRamp, 'crossover.lowerRamp', 1),
       style,
     };
   }
@@ -147,8 +297,26 @@ export function parseTrackData(json: unknown): TrackData {
       to: point(line.to, `${field}[${i}].to`),
     }));
   const camper = optionalObject(s.camper, 'scenery.camper');
-  const randomTrees = optionalObject(s.randomTrees, 'scenery.randomTrees');
-  if (s.horizon !== 'woods') fail(id, 'scenery.horizon', 'must be "woods"');
+  // One field of random trees or a list of them (say a sparse wide one and a dense belt).
+  const randomTrees = Array.isArray(s.randomTrees)
+    ? list(s.randomTrees, 'scenery.randomTrees')
+    : [optionalObject(s.randomTrees, 'scenery.randomTrees')].filter((f) => f !== undefined);
+  const horizon = s.horizon;
+  if (horizon !== 'woods' && horizon !== 'mountain') {
+    fail(id, 'scenery.horizon', 'must be "woods" or "mountain"');
+  }
+  const weatherStation = optionalObject(s.weatherStation, 'scenery.weatherStation');
+  const rocks = optionalObject(s.rocks, 'scenery.rocks');
+  const terrain = json.terrain === undefined ? null : parseTerrain(object(json.terrain, 'terrain'));
+  const elevationJson = optionalObject(json.elevation, 'elevation');
+  const elevationSource = elevationJson?.source ?? 'flat';
+  if (elevationSource !== 'flat' && elevationSource !== 'terrain') {
+    fail(id, 'elevation.source', 'must be "flat" or "terrain"');
+  }
+  if (elevationSource === 'terrain' && !terrain) {
+    fail(id, 'elevation.source', 'is "terrain" but the track has no terrain');
+  }
+  const rules = object(json.rules, 'rules');
   const tents = s.tents === undefined ? [] : s.tents;
   if (!Array.isArray(tents)) fail(id, 'scenery.tents', 'must be a list');
   const skill = object(json.aiSkill, 'aiSkill');
@@ -164,10 +332,43 @@ export function parseTrackData(json: unknown): TrackData {
     start: point(json.start, 'start'),
     laps: number(json.laps, 'laps', 1),
     crossover,
+    elevation: {
+      source: elevationSource,
+      presmooth:
+        elevationJson?.presmooth === undefined
+          ? 0
+          : number(elevationJson.presmooth, 'elevation.presmooth', 0),
+      maxGrade:
+        elevationJson?.maxGrade === undefined
+          ? null
+          : number(elevationJson.maxGrade, 'elevation.maxGrade', 0),
+    },
+    terrain,
+    rules: {
+      minRadius: number(rules.minRadius, 'rules.minRadius', 0),
+      maxGradePct: number(rules.maxGradePct, 'rules.maxGradePct', 0),
+      minCrestLiftSpeed:
+        rules.minCrestLiftSpeed === undefined
+          ? DEFAULT_MIN_CREST_LIFT_SPEED
+          : number(rules.minCrestLiftSpeed, 'rules.minCrestLiftSpeed', 0),
+    },
     curbs: json.curbs === true,
     barriers: json.barriers === true,
     scenery: {
-      ground: string(s.ground, 'scenery.ground'),
+      ground:
+        s.ground === undefined
+          ? (terrain?.colors.outerGround ?? '#8fcf6f')
+          : string(s.ground, 'scenery.ground'),
+      weatherStation: weatherStation && {
+        at: point(weatherStation.at, 'scenery.weatherStation.at'),
+      },
+      rocks: rocks && {
+        count: number(rocks.count, 'scenery.rocks.count', 0),
+        seed: rocks.seed === undefined ? 23 : number(rocks.seed, 'scenery.rocks.seed'),
+        span: number(rocks.span, 'scenery.rocks.span', 0),
+        minHeight: number(rocks.minHeight, 'scenery.rocks.minHeight'),
+        clearance: number(rocks.clearance, 'scenery.rocks.clearance', 0),
+      },
       lake: lake && {
         center: point(lake.center, 'scenery.lake.center'),
         radii: point(lake.radii, 'scenery.lake.radii'),
@@ -200,13 +401,22 @@ export function parseTrackData(json: unknown): TrackData {
         };
       }),
       camper: camper && { at: point(camper.at, 'scenery.camper.at') },
-      randomTrees: randomTrees && {
-        count: number(randomTrees.count, 'scenery.randomTrees.count', 0),
-        seed: number(randomTrees.seed, 'scenery.randomTrees.seed'),
-        span: number(randomTrees.span, 'scenery.randomTrees.span', 0),
-        clearance: number(randomTrees.clearance, 'scenery.randomTrees.clearance', 0),
-      },
-      horizon: 'woods',
+      randomTrees: randomTrees.map((field, i) => {
+        const name = `scenery.randomTrees[${i}]`;
+        return {
+          count: number(field.count, `${name}.count`, 0),
+          seed: number(field.seed, `${name}.seed`),
+          span: number(field.span, `${name}.span`, 0),
+          clearance: number(field.clearance, `${name}.clearance`, 0),
+          maxHeight:
+            field.maxHeight === undefined ? Infinity : number(field.maxHeight, `${name}.maxHeight`),
+          pineShare:
+            field.pineShare === undefined
+              ? DEFAULT_PINE_SHARE
+              : number(field.pineShare, `${name}.pineShare`, 0),
+        };
+      }),
+      horizon,
     },
     aiSkill: {
       easy: number(skill.easy, 'aiSkill.easy', 0),

@@ -1,7 +1,9 @@
-// The WebGL renderer and the shared perspective camera, plus resizing.
-// Scenes (a track's world, the garage) are built elsewhere and drawn here.
+// The WebGL renderer and the shared perspective camera, plus resizing and
+// the automatic resolution (resolution.ts). Scenes (a track's world, the
+// garage) are built elsewhere and drawn here.
 
 import * as THREE from 'three';
+import { createResolutionGovernor, type ResolutionGovernor } from './resolution';
 
 /** Vertical field of view in landscape and portrait windows, degrees. */
 const FOV_LANDSCAPE = 55;
@@ -16,6 +18,13 @@ export interface View {
   readonly camera: THREE.PerspectiveCamera;
   /** Matches the canvas and camera to the window. */
   resize(): void;
+  /**
+   * Turns automatic resolution on or off. Off, the view always draws at the
+   * screen's full resolution (up to 2×).
+   */
+  setAdaptiveResolution(on: boolean): void;
+  /** Records a drawn frame's time, seconds, and, when adaptive, lowers or raises the resolution to suit. */
+  adaptResolution(dt: number): void;
   render(scene: THREE.Scene, camera?: THREE.Camera): void;
   /**
    * Draws the scene twice, one camera per half of the window: side by side
@@ -38,7 +47,9 @@ function fieldOfView(): number {
 
 export function createView(): View {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, MAX_PIXEL_RATIO));
+  const maxRatio = Math.min(devicePixelRatio || 1, MAX_PIXEL_RATIO);
+  renderer.setPixelRatio(maxRatio);
+  let resolution: ResolutionGovernor | null = null;
   renderer.setSize(innerWidth, innerHeight);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -59,6 +70,14 @@ export function createView(): View {
       camera.aspect = innerWidth / innerHeight;
       camera.fov = fieldOfView();
       camera.updateProjectionMatrix();
+    },
+    setAdaptiveResolution(on) {
+      resolution = on ? createResolutionGovernor(maxRatio) : null;
+      renderer.setPixelRatio(maxRatio);
+    },
+    adaptResolution(dt) {
+      const ratio = resolution?.frame(dt) ?? null;
+      if (ratio !== null) renderer.setPixelRatio(ratio);
     },
     render(scene, viewCamera = camera) {
       renderer.render(scene, viewCamera);

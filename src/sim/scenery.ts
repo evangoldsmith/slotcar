@@ -1,6 +1,7 @@
 // Where a JSON track's scenery stands in the world, and how much ground each
-// piece covers: trees and small props, the grandstands, the pit garage, the
-// fenced crowds and the lake. The renderer draws them here, and
+// piece covers: trees, rocks and small props, the grandstands, the pit
+// garage, the fenced crowds and the lake. On a mountain track trees only grow
+// below the tree line and rocks only lie above their height. The renderer draws them here, and
 // validate-track checks that none is too close to the road. Everything random
 // comes from the seeded generator, so every player sees the same park.
 
@@ -8,10 +9,12 @@ import { crowdLayout, distanceToFence, FAN_ROWS, type CrowdLayout } from './crow
 import { distanceToFootprint, type Footprint } from './footprint';
 import { createRng } from './rng';
 import type { Track } from './track';
+import type { HeightField } from './terrain';
 import { mapToWorld, type TrackData } from './trackData';
 import type { Vec2 } from './vec';
 
-export type PropKind = 'pine' | 'oak' | 'hayBale' | 'tent' | 'camper' | 'flag' | 'parkedCar';
+export type PropKind =
+  'pine' | 'oak' | 'hayBale' | 'tent' | 'camper' | 'flag' | 'parkedCar' | 'rock' | 'weatherStation';
 
 /** Footprint radius of each prop, units (a tree's canopy, a bale's length). */
 export const PROP_RADIUS: Record<PropKind, number> = {
@@ -22,12 +25,14 @@ export const PROP_RADIUS: Record<PropKind, number> = {
   camper: 2.05,
   flag: 0.3,
   parkedCar: 1.2,
+  rock: 1,
+  weatherStation: 3,
 };
 
 export interface Prop {
   kind: PropKind;
   at: Vec2;
-  /** Size multiplier (trees only). */
+  /** Size multiplier (trees and rocks). */
   scale: number;
   /** Turn about the vertical axis, radians. */
   turn: number;
@@ -146,8 +151,6 @@ const PARKED_CAR_SPACING = 2.4;
 
 /** Random trees keep at least this far from the lake shore and the grandstand, units. */
 const RANDOM_TREE_SPACING = 2;
-/** Random trees are this share of pines; the rest are oaks. */
-const RANDOM_PINE_SHARE = 0.6;
 /** Random trees are scaled between these sizes. */
 const RANDOM_TREE_MIN_SCALE = 0.7;
 const RANDOM_TREE_SCALE_RANGE = 0.8;
@@ -155,6 +158,11 @@ const RANDOM_TREE_SCALE_RANGE = 0.8;
 const RANDOM_TREE_DEPTH_SHARE = 0.87;
 /** Tries per tree before giving up on finding a free spot. */
 const RANDOM_TREE_TRIES = 8;
+/** Tries per rock: most of the field is below the rock line, so it needs many. */
+const ROCK_TRIES = 20;
+/** Rocks are scaled between these sizes. */
+const ROCK_MIN_SCALE = 0.7;
+const ROCK_SCALE_RANGE = 1.4;
 
 export function buildScenery(data: TrackData, track: Track): Scenery {
   const s = data.scenery;
@@ -186,6 +194,7 @@ export function buildScenery(data: TrackData, track: Track): Scenery {
   for (const p of s.hayBales) fixed('hayBale', world(p));
   for (const t of s.tents) fixed('tent', world(t.at), 1, t.color);
   if (s.camper) fixed('camper', world(s.camper.at));
+  if (s.weatherStation) fixed('weatherStation', world(s.weatherStation.at));
   for (const p of s.flags) fixed('flag', world(p));
   for (const row of s.parkedCars) {
     const start = world(row.at);
@@ -199,8 +208,22 @@ export function buildScenery(data: TrackData, track: Track): Scenery {
     }
   }
 
-  const random = s.randomTrees;
-  if (random) {
+  const ground: HeightField = track.terrain.height;
+  /** True if the spot is clear of the lake, buildings and crowds. */
+  const free = (at: Vec2) =>
+    !insideLake(lake, at, RANDOM_TREE_SPACING) &&
+    !buildings.some((b) => distanceToFootprint(b, at) < RANDOM_TREE_SPACING) &&
+    !crowds.some((crowd) => distanceToFence(crowd, at) < RANDOM_TREE_SPACING + FAN_ROWS);
+  /** True if no prop other than a tree stands within reach of a spot. */
+  const clearOfProps = (at: Vec2, radius: number) =>
+    !props.some(
+      (p) =>
+        p.kind !== 'pine' &&
+        p.kind !== 'oak' &&
+        Math.hypot(p.at.x - at.x, p.at.z - at.z) < PROP_RADIUS[p.kind] * p.scale + radius,
+    );
+
+  for (const random of s.randomTrees) {
     const rng = createRng(random.seed);
     let placed = 0;
     for (
@@ -213,16 +236,28 @@ export function buildScenery(data: TrackData, track: Track): Scenery {
         z: (rng() - 0.5) * random.span * RANDOM_TREE_DEPTH_SHARE,
       };
       const scale = RANDOM_TREE_MIN_SCALE + rng() * RANDOM_TREE_SCALE_RANGE;
-      const kind: PropKind = rng() < RANDOM_PINE_SHARE ? 'pine' : 'oak';
+      const kind: PropKind = rng() < random.pineShare ? 'pine' : 'oak';
       const turn = rng() * Math.PI * 2;
+      if (ground(at.x, at.z) >= random.maxHeight) continue;
       if (distanceToCenterline(track, at) < random.clearance) continue;
-      if (insideLake(lake, at, RANDOM_TREE_SPACING)) continue;
-      if (buildings.some((b) => distanceToFootprint(b, at) < RANDOM_TREE_SPACING)) continue;
-      const nearCrowd = crowds.some(
-        (crowd) => distanceToFence(crowd, at) < RANDOM_TREE_SPACING + FAN_ROWS,
-      );
-      if (nearCrowd) continue;
+      if (!free(at)) continue;
       props.push({ kind, at, scale, turn });
+      placed++;
+    }
+  }
+
+  const rocks = s.rocks;
+  if (rocks) {
+    const rng = createRng(rocks.seed);
+    let placed = 0;
+    for (let attempt = 0; attempt < rocks.count * ROCK_TRIES && placed < rocks.count; attempt++) {
+      const at = { x: (rng() - 0.5) * rocks.span, z: (rng() - 0.5) * rocks.span };
+      const scale = ROCK_MIN_SCALE + rng() * ROCK_SCALE_RANGE;
+      const turn = rng() * Math.PI * 2;
+      if (ground(at.x, at.z) <= rocks.minHeight) continue;
+      if (distanceToCenterline(track, at) < rocks.clearance) continue;
+      if (!free(at) || !clearOfProps(at, PROP_RADIUS.rock * scale)) continue;
+      props.push({ kind: 'rock', at, scale, turn });
       placed++;
     }
   }

@@ -1,6 +1,7 @@
-// The far horizon around the woods: a ring of blue-grey mountains (the tall
-// ones snow-capped) and, closer in, low green hills. Not fogged, so they
-// read as distant shapes rather than vanishing.
+// The far horizon: a ring of blue-grey mountains (the tall ones snow-capped)
+// and, around the woods, low green hills closer in. Around a mountain track
+// the ring is taller, almost all snow-capped, with no hills. Not fogged, so
+// they read as distant shapes rather than vanishing.
 
 import * as THREE from 'three';
 import { createRng } from '../../sim/rng';
@@ -24,6 +25,18 @@ const SNOW_MIN_HEIGHT = 230;
 /** The cap is this share of the mountain's size. */
 const SNOW_SHARE = 0.3;
 
+/** The mountain horizon: taller peaks (up to about 490), snow above a lower line. */
+const ALPINE = {
+  count: 34,
+  minHeight: 260,
+  heightRange: 230,
+  minRadius: 150,
+  radiusRange: 190,
+  snowMinHeight: 290,
+  snowShare: 0.36,
+  color: 0xb4c6d8,
+};
+
 const HILL_COUNT = 24;
 const HILL_COLOR = 0x7cbf66;
 const HILL_MIN_DISTANCE = 250;
@@ -31,15 +44,36 @@ const HILL_DISTANCE_RANGE = 230;
 const HILL_MIN_SIZE = 40;
 const HILL_SIZE_RANGE = 60;
 
-export function addWoodsHorizon(scene: THREE.Scene): void {
-  const random = createRng(HORIZON_SEED);
-  const rock = flatMaterial(MOUNTAIN_COLOR, { fog: false });
+interface Range {
+  count: number;
+  minHeight: number;
+  heightRange: number;
+  minRadius: number;
+  radiusRange: number;
+  snowMinHeight: number;
+  snowShare: number;
+  color: number;
+}
+
+const WOODS: Range = {
+  count: MOUNTAIN_COUNT,
+  minHeight: MOUNTAIN_MIN_HEIGHT,
+  heightRange: MOUNTAIN_HEIGHT_RANGE,
+  minRadius: MOUNTAIN_MIN_RADIUS,
+  radiusRange: MOUNTAIN_RADIUS_RANGE,
+  snowMinHeight: SNOW_MIN_HEIGHT,
+  snowShare: SNOW_SHARE,
+  color: MOUNTAIN_COLOR,
+};
+
+function addMountainRing(scene: THREE.Scene, range: Range, random: () => number): void {
+  const rock = flatMaterial(range.color, { fog: false });
   const snow = flatMaterial(SNOW_COLOR, { fog: false });
-  for (let i = 0; i < MOUNTAIN_COUNT; i++) {
+  for (let i = 0; i < range.count; i++) {
     const angle = random() * Math.PI * 2;
     const distance = MOUNTAIN_MIN_DISTANCE + random() * MOUNTAIN_DISTANCE_RANGE;
-    const height = MOUNTAIN_MIN_HEIGHT + random() * MOUNTAIN_HEIGHT_RANGE;
-    const radius = MOUNTAIN_MIN_RADIUS + random() * MOUNTAIN_RADIUS_RANGE;
+    const height = range.minHeight + random() * range.heightRange;
+    const radius = range.minRadius + random() * range.radiusRange;
     const mountain = new THREE.Mesh(new THREE.ConeGeometry(radius, height, 6), rock);
     mountain.position.set(
       Math.cos(angle) * distance,
@@ -48,21 +82,31 @@ export function addWoodsHorizon(scene: THREE.Scene): void {
     );
     mountain.rotation.y = random();
     scene.add(mountain);
-    if (height > SNOW_MIN_HEIGHT) {
+    if (height > range.snowMinHeight) {
       const cap = new THREE.Mesh(
-        new THREE.ConeGeometry(radius * SNOW_SHARE, height * SNOW_SHARE, 6),
+        new THREE.ConeGeometry(radius * range.snowShare, height * range.snowShare, 6),
         snow,
       );
       const peak = height - MOUNTAIN_SINK;
       cap.position.set(
         mountain.position.x,
-        peak - (height * SNOW_SHARE) / 2 + 0.5,
+        peak - (height * range.snowShare) / 2 + 0.5,
         mountain.position.z,
       );
       cap.rotation.y = mountain.rotation.y;
       scene.add(cap);
     }
   }
+}
+
+/** The tall, snowy ring around a mountain track. */
+export function addMountainHorizon(scene: THREE.Scene): void {
+  addMountainRing(scene, ALPINE, createRng(HORIZON_SEED));
+}
+
+export function addWoodsHorizon(scene: THREE.Scene): void {
+  const random = createRng(HORIZON_SEED);
+  addMountainRing(scene, WOODS, random);
 
   const hillMaterial = flatMaterial(HILL_COLOR);
   const hill = new THREE.IcosahedronGeometry(1, 1);

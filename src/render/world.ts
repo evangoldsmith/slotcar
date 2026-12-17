@@ -1,5 +1,5 @@
-// Builds the 3D world for a track: its surroundings (the demo's park or the
-// woods) and the track itself, with a bridge where it crosses over. Returns
+// Builds the 3D world for a track: its surroundings (the demo's park, the
+// woods or the mountain) and the track itself, with a bridge where it crosses over. Returns
 // the scene, how far the camera must see, a step that animates the
 // scenery, and a way to free it.
 
@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import type { Track } from '../sim/track';
 import { addBridge } from './bridge';
 import { disposeObject } from './dispose';
+import { addMountain, MOUNTAIN_CAMERA_FAR } from './environments/mountain';
 import { addParkScenery, addSkyAndLights, PARK_CAMERA_FAR } from './environments/park';
 import { addWoods, WOODS_CAMERA_FAR } from './environments/woods';
 import { addTrackMesh } from './trackMesh';
@@ -30,6 +31,11 @@ export function buildWorld(track: Track): World {
     addTrackMesh(scene, track);
     addBridge(scene, track);
     cameraFar = WOODS_CAMERA_FAR;
+  } else if (definition.kind === 'path' && definition.theme === 'mountain') {
+    animate = addMountain(scene, track, definition.data);
+    addTrackMesh(scene, track);
+    addBridge(scene, track);
+    cameraFar = MOUNTAIN_CAMERA_FAR;
   } else {
     // Same build order as the demo.
     addSkyAndLights(scene);

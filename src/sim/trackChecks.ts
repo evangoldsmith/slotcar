@@ -14,8 +14,10 @@ import { buildTrack, pathTrackDefinition, type Track } from './track';
 import { mapToWorld, type TrackData } from './trackData';
 import {
   CURVATURE_SMOOTHING_SAMPLES,
+  GRAVITY,
   LIFT_OFF_BRAKING,
   LIFT_OFF_BRAKING_PER_SPEED,
+  MAX_DIP_GRIP,
 } from './tuning';
 
 /** Limits from the spec and docs/handoff-pinewood.md. */
@@ -24,8 +26,8 @@ export const TRACK_RULES = {
   laneLengthBalance: 0.005,
   /** Ideal lap times per lane may differ by this share (the spec asks 0.5%; see the handoff). */
   lapTimeBalance: 0.01,
-  /** Tightest corner radius per lane (smoothed, uncapped curvature), units. */
-  minCornerRadius: 7.0,
+  /** The centerline's tightest radius must exceed this, or the inner border folds over itself, units. */
+  minRibbonRadius: 3.4,
   /** Gap between the bridge deck's underside and the lower road, units. */
   minBridgeClearance: 1.8,
   /** Away from the crossover, no two parts of the track closer than width plus this, units. */
@@ -63,30 +65,64 @@ export function tightestCornerRadius(lane: Lane): number {
   return 1 / Math.max(max, 1e-9);
 }
 
+/** Slowest speed the ideal lap assumes, so a stall on a climb cannot divide by zero, units/s. */
+const IDEAL_LAP_MIN_SPEED = 1;
+
+/**
+ * Fastest speed at which a corner holds, with grip scaled by the crest or dip
+ * (grip × (1 + v² kv / g), capped at MAX_DIP_GRIP × grip) and kept under the
+ * crest lift speed, units/s.
+ */
+function holdingSpeed(curvature: number, vertical: number, physics: CarPhysics): number {
+  const k = Math.max(1e-4, Math.abs(curvature));
+  const denominator = k - (physics.grip * vertical) / GRAVITY;
+  let speed = denominator > 0 ? Math.sqrt(physics.grip / denominator) : physics.topSpeed;
+  speed = Math.min(speed, Math.sqrt((physics.grip * MAX_DIP_GRIP) / k));
+  if (vertical < 0) speed = Math.min(speed, crestLiftSpeedAt(vertical));
+  return Math.min(physics.topSpeed, speed);
+}
+
+/** Speed at which a crest of this vertical curvature lifts a car out of the slot, units/s. */
+function crestLiftSpeedAt(vertical: number): number {
+  return vertical < 0 ? Math.sqrt(GRAVITY / -vertical) : Infinity;
+}
+
 /**
  * The fastest lap a car could do in a lane: the grip-limited speed at every
  * sample, then braking passes backwards and acceleration passes forwards with
- * the sim's own lift-off braking and drive, seconds.
+ * the sim's own lift-off braking and drive, seconds. With `slope` the lap also
+ * feels gravity on climbs and descents and grip over crests and dips.
  */
-export function idealLapTime(lane: Lane, physics: CarPhysics): number {
+export function idealLapTime(lane: Lane, physics: CarPhysics, slope = false): number {
   const n = lane.count;
   const speed = new Float64Array(n);
   for (let i = 0; i < n; i++) {
-    const k = Math.max(1e-4, Math.abs(lane.curvature[i]));
-    speed[i] = Math.min(physics.topSpeed, Math.sqrt(physics.grip / k));
+    speed[i] = slope
+      ? holdingSpeed(lane.curvature[i], lane.verticalCurvature[i], physics)
+      : holdingSpeed(lane.curvature[i], 0, physics);
   }
+  const gravity = (i: number) => (slope ? GRAVITY * lane.slope[i] : 0);
   for (let pass = 0; pass < 2; pass++) {
     for (let i = n - 1; i >= 0; i--) {
       const next = speed[(i + 1) % n];
-      const braking = LIFT_OFF_BRAKING + LIFT_OFF_BRAKING_PER_SPEED * next;
-      speed[i] = Math.min(speed[i], Math.sqrt(next * next + 2 * braking * lane.segmentLength[i]));
+      const braking = LIFT_OFF_BRAKING + LIFT_OFF_BRAKING_PER_SPEED * next + gravity(i);
+      speed[i] = Math.min(
+        speed[i],
+        Math.sqrt(Math.max(0, next * next + 2 * braking * lane.segmentLength[i])),
+      );
     }
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n;
-      const drive = physics.launchAcceleration * Math.max(0, 1 - speed[i] / physics.topSpeed);
+      const drive =
+        physics.launchAcceleration * Math.max(0, 1 - speed[i] / physics.topSpeed) - gravity(i);
       speed[j] = Math.min(
         speed[j],
-        Math.sqrt(speed[i] * speed[i] + 2 * drive * lane.segmentLength[i]),
+        Math.sqrt(
+          Math.max(
+            IDEAL_LAP_MIN_SPEED ** 2,
+            speed[i] * speed[i] + 2 * drive * lane.segmentLength[i],
+          ),
+        ),
       );
     }
   }
@@ -95,6 +131,20 @@ export function idealLapTime(lane: Lane, physics: CarPhysics): number {
     time += lane.segmentLength[i] / ((speed[i] + speed[(i + 1) % n]) / 2);
   }
   return time;
+}
+
+/** Steepest grade along a lane, as a percentage (rise over run × 100). */
+export function steepestGradePct(lane: Lane): number {
+  let max = 0;
+  for (const s of lane.slope) max = Math.max(max, Math.abs(s));
+  return max * 100;
+}
+
+/** Lowest speed at which any crest of the lane lifts a car out of the slot, units/s. */
+export function crestLiftSpeed(lane: Lane): number {
+  let min = Infinity;
+  for (const kv of lane.verticalCurvature) min = Math.min(min, crestLiftSpeedAt(kv));
+  return min;
 }
 
 /** Smallest gap between two parts of the track, away from the crossover, units. */
@@ -152,22 +202,47 @@ export function checkTrack(data: TrackData): CheckResult[] {
   );
 
   const physics = getCar(DEMO_CAR_ID).physics;
-  const [time0, time1] = [idealLapTime(lane0, physics), idealLapTime(lane1, physics)];
-  add(
-    'Lap time balance',
-    percent(time0, time1) <= TRACK_RULES.lapTimeBalance,
-    `${fixed(time0, 2)} s / ${fixed(time1, 2)} s (${fixed(percent(time0, time1) * 100, 2)}%)`,
-  );
+  for (const slope of [false, true]) {
+    const [time0, time1] = [
+      idealLapTime(lane0, physics, slope),
+      idealLapTime(lane1, physics, slope),
+    ];
+    add(
+      slope ? 'Lap time balance, with slope' : 'Lap time balance, flat',
+      percent(time0, time1) <= TRACK_RULES.lapTimeBalance,
+      `${fixed(time0, 2)} s / ${fixed(time1, 2)} s (${fixed(percent(time0, time1) * 100, 2)}%)`,
+    );
+  }
 
+  const unCapped = (offset: number) =>
+    buildLane(track.centerline, track.normals, offset, { capCurvature: false });
   const radii = track.definition.laneOffsets.map((offset) =>
-    tightestCornerRadius(
-      buildLane(track.centerline, track.normals, offset, { capCurvature: false }),
-    ),
+    tightestCornerRadius(unCapped(offset)),
   );
+  const { minRadius, maxGradePct, minCrestLiftSpeed } = data.rules;
   add(
     'Tightest corner',
-    radii.every((r) => r >= TRACK_RULES.minCornerRadius),
-    `radius ${radii.map((r) => fixed(r)).join(' / ')} (at least ${TRACK_RULES.minCornerRadius})`,
+    radii.every((r) => r >= minRadius),
+    `radius ${radii.map((r) => fixed(r)).join(' / ')} (at least ${minRadius})`,
+  );
+  const ribbon = tightestCornerRadius(unCapped(0));
+  add(
+    'Ribbon fold',
+    ribbon > TRACK_RULES.minRibbonRadius,
+    `centerline radius ${fixed(ribbon)} (more than ${TRACK_RULES.minRibbonRadius})`,
+  );
+
+  const grades = track.lanes.map(steepestGradePct);
+  add(
+    'Grade',
+    grades.every((g) => g <= maxGradePct),
+    `${grades.map((g) => `${fixed(g)}%`).join(' / ')} (at most ${maxGradePct}%)`,
+  );
+  const lifts = track.lanes.map(crestLiftSpeed);
+  add(
+    'Crest lift speed',
+    lifts.every((v) => v >= minCrestLiftSpeed),
+    `${lifts.map((v) => (Number.isFinite(v) ? fixed(v) : 'none')).join(' / ')} (at least ${minCrestLiftSpeed})`,
   );
 
   const crossingPoint = data.crossover ? mapToWorld(data, data.crossover.at) : null;

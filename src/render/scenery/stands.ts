@@ -3,6 +3,7 @@
 // instanced fans (fans.ts) so they can cheer.
 
 import * as THREE from 'three';
+import { mergeBufferGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Rng } from '../../sim/rng';
 import {
   GRANDSTAND_ROOF_DEPTH,
@@ -12,8 +13,10 @@ import {
   type CrowdLayout,
   type GrandstandLayout,
 } from '../../sim/scenery';
+import type { HeightField } from '../../sim/terrain';
 import { flatMaterial } from '../materials';
 import type { FanSpot } from './fans';
+import { foundation } from './foundation';
 
 const STAND_COLOR = 0xd9d2c2;
 const ROOF_COLORS = [0x3a7bff, 0xff5a4e];
@@ -34,6 +37,9 @@ const FENCE_COLOR = 0xf4f4f4;
 const FENCE_HEIGHT = 0.9;
 const FENCE_POST_SPACING = 2.5;
 const FENCE_RAIL = 0.08;
+const FENCE_POST = 0.1;
+/** Posts reach this far below the rails' base, units. */
+const FENCE_POST_FOOT = 0.4;
 
 function block(width: number, height: number, depth: number, color: number): THREE.Mesh {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), flatMaterial(color));
@@ -48,9 +54,12 @@ export function addGrandstand(
   index: number,
   fans: FanSpot[],
   random: Rng,
+  ground: HeightField,
 ): void {
+  const { base, plinth } = foundation(stand, ground);
+  if (plinth) scene.add(plinth);
   const group = new THREE.Group();
-  group.position.set(stand.at.x, 0, stand.at.z);
+  group.position.set(stand.at.x, base, stand.at.z);
   group.rotation.y = stand.turn;
   const seats = Math.floor(stand.width / SEAT_SPACING);
   const seat = new THREE.Vector3();
@@ -64,7 +73,12 @@ export function addGrandstand(
       if (random() >= SEAT_FILL_CHANCE) continue;
       seat.set(-stand.width / 2 + SEAT_SPACING / 2 + i * SEAT_SPACING, height, z);
       seat.applyAxisAngle(THREE.Object3D.DEFAULT_UP, stand.turn);
-      fans.push({ x: stand.at.x + seat.x, y: seat.y, z: stand.at.z + seat.z, facing: stand.turn });
+      fans.push({
+        x: stand.at.x + seat.x,
+        y: base + seat.y,
+        z: stand.at.z + seat.z,
+        facing: stand.turn,
+      });
     }
   }
   const roofWidth = stand.width + GRANDSTAND_ROOF_EXTRA_WIDTH;
@@ -91,31 +105,53 @@ export function addGrandstand(
 }
 
 /** Builds a crowd's fence and adds its standing fans to `fans`. */
-export function addCrowd(scene: THREE.Scene, crowd: CrowdLayout, fans: FanSpot[]): void {
-  const fence = new THREE.Group();
+export function addCrowd(
+  scene: THREE.Scene,
+  crowd: CrowdLayout,
+  fans: FanSpot[],
+  ground: HeightField,
+): void {
+  // Every rail and post goes into one shape, so a fence is one draw call.
+  const pieces: THREE.BufferGeometry[] = [];
+  const section = new THREE.Object3D();
+  const piece = (width: number, height: number, depth: number, x: number, y: number): void => {
+    const box = new THREE.BoxGeometry(width, height, depth);
+    box.translate(x, y, 0);
+    box.applyMatrix4(section.matrix);
+    pieces.push(box);
+  };
   let sincePost = FENCE_POST_SPACING;
   for (let i = 1; i < crowd.fence.length; i++) {
     const a = crowd.fence[i - 1];
     const b = crowd.fence[i];
     const length = Math.hypot(b.x - a.x, b.z - a.z);
-    const section = new THREE.Group();
-    section.position.set(a.x, 0, a.z);
+    section.position.set(a.x, ground(a.x, a.z), a.z);
     section.rotation.y = Math.atan2(-(b.z - a.z), b.x - a.x);
+    section.updateMatrix();
     for (const height of [FENCE_HEIGHT * 0.5, FENCE_HEIGHT]) {
       // A little overlap hides the joins where the fence bends.
-      const rail = block(length + FENCE_RAIL, FENCE_RAIL, FENCE_RAIL, FENCE_COLOR);
-      rail.position.set(length / 2, height, 0);
-      section.add(rail);
+      piece(length + FENCE_RAIL, FENCE_RAIL, FENCE_RAIL, length / 2, height);
     }
     if (sincePost >= FENCE_POST_SPACING || i === crowd.fence.length - 1) {
-      const post = block(0.1, FENCE_HEIGHT, 0.1, FENCE_COLOR);
-      post.position.set(0, FENCE_HEIGHT / 2, 0);
-      section.add(post);
+      // Posts reach a little into the ground so they stand on a slope too.
+      piece(
+        FENCE_POST,
+        FENCE_HEIGHT + FENCE_POST_FOOT,
+        FENCE_POST,
+        0,
+        (FENCE_HEIGHT - FENCE_POST_FOOT) / 2,
+      );
       sincePost = 0;
     }
     sincePost += length;
-    fence.add(section);
   }
-  scene.add(fence);
-  for (const fan of crowd.fans) fans.push({ x: fan.at.x, y: 0, z: fan.at.z, facing: fan.facing });
+  if (pieces.length > 0) {
+    const fence = new THREE.Mesh(mergeBufferGeometries(pieces), flatMaterial(FENCE_COLOR));
+    fence.castShadow = fence.receiveShadow = true;
+    scene.add(fence);
+    for (const box of pieces) box.dispose();
+  }
+  for (const fan of crowd.fans) {
+    fans.push({ x: fan.at.x, y: ground(fan.at.x, fan.at.z), z: fan.at.z, facing: fan.facing });
+  }
 }

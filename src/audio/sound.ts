@@ -17,6 +17,12 @@ export interface EngineSound extends MotorState {
 const SHARED_ENGINE_LEVEL = 0.75;
 /** Smoothing for the engine bus volume, seconds. */
 const BUS_SMOOTHING = 0.05;
+/** The tunnel echo: delay, seconds; share fed back into the delay; level of the echo. */
+const ECHO_DELAY = 0.09;
+const ECHO_FEEDBACK = 0.35;
+const ECHO_LEVEL = 0.4;
+/** Time constant for fading the echo in and out, seconds (about 0.2 s to settle). */
+const ECHO_FADE = 0.06;
 
 export interface Sound {
   /** Creates the audio graph on the first call; resumes it if suspended later. */
@@ -28,11 +34,31 @@ export interface Sound {
   crash(): void;
   /** A start-light beep: low for a red, high for green. */
   beep(green: boolean): void;
+  /** Fades the tunnel echo on the engines in or out. */
+  setEcho(on: boolean): void;
+}
+
+/** Sends the bus through a short feedback delay whose level fades in and out. */
+function createEcho(context: AudioContext, bus: GainNode): GainNode {
+  const delay = context.createDelay(1);
+  delay.delayTime.value = ECHO_DELAY;
+  const feedback = context.createGain();
+  feedback.gain.value = ECHO_FEEDBACK;
+  const wet = context.createGain();
+  wet.gain.value = 0;
+  bus.connect(delay);
+  delay.connect(feedback);
+  feedback.connect(delay);
+  delay.connect(wet);
+  wet.connect(context.destination);
+  return wet;
 }
 
 export function createSound(): Sound {
   let context: AudioContext | null = null;
   let engineBus: GainNode | null = null;
+  let echo: GainNode | null = null;
+  let echoOn = false;
   const motors: { engine: EngineName; motor: Motor }[] = [];
   let muted = false;
 
@@ -51,6 +77,7 @@ export function createSound(): Sound {
         context = new Ctor();
         engineBus = context.createGain();
         engineBus.connect(context.destination);
+        echo = createEcho(context, engineBus);
         // A hidden tab stops drawing frames, so the engines would hold their
         // last note forever: pause all audio while the page is out of sight.
         const audio = context;
@@ -61,6 +88,7 @@ export function createSound(): Sound {
       } catch {
         context = null;
         engineBus = null;
+        echo = null;
       }
     },
     toggleMute() {
@@ -92,6 +120,11 @@ export function createSound(): Sound {
     },
     beep(green) {
       if (context && !muted) playBeep(context, green);
+    },
+    setEcho(on) {
+      if (!context || !echo || on === echoOn) return;
+      echoOn = on;
+      echo.gain.setTargetAtTime(on ? ECHO_LEVEL : 0, context.currentTime, ECHO_FADE);
     },
   };
 }

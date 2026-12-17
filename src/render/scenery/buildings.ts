@@ -13,7 +13,9 @@ import * as THREE from 'three';
 import { mergeBufferGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createRng } from '../../sim/rng';
 import type { Track } from '../../sim/track';
-import type { TrackData } from '../../sim/trackData';
+import { withinTunnel } from '../../sim/pathTrack';
+import type { TrackData, TunnelData } from '../../sim/trackData';
+import { TUNNEL_WALL_THICKNESS } from '../tunnel';
 import { townBuildings, type TownBuilding } from '../../sim/town';
 import { createBatches } from './batches';
 import { createColorBatch, type ColorBatch } from './colorBatch';
@@ -51,6 +53,11 @@ const ROOF_FAN_SPACING = 0.8;
 const ROOF_FAN_FILL = 0.75;
 /** Fans keep this far from the roof's corners, units. */
 const ROOF_FAN_END_MARGIN = 0.6;
+
+/** Doors and awnings keep this far beyond a tunnel's outer wall face, units. */
+const TUNNEL_DOOR_GAP = 0.2;
+const tunnelReach = (tunnel: TunnelData) =>
+  tunnel.halfWidth + TUNNEL_WALL_THICKNESS + AWNING.depth + TUNNEL_DOOR_GAP;
 
 const facadeTextures = new Map<string, THREE.CanvasTexture>();
 
@@ -277,6 +284,8 @@ export function addBuildings(
       const t = ((k + 0.5) / doors - 0.5) * face.length;
       const px = building.at.x + (face.alongX ? t : face.out.x * (face.reach + DOOR.depth / 2));
       const pz = building.at.z + (face.alongX ? face.out.z * (face.reach + DOOR.depth / 2) : t);
+      // A face against the tunnel's wall has no door: its awning would poke inside.
+      if (data.tunnel && withinTunnel(data, { x: px, z: pz }, tunnelReach(data.tunnel))) continue;
       details.box(DOOR.width, DOOR.height, DOOR.depth, DOOR_COLOR, px, DOOR.height / 2, pz, turn);
       const side = face.alongX ? { x: 1, z: 0 } : { x: 0, z: 1 };
       details.box(

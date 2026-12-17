@@ -8,6 +8,7 @@ import { mapToWorld } from '../src/sim/trackData';
 import { harborStreetCircuit } from '../src/sim/tracks/harborStreetCircuit';
 import { pinewoodPark } from '../src/sim/tracks/pinewoodPark';
 import { summitHillClimb } from '../src/sim/tracks/summitHillClimb';
+import { inTunnelAt } from '../src/sim/tunnel';
 
 const data = harborStreetCircuit.data;
 const track = buildTrack(harborStreetCircuit);
@@ -47,6 +48,22 @@ describe('tunnel', () => {
   it('is absent on tracks without a tunnel', () => {
     for (const definition of [pinewoodPark, summitHillClimb]) {
       expect(buildTrack(definition).inTunnel.some((flag) => flag)).toBe(false);
+    }
+  });
+
+  it('finds each lane in the tunnel for one stretch of the lap', () => {
+    for (const lane of track.lanes) {
+      let stretches = 0;
+      let inside = 0;
+      let before = inTunnelAt(track, lane, track.length - 0.5);
+      for (let distance = 0; distance < track.length; distance += 0.5) {
+        const now = inTunnelAt(track, lane, distance);
+        if (now && !before) stretches++;
+        if (now) inside += 0.5;
+        before = now;
+      }
+      expect(stretches).toBe(1);
+      expect(inside).toBeGreaterThan(50);
     }
   });
 });

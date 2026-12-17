@@ -11,6 +11,7 @@ import { createRace, type Race, type RaceEvent } from '../sim/race';
 import type { Difficulty } from '../sim/ai';
 import type { CarDefinition, CarPaint } from '../sim/carStats';
 import type { TrackDefinition } from '../sim/track';
+import { carInTunnel } from '../sim/tunnel';
 import * as THREE from 'three';
 import { createCameraRig, type CameraName } from '../render/camera';
 import { createCarView, type CarView } from '../render/cars';
@@ -112,6 +113,7 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
   view.camera.far = world.cameraFar;
   view.camera.updateProjectionMatrix();
   const puffs = createDustPuffs(world.scene);
+  const tunnelEcho = setup.track.kind === 'path' && setup.track.data.tunnel?.echo === true;
   const playerView: CarView = createCarView(world.scene, race.player, setup.player.paint);
   const rivalView: CarView | null =
     race.rival && setup.rival ? createCarView(world.scene, race.rival, setup.rival.paint) : null;
@@ -214,7 +216,11 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
       puffs.update(dt);
       world.update(dt);
       playerView.update(race.player);
-      if (rivalView && race.rival) rivalView.update(race.rival);
+      playerView.shade(carInTunnel(race.track, race.player), dt);
+      if (rivalView && race.rival) {
+        rivalView.update(race.rival);
+        rivalView.shade(carInTunnel(race.track, race.rival), dt);
+      }
       ghost?.frame();
       if (race.lights?.phase === 'lights') intro.hide();
       lights.update(race.lights, race.timing.clock);
@@ -241,6 +247,7 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
           onTrack: car.mode === 'slotted',
         })),
       );
+      sound.setEcho(tunnelEcho && drivers.some((car) => carInTunnel(race.track, car)));
       if (split && splitCameras.length === 2) {
         view.renderSplit(world.scene, splitCameras[0], splitCameras[1]);
       } else {

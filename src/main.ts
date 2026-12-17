@@ -274,6 +274,7 @@ startLoop({
       return;
     }
     sound.updateEngines([]);
+    sound.setEcho(false);
     if (garage.isOpen) garageScene.render(view.renderer, dt, garage.freeArea());
     else titleScene.render(view, dt);
   },

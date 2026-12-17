@@ -144,21 +144,23 @@ export function tunnelSamples(
 ): boolean[] {
   const tunnel = data.tunnel;
   if (!tunnel) return points.map(() => false);
+  return points.map(
+    (p, i) => withinTunnel(data, p, tunnel.halfWidth) && elevation[i] < tunnel.wallHeight,
+  );
+}
+
+/** True if a world point lies between the tunnel's ends and within `reach` of its axis. */
+export function withinTunnel(data: TrackData, p: Vec2, reach: number): boolean {
+  const tunnel = data.tunnel;
+  if (!tunnel) return false;
   const from = mapToWorld(data, tunnel.from);
   const to = mapToWorld(data, tunnel.to);
   const dx = to.x - from.x;
   const dz = to.z - from.z;
   const length = Math.hypot(dx, dz);
-  return points.map((p, i) => {
-    const along = ((p.x - from.x) * dx + (p.z - from.z) * dz) / length;
-    const across = Math.abs((p.x - from.x) * dz - (p.z - from.z) * dx) / length;
-    return (
-      along >= 0 &&
-      along <= length &&
-      across <= tunnel.halfWidth &&
-      elevation[i] < tunnel.wallHeight
-    );
-  });
+  const along = ((p.x - from.x) * dx + (p.z - from.z) * dz) / length;
+  const across = Math.abs((p.x - from.x) * dz - (p.z - from.z) * dx) / length;
+  return along >= 0 && along <= length && across <= reach;
 }
 
 function rotate<T>(values: readonly T[], by: number): T[] {

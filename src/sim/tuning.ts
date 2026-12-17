@@ -120,6 +120,12 @@ export const TUMBLE_GROUND_SPIN_DRAG = 2.5;
 export const TUMBLE_SETTLE_STIFFNESS = 40;
 /** Damping on that settling, so it rocks once or twice and stops, 1/s. */
 export const TUMBLE_SETTLE_DAMPING = 7;
+/** A tumbling car hitting a street circuit's barrier keeps this share of its outward speed, bouncing back in, fraction. */
+export const BARRIER_BOUNCE_KEEP = 0.3;
+/** Spin kept when a tumbling car hits a barrier, fraction. */
+export const BARRIER_SPIN_KEEP = 0.5;
+/** The barrier a tumbling car meets is found within this distance along the road of where it left the slot, units. */
+export const BARRIER_SEARCH_DISTANCE = 60;
 /** Time from deslot to being put back in the slot, seconds. */
 export const RESPAWN_DELAY = 1.7;
 /**

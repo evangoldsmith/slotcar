@@ -1,7 +1,8 @@
 // The far horizon: a ring of blue-grey mountains (the tall ones snow-capped)
 // and, around the woods, low green hills closer in. Around a mountain track
-// the ring is taller, almost all snow-capped, with no hills. Not fogged, so
-// they read as distant shapes rather than vanishing.
+// the ring is taller, almost all snow-capped, with no hills. Behind the town
+// there are only low green-blue hills, on the land side. Not fogged, so they
+// read as distant shapes rather than vanishing.
 
 import * as THREE from 'three';
 import { createRng } from '../../sim/rng';
@@ -35,6 +36,25 @@ const ALPINE = {
   snowMinHeight: 290,
   snowShare: 0.36,
   color: 0xb4c6d8,
+  angleFrom: 0,
+  angleRange: Math.PI * 2,
+};
+
+/**
+ * The street circuit's horizon: low green-blue hills on the land side only
+ * (west and north, angles 0.8π to 1.7π), open sea elsewhere.
+ */
+const CITY_HILLS: Range = {
+  count: 22,
+  minHeight: 80,
+  heightRange: 110,
+  minRadius: 140,
+  radiusRange: 170,
+  snowMinHeight: Infinity,
+  snowShare: 0,
+  color: 0x8fb5a2,
+  angleFrom: Math.PI * 0.8,
+  angleRange: Math.PI * 0.9,
 };
 
 const HILL_COUNT = 24;
@@ -53,6 +73,9 @@ interface Range {
   snowMinHeight: number;
   snowShare: number;
   color: number;
+  /** Mountains stand between these angles around the track, radians (x = cos, z = sin). */
+  angleFrom: number;
+  angleRange: number;
 }
 
 const WOODS: Range = {
@@ -64,13 +87,15 @@ const WOODS: Range = {
   snowMinHeight: SNOW_MIN_HEIGHT,
   snowShare: SNOW_SHARE,
   color: MOUNTAIN_COLOR,
+  angleFrom: 0,
+  angleRange: Math.PI * 2,
 };
 
 function addMountainRing(scene: THREE.Scene, range: Range, random: () => number): void {
   const rock = flatMaterial(range.color, { fog: false });
   const snow = flatMaterial(SNOW_COLOR, { fog: false });
   for (let i = 0; i < range.count; i++) {
-    const angle = random() * Math.PI * 2;
+    const angle = range.angleFrom + random() * range.angleRange;
     const distance = MOUNTAIN_MIN_DISTANCE + random() * MOUNTAIN_DISTANCE_RANGE;
     const height = range.minHeight + random() * range.heightRange;
     const radius = range.minRadius + random() * range.radiusRange;
@@ -102,6 +127,11 @@ function addMountainRing(scene: THREE.Scene, range: Range, random: () => number)
 /** The tall, snowy ring around a mountain track. */
 export function addMountainHorizon(scene: THREE.Scene): void {
   addMountainRing(scene, ALPINE, createRng(HORIZON_SEED));
+}
+
+/** Low hills behind the town, none over the sea. */
+export function addCityHorizon(scene: THREE.Scene): void {
+  addMountainRing(scene, CITY_HILLS, createRng(HORIZON_SEED));
 }
 
 export function addWoodsHorizon(scene: THREE.Scene): void {

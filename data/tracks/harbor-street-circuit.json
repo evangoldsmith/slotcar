@@ -1,0 +1,545 @@
+{
+  "id": "harbor-street-circuit",
+  "name": "Harbor Street Circuit",
+  "theme": "city",
+  "map": {
+    "size": 720,
+    "scale": 0.16
+  },
+  "path": "M 140 520 L 140 300 Q 140 250 190 250 L 300 250 Q 340 250 340 210 L 340 150 Q 340 110 380 110 L 560 110 C 640 110 640 180 560 180 L 470 180 Q 430 180 430 220 L 430 520 Q 430 560 470 560 L 520 560 Q 535 560 540 576 Q 545 592 560 592 L 575 592 Q 590 592 595 576 Q 600 560 615 560 L 630 560 Q 660 560 660 530 L 660 450 Q 660 420 630 420 L 260 420 Q 220 420 220 460 C 220 490 260 495 260 515 C 260 540 220 545 220 575 Q 220 615 180 615 L 170 615 Q 140 615 140 585 Z",
+  "width": 4.8,
+  "lanes": [
+    1.2,
+    -1.2
+  ],
+  "start": [
+    140,
+    460
+  ],
+  "laps": 5,
+  "crossover": {
+    "at": [
+      430,
+      420
+    ],
+    "upperHeading": [
+      0,
+      1
+    ],
+    "height": 3.4,
+    "ramp": 160,
+    "lowerRaise": 0,
+    "style": "concrete"
+  },
+  "curbs": true,
+  "barriers": {
+    "height": 0.55,
+    "stripe": 1.4
+  },
+  "sidewalks": {
+    "from": 3.4,
+    "to": 5.2,
+    "color": "#d8c8a8"
+  },
+  "tunnel": {
+    "from": [
+      262,
+      420
+    ],
+    "to": [
+      628,
+      420
+    ],
+    "wallHeight": 2.5,
+    "roofThickness": 0.35,
+    "echo": true
+  },
+  "scenery": {
+    "land": {
+      "polygon": [
+        [
+          -8000,
+          -8000
+        ],
+        [
+          692,
+          -8000
+        ],
+        [
+          692,
+          600
+        ],
+        [
+          640,
+          650
+        ],
+        [
+          470,
+          655
+        ],
+        [
+          300,
+          676
+        ],
+        [
+          300,
+          8000
+        ],
+        [
+          -8000,
+          8000
+        ]
+      ],
+      "paving": "#e8dcc6",
+      "quay": "#b9a888"
+    },
+    "water": {
+      "color": "#5fbbdc",
+      "level": -0.6
+    },
+    "buildings": [
+      {
+        "rect": [
+          16,
+          16,
+          96,
+          200
+        ],
+        "color": "#f6c9b8",
+        "floors": 3,
+        "roof": "flat"
+      },
+      {
+        "rect": [
+          16,
+          230,
+          96,
+          170
+        ],
+        "color": "#bfe0e8",
+        "floors": 2,
+        "roof": "flat"
+      },
+      {
+        "rect": [
+          16,
+          430,
+          96,
+          120
+        ],
+        "color": "#f7e1a8",
+        "floors": 2,
+        "roof": "pitched"
+      },
+      {
+        "rect": [
+          16,
+          648,
+          262,
+          56
+        ],
+        "color": "#e9d3f0",
+        "floors": 1,
+        "roof": "flat"
+      },
+      {
+        "rect": [
+          164,
+          18,
+          150,
+          90
+        ],
+        "color": "#cfe8c4",
+        "floors": 2,
+        "roof": "flat"
+      },
+      {
+        "rect": [
+          164,
+          126,
+          150,
+          98
+        ],
+        "color": "#f4b9c4",
+        "floors": 3,
+        "roof": "flat"
+      },
+      {
+        "rect": [
+          572,
+          12,
+          110,
+          70
+        ],
+        "color": "#bfe0e8",
+        "floors": 2,
+        "roof": "pitched"
+      },
+      {
+        "rect": [
+          456,
+          206,
+          110,
+          88
+        ],
+        "color": "#f7e1a8",
+        "floors": 1,
+        "roof": "flat"
+      },
+      {
+        "rect": [
+          580,
+          206,
+          104,
+          88
+        ],
+        "color": "#e9d3f0",
+        "floors": 2,
+        "roof": "pitched"
+      },
+      {
+        "rect": [
+          456,
+          308,
+          228,
+          80
+        ],
+        "color": "#f6c9b8",
+        "floors": 2,
+        "roof": "flat"
+      },
+      {
+        "rect": [
+          172,
+          284,
+          110,
+          46
+        ],
+        "color": "#f7e1a8",
+        "floors": 1,
+        "roof": "pitched"
+      },
+      {
+        "rect": [
+          164,
+          340,
+          118,
+          56
+        ],
+        "color": "#cfe8c4",
+        "floors": 2,
+        "roof": "flat"
+      },
+      {
+        "rect": [
+          300,
+          274,
+          108,
+          122
+        ],
+        "color": "#bfe0e8",
+        "floors": 2,
+        "roof": "pitched"
+      },
+      {
+        "rect": [
+          284,
+          446,
+          124,
+          68
+        ],
+        "color": "#f4b9c4",
+        "floors": 1,
+        "roof": "flat"
+      },
+      {
+        "rect": [
+          284,
+          528,
+          124,
+          108
+        ],
+        "color": "#f7e1a8",
+        "floors": 2,
+        "roof": "pitched"
+      },
+      {
+        "rect": [
+          456,
+          446,
+          180,
+          64
+        ],
+        "color": "#cfe8c4",
+        "floors": 1,
+        "roof": "flat"
+      }
+    ],
+    "floorHeight": 1.25,
+    "awningColors": [
+      "#ff5a4e",
+      "#3a7bff",
+      "#2f8f5b"
+    ],
+    "hotel": {
+      "rect": [
+        382,
+        12,
+        170,
+        70
+      ],
+      "color": "#ffd9e2",
+      "floors": 4,
+      "sign": "HOTEL",
+      "signColor": "#8a3b52"
+    },
+    "pool": {
+      "rect": [
+        163,
+        470,
+        34,
+        60
+      ]
+    },
+    "palms": [
+      [
+        470,
+        630
+      ],
+      [
+        522,
+        640
+      ],
+      [
+        612,
+        640
+      ],
+      [
+        650,
+        628
+      ]
+    ],
+    "lamps": [
+      [
+        496,
+        612
+      ],
+      [
+        567,
+        640
+      ],
+      [
+        636,
+        612
+      ]
+    ],
+    "yachts": [
+      {
+        "at": [
+          381,
+          698
+        ],
+        "rotation": -0.2
+      },
+      {
+        "at": [
+          483,
+          692
+        ],
+        "rotation": 0
+      },
+      {
+        "at": [
+          585,
+          698
+        ],
+        "rotation": 0.2
+      },
+      {
+        "at": [
+          665,
+          688
+        ],
+        "rotation": 0.4
+      },
+      {
+        "at": [
+          706,
+          250
+        ],
+        "rotation": 1.5708
+      },
+      {
+        "at": [
+          706,
+          380
+        ],
+        "rotation": 1.5708
+      }
+    ],
+    "grandstands": [
+      {
+        "center": [
+          104,
+          592
+        ],
+        "width": 12,
+        "turn": -90
+      },
+      {
+        "center": [
+          350,
+          74
+        ],
+        "width": 9,
+        "turn": 180
+      },
+      {
+        "center": [
+          546,
+          498
+        ],
+        "width": 14,
+        "turn": 180,
+        "roof": 15
+      },
+      {
+        "center": [
+          511,
+          218
+        ],
+        "width": 12,
+        "turn": 0,
+        "roof": 7
+      }
+    ],
+    "crowds": [
+      {
+        "from": [
+          518.8,
+          581.6
+        ],
+        "to": [
+          614.5,
+          560.1
+        ],
+        "fence": false
+      },
+      {
+        "from": [
+          635.2,
+          122.2
+        ],
+        "to": [
+          584.3,
+          177.4
+        ],
+        "fence": false
+      },
+      {
+        "from": [
+          419.7,
+          131.6
+        ],
+        "to": [
+          539.7,
+          110
+        ],
+        "fence": false
+      },
+      {
+        "from": [
+          681.5,
+          449.8
+        ],
+        "to": [
+          660,
+          530.6
+        ],
+        "fence": false
+      },
+      {
+        "from": [
+          199.6,
+          271.6
+        ],
+        "to": [
+          289.6,
+          250
+        ],
+        "fence": false
+      }
+    ],
+    "rooftopFans": [
+      1,
+      3,
+      5,
+      11,
+      13
+    ],
+    "flags": [
+      [
+        64,
+        546
+      ],
+      [
+        64,
+        638
+      ],
+      [
+        322,
+        50
+      ],
+      [
+        378,
+        50
+      ],
+      [
+        470,
+        282
+      ],
+      [
+        552,
+        282
+      ]
+    ],
+    "cafes": [
+      [
+        330,
+        652
+      ],
+      [
+        372,
+        650
+      ],
+      [
+        440,
+        640
+      ],
+      [
+        588,
+        634
+      ]
+    ],
+    "streetFurniture": {
+      "spacing": 8,
+      "offset": 4.7,
+      "treeShare": 0.5,
+      "seed": 9
+    },
+    "boats": {
+      "count": 10,
+      "seed": 7
+    },
+    "horizon": "city"
+  },
+  "rules": {
+    "minRadius": 2.5,
+    "maxGradePct": 21
+  },
+  "aiSkill": {
+    "easy": 0.84,
+    "normal": 0.9,
+    "hard": 0.96
+  }
+}

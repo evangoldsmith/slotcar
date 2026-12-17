@@ -56,7 +56,9 @@ export function addGrandstand(
   random: Rng,
   ground: HeightField,
 ): void {
-  const { base, plinth } = foundation(stand, ground);
+  // A stand on a roof sits on it; one on the ground gets a plinth if the ground slopes.
+  const { base, plinth } =
+    stand.elevation > 0 ? { base: stand.elevation, plinth: null } : foundation(stand, ground);
   if (plinth) scene.add(plinth);
   const group = new THREE.Group();
   group.position.set(stand.at.x, base, stand.at.z);
@@ -121,7 +123,8 @@ export function addCrowd(
     pieces.push(box);
   };
   let sincePost = FENCE_POST_SPACING;
-  for (let i = 1; i < crowd.fence.length; i++) {
+  // Behind a street circuit's barrier the crowd needs no fence of its own.
+  for (let i = 1; crowd.fenced && i < crowd.fence.length; i++) {
     const a = crowd.fence[i - 1];
     const b = crowd.fence[i];
     const length = Math.hypot(b.x - a.x, b.z - a.z);

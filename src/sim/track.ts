@@ -58,6 +58,8 @@ export interface TrackGeometry {
   /** The bridge's raise per sample before smoothing, units (0 away from a crossover). */
   readonly bump: Float64Array;
   readonly crossing: TrackCrossing | null;
+  /** True for samples on the lower road under a tunnel's roof. */
+  readonly inTunnel: readonly boolean[];
 }
 
 /**
@@ -93,6 +95,7 @@ function splineGeometry(definition: SplineTrackDefinition): TrackGeometry {
     elevation: new Float64Array(n),
     bump: new Float64Array(n),
     crossing: null,
+    inTunnel: new Array<boolean>(n).fill(false),
   };
 }
 

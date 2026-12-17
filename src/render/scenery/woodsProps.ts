@@ -1,17 +1,19 @@
 // Draws a JSON track's scenery where the sim placed it, standing on the
 // ground: trees, rocks, hay bales, tents, the camper and trackside props, the
 // weather station, the grandstands and crowds, the pit garage and the
-// lakeside. Trees and rocks are drawn as instanced batches. Only colors and the seat pattern are chosen here. Returns the
+// lakeside, and on a street circuit the palms, lamps, street trees and cafés.
+// Trees, rocks and the town's props are drawn as instanced batches. Only colors and the seat pattern are chosen here. Returns the
 // step that animates fans, flags, the boat and the weather station.
 
 import * as THREE from 'three';
 import { createRng, type Rng } from '../../sim/rng';
-import type { Prop, Scenery } from '../../sim/scenery';
+import type { Prop, PropKind, Scenery } from '../../sim/scenery';
 import type { HeightField } from '../../sim/terrain';
 import { flatMaterial } from '../materials';
 import { createFans, type FanSpot } from './fans';
 import { addLakeside } from './lakeside';
 import { createBatches, type Batches } from './batches';
+import { createTownPropDrawer, type TownPropDrawer, type TownPropKind } from './townProps';
 import { addPits } from './pits';
 import { addCrowd, addGrandstand } from './stands';
 import { flag, parkedCar } from './trackside';
@@ -83,6 +85,17 @@ function block(width: number, height: number, depth: number, color: number): THR
 type Animation = (time: number) => void;
 
 type BatchedKind = 'rock' | 'pine' | 'oak';
+const TOWN_KINDS: readonly PropKind[] = ['palm', 'lamp', 'streetTree', 'cafe'];
+
+function isTownProp(prop: Prop): prop is Prop & { kind: TownPropKind } {
+  return TOWN_KINDS.includes(prop.kind);
+}
+
+/** What a street circuit adds: fans on roofs and boats, and the umbrellas' colors. */
+export interface PropExtras {
+  fans?: readonly FanSpot[];
+  umbrellaColors?: readonly string[];
+}
 
 function isBatched(prop: Prop): prop is Prop & { kind: BatchedKind } {
   return prop.kind === 'rock' || prop.kind === 'pine' || prop.kind === 'oak';
@@ -140,6 +153,10 @@ function propObject(prop: Prop, kit: Kit, random: Rng, animations: Animation[]):
     case 'rock':
     case 'pine':
     case 'oak':
+    case 'palm':
+    case 'lamp':
+    case 'streetTree':
+    case 'cafe':
       throw new Error(`${prop.kind} is drawn in a batch`);
     case 'weatherStation': {
       const station = weatherStation();
@@ -184,11 +201,18 @@ function addProps(
   random: Rng,
   animations: Animation[],
   ground: HeightField,
+  umbrellaColors?: readonly string[],
 ): void {
   const kit = createKit();
   const batches = createBatches();
+  let town: TownPropDrawer | null = null;
   for (const prop of props) {
     const groundY = ground(prop.at.x, prop.at.z);
+    if (isTownProp(prop)) {
+      town ??= createTownPropDrawer(batches, umbrellaColors);
+      town.add(prop, groundY);
+      continue;
+    }
     if (isBatched(prop)) {
       batchProp(prop, groundY, kit, random, batches);
       continue;
@@ -208,11 +232,12 @@ export function addWoodsProps(
   scene: THREE.Scene,
   scenery: Scenery,
   ground: HeightField = flatGround,
+  extras: PropExtras = {},
 ): Animation {
   const random = createRng(DECORATION_SEED);
   const animations: Animation[] = [];
-  addProps(scene, scenery.props, random, animations, ground);
-  const fanSpots: FanSpot[] = [];
+  addProps(scene, scenery.props, random, animations, ground, extras.umbrellaColors);
+  const fanSpots: FanSpot[] = [...(extras.fans ?? [])];
   scenery.grandstands.forEach((stand, i) =>
     addGrandstand(scene, stand, i, fanSpots, random, ground),
   );

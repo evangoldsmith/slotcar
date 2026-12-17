@@ -85,24 +85,28 @@ export function ribbon(
   return stripMesh(positions, colors, indices, options);
 }
 
-/** An upright strip at `offset` from the centerline, from `bottom(i)` to `top(i)` (world heights). */
+/**
+ * An upright strip at `offset` from the centerline, from `bottom(i)` to
+ * `top(i)` (world heights), in one color or a color per sample.
+ */
 export function wall(
   track: Track,
   offset: number,
   top: (index: number) => number,
   bottom: (index: number) => number,
-  colorValue: number,
+  colorValue: number | ((index: number) => number),
   options: StripOptions = {},
 ): THREE.Mesh {
   const { centerline, normals } = track;
   const positions: number[] = [];
   const colors: number[] = [];
   const indices: number[] = [];
-  const color = new THREE.Color(colorValue);
+  const color = new THREE.Color();
   for (let i = 0; i < centerline.length; i++) {
     const x = centerline[i].x + normals[i].x * offset;
     const z = centerline[i].z + normals[i].z * offset;
     positions.push(x, top(i), z, x, bottom(i), z);
+    color.set(typeof colorValue === 'number' ? colorValue : colorValue(i));
     colors.push(color.r, color.g, color.b, color.r, color.g, color.b);
   }
   joinSamples(centerline.length, options.only, indices);

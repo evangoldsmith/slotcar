@@ -1,7 +1,8 @@
 // The crossover bridge: fascia along the deck edges, low parapets, the deck's
 // underside, and square pillars down to the ground (the terrain, on a
-// mountain), kept clear of the road that passes underneath. Wood on
-// Pinewood, stone with a pale coping on Summit.
+// mountain), kept clear of the road that passes underneath (and of a tunnel's
+// walls). Wood on Pinewood, stone with a pale coping on Summit, concrete on
+// Harbor.
 
 import * as THREE from 'three';
 import type { Track } from '../sim/track';
@@ -9,12 +10,13 @@ import type { BridgeStyle } from '../sim/trackData';
 import { BRIDGE_DECK_DEPTH } from '../sim/trackChecks';
 import { flatMaterial } from './materials';
 import { ribbon, wall } from './ribbons';
+import { TUNNEL_WALL_THICKNESS } from './tunnel';
 
 /** Bridge color by the crossover's style. */
 const STYLE_COLORS: Record<BridgeStyle, number> = {
   wood: 0xa8764f,
   stone: 0x9aa0a8,
-  concrete: 0xc9c9c9,
+  concrete: 0xcfd3da,
 };
 /** Stone parapets carry a lighter coping this much wider than the wall, units. */
 const COPING_COLOR = 0xc4c8ce;
@@ -55,13 +57,19 @@ function distanceToLowerRoad(track: Track, lower: number, x: number, z: number):
 function addPillars(scene: THREE.Scene, track: Track, lower: number, color: number): void {
   const halfWidth = track.definition.width / 2;
   const material = flatMaterial(color);
+  // Clear of the lower road, and of a tunnel's walls when it runs through one.
+  const tunnel = track.definition.kind === 'path' ? track.definition.data.tunnel : null;
+  const clearance = Math.max(
+    halfWidth + PILLAR_LOWER_ROAD_CLEARANCE,
+    tunnel ? tunnel.halfWidth + TUNNEL_WALL_THICKNESS + PILLAR_SIZE / 2 : 0,
+  );
   for (let i = 0; i < track.centerline.length; i += PILLAR_SPACING_SAMPLES) {
     if (track.bump[i] < PILLAR_MIN_BUMP) continue;
     for (const side of [-1, 1]) {
       const out = side * (halfWidth + PILLAR_OUTSET);
       const x = track.centerline[i].x + track.normals[i].x * out;
       const z = track.centerline[i].z + track.normals[i].z * out;
-      if (distanceToLowerRoad(track, lower, x, z) < halfWidth + PILLAR_LOWER_ROAD_CLEARANCE) {
+      if (distanceToLowerRoad(track, lower, x, z) < clearance) {
         continue;
       }
       const foot = track.terrain.height(x, z);

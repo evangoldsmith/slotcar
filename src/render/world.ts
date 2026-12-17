@@ -1,5 +1,6 @@
 // Builds the 3D world for a track: its surroundings (the demo's park, the
-// woods or the mountain) and the track itself, with a bridge where it crosses over. Returns
+// woods, the mountain or the town) and the track itself, with a bridge where
+// it crosses over (and on a street circuit, barriers, sidewalks and the tunnel). Returns
 // the scene, how far the camera must see, a step that animates the
 // scenery, and a way to free it.
 
@@ -7,10 +8,13 @@ import * as THREE from 'three';
 import type { Track } from '../sim/track';
 import { addBridge } from './bridge';
 import { disposeObject } from './dispose';
+import { addCity, CITY_CAMERA_FAR } from './environments/city';
 import { addMountain, MOUNTAIN_CAMERA_FAR } from './environments/mountain';
 import { addParkScenery, addSkyAndLights, PARK_CAMERA_FAR } from './environments/park';
 import { addWoods, WOODS_CAMERA_FAR } from './environments/woods';
+import { addStreetEdges } from './streetEdges';
 import { addTrackMesh } from './trackMesh';
+import { addTunnel } from './tunnel';
 
 export interface World {
   readonly scene: THREE.Scene;
@@ -36,6 +40,14 @@ export function buildWorld(track: Track): World {
     addTrackMesh(scene, track);
     addBridge(scene, track);
     cameraFar = MOUNTAIN_CAMERA_FAR;
+  } else if (definition.kind === 'path' && definition.theme === 'city') {
+    const data = definition.data;
+    animate = addCity(scene, track, data);
+    addTrackMesh(scene, track);
+    addStreetEdges(scene, track, data.barriers, data.sidewalks);
+    addTunnel(scene, data);
+    addBridge(scene, track);
+    cameraFar = CITY_CAMERA_FAR;
   } else {
     // Same build order as the demo.
     addSkyAndLights(scene);

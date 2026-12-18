@@ -39,6 +39,17 @@ export function bigTrophy(cupId: string): string {
   return `<svg viewBox="0 0 48 48" stroke="#1d2433" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M13 9H7a5 5 0 0 0 6.5 8.5M35 9h6a5 5 0 0 1-6.5 8.5" fill="none" stroke-width="2.4"/><path d="M12 5h24v10a12 12 0 0 1-24 0z" fill="#f5b800"/><path d="M15.5 8v6.5a8.5 8.5 0 0 0 4 7.2" fill="none" stroke="#fff3b0" stroke-width="2"/>${mark}<path d="M21 27h6l1 5h-8z" fill="#f5b800"/><rect x="15" y="32" width="18" height="6" rx="1.5" fill="#1d2433"/></svg>`;
 }
 
+/**
+ * A class badge with no rating, for rivals: they drive the class's pace car,
+ * whose rating can sit below the class it sets the pace for.
+ */
+export function levelBadge(classId: string): HTMLElement {
+  const badge = element('span', `class-badge class-${classId.toLowerCase()}`);
+  badge.setAttribute('aria-label', `Class ${classId}`);
+  badge.append(element('b', '', classId), 'Class');
+  return badge;
+}
+
 /** Short labels for the rounds. */
 export const ROUND_TAGS = ['QF', 'SF', 'F'] as const;
 

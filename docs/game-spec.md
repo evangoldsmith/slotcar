@@ -196,20 +196,21 @@ Every race is two cars, one per lane, over several laps, as in real slot racing.
 
 | Mode | What happens | Rewards |
 | --- | --- | --- |
-| Cup | On each track, beat a ladder of three rivals of rising skill. Each race is 5 laps; first across the line wins. | Coins; winning unlocks the next track and car |
+| Cup | An eight-driver knockout over three of the cup's tracks, at class B, A or S (see Cups). | Coins by place; winning opens the next cup level and the cup's tracks |
 | Quick race | One race: pick track, car, lane, rival, laps (3 / 5 / 10) and difficulty | Coins |
 | Time trial | Solo laps against your ghost, with bronze / silver / gold target times per track | Coins for each new medal |
 | Test track | Free driving at the Proving Ground (see Test track) | None |
-| Grand Championship | After all three cups: one race on each track against the hardest rival | Special paints |
+| Grand Championship | Later: after every cup: one race on each track against the hardest rival | Special paints |
 
-**Progression**
+**Cups**
 
-1. Start with the Civic and Pinewood Park.
-2. Win the Pinewood Cup: Summit Hill Climb unlocks and the M2 becomes free.
-3. Win the Summit Cup: Harbor Street Circuit unlocks and the 911 becomes free.
-4. Win the Harbor Cup: Grand Championship and special paints.
-
-Coins (about 400 for a race win, 150 for a loss, plus 50 per clean lap) let a player buy a car early instead of waiting for the cup.
+- Two cups of three tracks each: the **Pinecone Cup** (Pinewood Park, Summit Hill Climb, Harbor Street Circuit) and the **Carousel Cup** (Desert Canyon Run, The Living Room, Theme Park). Each runs at class B, A and S; the player enters with an owned car of that class.
+- A field of eight. The player is always seed 5; the seven rivals are named after racing legends (Max Firstappen, Ayrton Sennett and friends), seeded with one to five stars of skill, and drive their class's pace car for that track with a small build tweak (short gears, grip tyres and so on).
+- Quarter-final, semi-final and final, one on each of the cup's tracks, 3 laps each. Each round is two-car races; the other matches are simulated headless with the same physics. Lose a race and the cup ends, with a one-click retry and a fresh draw.
+- Places: winner 1st, beaten finalist 2nd, beaten semi-finalists 3rd–4th, beaten quarter-finalists 5th–8th. Ties inside a round go to the better best lap. Points 10 / 7 / 5 / 5 / 2 / 2 / 2 / 2.
+- Coins by place (1600 for a win down to 300), times 1.5 at class A and 2 at class S.
+- Unlocks come only from winning: a win opens the next class of the same cup, Pinecone B opens Carousel B, and a win opens any of the cup's tracks not yet open in quick race and time trial.
+- Cup data lives in `data/cups.json`; logic in `src/sim/cup/` and `src/progress/cupRules.ts`.
 
 **AI rivals**
 

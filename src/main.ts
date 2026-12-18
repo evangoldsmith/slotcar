@@ -284,7 +284,7 @@ const cupFlow = createCupFlow({
   startRace(race) {
     startSession({
       kind: 'race',
-      track: race.track,
+      track: raceTrackFor(race.track),
       player: race.player,
       rival: race.rival,
       laps: raceLaps(race.laps),

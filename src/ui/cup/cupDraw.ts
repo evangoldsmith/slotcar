@@ -9,7 +9,7 @@ import type { CupDriver } from '../../sim/cup/field';
 import { carIcon } from '../carArt';
 import { classBadge } from '../classBadge';
 import { button, element, screenHeader } from '../menuKit';
-import { fullName, ROUND_TAGS, stars, trackName, trackThumb } from './cupArt';
+import { fullName, levelBadge, ROUND_TAGS, stars, trackName, trackThumb } from './cupArt';
 
 export interface CupDrawContext {
   run: CupRun;
@@ -35,13 +35,15 @@ export function roundChips(run: CupRun, current: number): HTMLElement {
   return row;
 }
 
-function driverCard(driver: CupDriver): HTMLElement {
+function driverCard(driver: CupDriver, classId: string): HTMLElement {
   const card = element('div', 'cup-driver' + (driver.isPlayer ? ' you' : ''));
   const top = element('div', 'cup-driver-top');
   const rating = carRating(driver.car.stats);
   top.append(
     element('span', 'cup-seed', `Seed ${driver.seed}`),
-    classBadge({ carClass: classForRating(rating), rating }),
+    driver.isPlayer
+      ? classBadge({ carClass: classForRating(rating), rating })
+      : levelBadge(classId),
   );
   const paint = element('div', 'cup-driver-paint');
   paint.style.background = driver.paint.body;
@@ -69,7 +71,7 @@ export function buildCupDraw(ctx: CupDrawContext): HTMLElement[] {
   const head = element('div', 'cup-head');
   head.append(cupKicker(run), roundChips(run, 0));
   const grid = element('div', 'cup-field');
-  for (const driver of run.drivers) grid.append(driverCard(driver));
+  for (const driver of run.drivers) grid.append(driverCard(driver, run.classId));
   const match = playerMatch(run);
   const foot = element('div', 'cup-foot-row');
   if (match) {

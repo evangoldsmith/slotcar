@@ -73,7 +73,7 @@ function levelRow(ctx: CupSelectContext, cup: CupDefinition, classId: CarClassId
   text.append(element('b', '', `Class ${classId}`), element('small', '', note));
   const tag = fits
     ? element('span', 'cup-level-tag enter', won ? 'Race again' : 'Enter')
-    : element('span', 'cup-level-tag', `Needs a class ${classId} car`);
+    : element('span', 'cup-level-tag', `Needs ${classId} car`);
   row.append(letter, text);
   if (won) row.append(drawing('cup-level-trophy', trophy()));
   row.append(tag);

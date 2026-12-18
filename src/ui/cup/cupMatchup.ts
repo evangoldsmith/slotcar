@@ -17,7 +17,7 @@ import { formatLapTime } from '../format';
 import { button, element, screenHeader } from '../menuKit';
 import { trackBlurb } from '../trackArt';
 import { findTrack } from '../../sim/tracks';
-import { fullName, stars, trackName, trackThumb } from './cupArt';
+import { fullName, levelBadge, stars, trackName, trackThumb } from './cupArt';
 import { cupKicker } from './cupDraw';
 
 export interface CupMatchupContext {
@@ -45,7 +45,9 @@ function side(run: CupRun, who: CupDriver, lane: number, round: number): HTMLEle
   const top = element('div', 'cup-side-top');
   top.append(
     element('span', '', `Seed ${who.seed} · Lane ${lane}`),
-    element('span', '', String(carRating(who.car.stats))),
+    who.isPlayer
+      ? element('span', '', `Rating ${carRating(who.car.stats)}`)
+      : levelBadge(run.classId),
   );
   const paint = element('div', 'cup-side-paint');
   paint.style.background = who.paint.body;

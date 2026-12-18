@@ -1,9 +1,18 @@
 // The player's progress during play: coins, owned cars, open tracks, medals,
-// best time-trial laps and paints. Wraps the save data, applies the rules in
+// best time-trial laps, paints and parts. Wraps the save data, applies the rules in
 // progression.ts and hands every change to `persist` (localStorage in the
 // game, nothing in tests).
 
-import type { CarDefinition, CarPaint } from '../sim/carStats';
+import type { Build, CarDefinition, CarPaint } from '../sim/carStats';
+import {
+  cleanBuild,
+  findPart,
+  isBuildAllowed,
+  PARTS,
+  withPart,
+  type PartsCatalog,
+  type SlotId,
+} from '../sim/parts';
 import type { SaveData } from '../save/saveData';
 import {
   medalCoins,
@@ -42,26 +51,45 @@ export interface Progress {
   isTrackOpen(trackId: string): boolean;
   /** Pays out a one-player race and opens any tracks the win earns. */
   recordRace(trackId: string, outcome: RaceOutcome): RaceReward;
-  /** Records a time-trial lap and pays any new medals. */
+  /** Records a time-trial lap, with the parts fitted for it, and pays any new medals. */
   recordTrialLap(
     trackId: string,
     carId: string,
     lapTime: number,
     times: MedalTimes,
+    build?: Build,
   ): TrialLapReward;
   medal(trackId: string): Medal | null;
   /** Best time-trial lap on the track, seconds. */
   trialBest(trackId: string): number | null;
   paint(car: CarDefinition): CarPaint;
   setPaint(car: CarDefinition, paint: CarPaint): void;
+  /** The parts fitted to the car. */
+  build(car: CarDefinition): Build;
+  ownsPart(car: CarDefinition, partId: string): boolean;
+  /**
+   * Buys a part for an owned car and fits it, if there are coins enough and
+   * the build stays within the limit. Returns true if bought.
+   */
+  buyPart(car: CarDefinition, slot: SlotId, partId: string): boolean;
+  /**
+   * Fits a part already bought, or the stock part (null), if the build stays
+   * within the limit. Returns true if fitted.
+   */
+  fitPart(car: CarDefinition, slot: SlotId, partId: string | null): boolean;
 }
 
 export function createProgress(
   save: SaveData,
   persist: (save: SaveData) => void,
   config = PROGRESSION,
+  catalog: PartsCatalog = PARTS,
 ): Progress {
   const changed = () => persist(save);
+  const partsOf = (car: CarDefinition) => {
+    save.parts[car.id] ??= { owned: [], fitted: {} };
+    return save.parts[car.id];
+  };
 
   return {
     get coins() {
@@ -92,10 +120,10 @@ export function createProgress(
       changed();
       return { coins, openedTracks };
     },
-    recordTrialLap(trackId, carId, lapTime, times) {
+    recordTrialLap(trackId, carId, lapTime, times, build = {}) {
       const best = save.trialBests[trackId];
       const newBest = !best || lapTime < best.lapTime;
-      if (newBest) save.trialBests[trackId] = { carId, lapTime };
+      if (newBest) save.trialBests[trackId] = { carId, lapTime, build: { ...build } };
       const medals = newMedals(save.medals[trackId] ?? null, medalFor(lapTime, times));
       const coins = medalCoins(medals, config);
       if (medals.length > 0) save.medals[trackId] = medals[medals.length - 1];
@@ -109,6 +137,37 @@ export function createProgress(
     setPaint(car, paint) {
       save.paints[car.id] = { ...paint };
       changed();
+    },
+    build(car) {
+      const parts = save.parts[car.id];
+      if (!parts) return {};
+      const owned = Object.fromEntries(
+        Object.entries(parts.fitted).filter(([, partId]) => parts.owned.includes(partId)),
+      );
+      return cleanBuild(owned, catalog);
+    },
+    ownsPart: (car, partId) => save.parts[car.id]?.owned.includes(partId) ?? false,
+    buyPart(car, slot, partId) {
+      const part = findPart(slot, partId, catalog);
+      if (!part || !this.ownsCar(car) || this.ownsPart(car, partId)) return false;
+      if (save.coins < part.price) return false;
+      if (!isBuildAllowed(withPart(this.build(car), slot, partId), catalog)) return false;
+      save.coins -= part.price;
+      const parts = partsOf(car);
+      parts.owned.push(partId);
+      parts.fitted[slot] = partId;
+      changed();
+      return true;
+    },
+    fitPart(car, slot, partId) {
+      if (partId !== null && (!findPart(slot, partId, catalog) || !this.ownsPart(car, partId))) {
+        return false;
+      }
+      if (!isBuildAllowed(withPart(this.build(car), slot, partId), catalog)) return false;
+      const parts = partsOf(car);
+      parts.fitted = { ...withPart(parts.fitted, slot, partId) };
+      changed();
+      return true;
     },
   };
 }

@@ -151,7 +151,9 @@ describe('save data', () => {
     );
     expect(loaded.coins).toBe(300);
     expect(loaded.ownedCars).toEqual([STARTER_CAR_ID, 'm3']);
-    expect(loaded.trialBests).toEqual({ 'pinewood-park': { carId: 'm3', lapTime: 15.2 } });
+    expect(loaded.trialBests).toEqual({
+      'pinewood-park': { carId: 'm3', lapTime: 15.2, build: {} },
+    });
     expect(loaded.paints).toEqual({ m3: paint });
   });
 
@@ -171,7 +173,9 @@ describe('save data', () => {
     expect(loaded.coins).toBe(0);
     expect(loaded.ownedCars).toEqual([STARTER_CAR_ID, 'm3']);
     expect(loaded.medals).toEqual({ 'pinewood-park': 'gold' });
-    expect(loaded.trialBests).toEqual({ 'pinewood-park': { carId: 'm3', lapTime: 15.2 } });
+    expect(loaded.trialBests).toEqual({
+      'pinewood-park': { carId: 'm3', lapTime: 15.2, build: {} },
+    });
     expect(loaded.paints).toEqual({});
   });
 });

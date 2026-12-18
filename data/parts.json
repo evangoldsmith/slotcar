@@ -1,0 +1,132 @@
+{
+  "buildPointLimit": 3,
+  "slots": [
+    {
+      "id": "engine",
+      "name": "Engine",
+      "parts": [
+        {
+          "id": "street-tune",
+          "name": "Street tune",
+          "blurb": "Intake, exhaust and a remap. More power, harder to hold.",
+          "effect": { "speed": 1, "acceleration": 1, "handling": -1 },
+          "price": 600
+        },
+        {
+          "id": "race-engine",
+          "name": "Race engine",
+          "blurb": "A big jump in power and a handful in the corners.",
+          "effect": { "speed": 2, "acceleration": 2, "handling": -2 },
+          "price": 1400
+        }
+      ]
+    },
+    {
+      "id": "gearbox",
+      "name": "Gearbox",
+      "parts": [
+        {
+          "id": "short-gears",
+          "name": "Short gears",
+          "blurb": "Rockets out of corners, runs out of revs on the straights.",
+          "effect": { "speed": -1, "acceleration": 2, "handling": 0 },
+          "price": 500
+        },
+        {
+          "id": "long-gears",
+          "name": "Long gears",
+          "blurb": "Slow to wind up, with a higher top speed.",
+          "effect": { "speed": 2, "acceleration": -2, "handling": 0 },
+          "price": 500
+        }
+      ]
+    },
+    {
+      "id": "tires",
+      "name": "Tires",
+      "parts": [
+        {
+          "id": "sport-tires",
+          "name": "Sport tires",
+          "blurb": "A grippier compound with a little more rolling drag.",
+          "effect": { "speed": -1, "acceleration": 0, "handling": 1 },
+          "price": 400
+        },
+        {
+          "id": "racing-slicks",
+          "name": "Racing slicks",
+          "blurb": "Huge grip, sticky and slow to roll.",
+          "effect": { "speed": -1, "acceleration": -1, "handling": 2 },
+          "price": 1000
+        },
+        {
+          "id": "low-drag-tires",
+          "name": "Low-drag tires",
+          "blurb": "A hard compound for long straights.",
+          "effect": { "speed": 1, "acceleration": 0, "handling": -1 },
+          "price": 400
+        }
+      ]
+    },
+    {
+      "id": "suspension",
+      "name": "Suspension",
+      "parts": [
+        {
+          "id": "coilovers",
+          "name": "Coilovers",
+          "blurb": "Lowered and flat through corners, with wheelspin off the line.",
+          "effect": { "speed": 0, "acceleration": -1, "handling": 2 },
+          "price": 900
+        },
+        {
+          "id": "soft-raised",
+          "name": "Soft and raised",
+          "blurb": "Squats and launches, rolls in the corners.",
+          "effect": { "speed": 0, "acceleration": 1, "handling": -1 },
+          "price": 500
+        }
+      ]
+    },
+    {
+      "id": "weight",
+      "name": "Weight",
+      "parts": [
+        {
+          "id": "stripped-interior",
+          "name": "Stripped interior",
+          "blurb": "Lighter and quicker, with less weight holding it in the slot.",
+          "effect": { "speed": 0, "acceleration": 2, "handling": -1 },
+          "price": 800
+        },
+        {
+          "id": "ballast",
+          "name": "Ballast",
+          "blurb": "Planted, but slower to pick up speed.",
+          "effect": { "speed": 0, "acceleration": -1, "handling": 1 },
+          "price": 300
+        }
+      ]
+    },
+    {
+      "id": "aero",
+      "name": "Aero",
+      "parts": [
+        {
+          "id": "big-wing",
+          "name": "Big wing",
+          "blurb": "Downforce for the corners costs speed on the straights.",
+          "effect": { "speed": -1, "acceleration": 0, "handling": 2 },
+          "price": 1200
+        },
+        {
+          "id": "low-drag-kit",
+          "name": "Low-drag kit",
+          "blurb": "A smooth underbody and a small lip.",
+          "effect": { "speed": 1, "acceleration": 0, "handling": -1 },
+          "price": 700
+        }
+      ]
+    }
+  ]
+}

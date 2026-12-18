@@ -1,12 +1,13 @@
-// Builds the right model for a car, in its paint, and makes translucent
+// Builds the right model for a car, in its paint and with its parts, and makes translucent
 // ghost copies of models for the test track's ghost lap.
 
 import * as THREE from 'three';
-import type { CarModelId, CarPaint } from '../../sim/carStats';
+import type { Build, CarModelId, CarPaint } from '../../sim/carStats';
 import { createCivicModel } from './civic';
 import { createDemoCarModel } from './demoCar';
 import { createM3Model } from './m3';
 import type { CarModel } from './parts';
+import { applyPartLooks } from './partLooks';
 import { createPorsche911Model } from './porsche911';
 
 export type { CarModel } from './parts';
@@ -21,13 +22,16 @@ const BUILDERS: Record<CarModelId, (paint: CarPaint) => CarModel> = {
   demo: createDemoCarModel,
 };
 
-export function createCarModel(model: CarModelId, paint: CarPaint): CarModel {
-  return BUILDERS[model](paint);
+/** The car in its paint, with the look of any fitted parts. */
+export function createCarModel(model: CarModelId, paint: CarPaint, build: Build = {}): CarModel {
+  const car = BUILDERS[model](paint);
+  applyPartLooks(car, build, paint);
+  return car;
 }
 
 /** A see-through version of a car that casts no shadow. */
-export function createGhostModel(model: CarModelId, paint: CarPaint): CarModel {
-  const ghost = createCarModel(model, paint);
+export function createGhostModel(model: CarModelId, paint: CarPaint, build: Build = {}): CarModel {
+  const ghost = createCarModel(model, paint, build);
   ghost.root.traverse((object) => {
     if (!(object instanceof THREE.Mesh)) return;
     object.castShadow = false;

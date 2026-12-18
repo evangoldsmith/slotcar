@@ -1,26 +1,40 @@
-// The garage panel: pick one of the three cars, see its stats, buy it with
-// coins if it isn't owned yet, choose body color, accent color and race
-// number, then take it to the test track (any car, owned or not) or into a
-// race (owned cars). The 3D turntable is drawn by render/garageScene.ts; this
-// file is only the DOM.
+// The garage screen ("Workshop"): the car list on the left, the chosen car
+// turning on the 3D turntable in the middle with its stats below, and a panel
+// on the right with two tabs: Paint (colors and number) and Parts (six slots,
+// each with a stock part and upgrades to buy and fit). Picking a part shows
+// it on the stat bars and on the car before you buy it, and the test track
+// drives that preview. The turntable itself is render/garageScene.ts; this
+// file holds the screen's state and builds the DOM.
 
-import type { CarDefinition, CarPaint } from '../sim/carStats';
-import { isValidRaceNumber } from '../sim/carStats';
-import { cornerSafeSpeed } from '../sim/physics';
-import { STAT_MAX } from '../sim/tuning';
-import { byId } from './dom';
-import { MPH_PER_UNIT_SPEED } from './format';
-import { PALETTE, type PaintStore } from './paints';
+import type { Build, CarDefinition, CarPaint } from '../sim/carStats';
+import {
+  buildPoints,
+  buildStats,
+  carWithBuild,
+  findPart,
+  isBuildAllowed,
+  PARTS,
+  withPart,
+  type SlotId,
+} from '../sim/parts';
 import type { Progress } from '../progress/progress';
-import { carStatusText, coinBadge, formatCoins } from './unlocks';
+import { byId } from './dom';
+import { carCard, partsPanel, paintPanel, statsCard } from './garagePanels';
+import { BACK_ICON } from './menuArt';
+import { button, element, iconButton } from './menuKit';
+import type { PaintStore } from './paints';
+import { coinBadge, formatCoins } from './unlocks';
 
-/** Corner radius used for the "corner speed" figure, as in the spec's roster table, units. */
-const REFERENCE_CORNER_RADIUS = 10;
+/** How far a drag across the stage turns the car, radians per CSS pixel. */
+const DRAG_TURN_PER_PIXEL = 0.01;
 
 export interface GarageActions {
-  /** The shown car or its paint changed. */
-  preview(car: CarDefinition, paint: CarPaint): void;
-  testDrive(car: CarDefinition): void;
+  /** The shown car, its paint or its (previewed) parts changed. */
+  preview(car: CarDefinition, paint: CarPaint, build: Build): void;
+  /** Turn the turntable by hand, radians. */
+  turn(radians: number): void;
+  /** Drive the car on the test track with this build (the preview, if allowed). */
+  testDrive(car: CarDefinition, build: Build): void;
   race(car: CarDefinition): void;
   close(): void;
 }
@@ -31,31 +45,11 @@ export interface Garage {
   readonly isOpen: boolean;
   /** The car currently shown. */
   readonly selected: CarDefinition;
-  /** The part of the window the panel leaves free, for the turntable. */
+  /** The stage between the panels, where the turntable is drawn. */
   freeArea(): DOMRect;
 }
 
-function element<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className = '',
-  text = '',
-): HTMLElementTagNameMap[K] {
-  const el = document.createElement(tag);
-  if (className) el.className = className;
-  if (text) el.textContent = text;
-  return el;
-}
-
-function statRow(label: string, value: number, note: string): HTMLElement {
-  const row = element('div', 'stat-row');
-  row.append(element('span', 'stat-label', label));
-  const bar = element('span', 'stat-bar');
-  bar.setAttribute('role', 'meter');
-  bar.setAttribute('aria-label', `${label} ${value} of ${STAT_MAX}`);
-  for (let i = 1; i <= STAT_MAX; i++) bar.append(element('i', i <= value ? 'on' : ''));
-  row.append(bar, element('span', 'stat-value', String(value)), element('span', 'stat-note', note));
-  return row;
-}
+type Tab = 'paint' | 'parts';
 
 export function createGarage(
   cars: readonly CarDefinition[],
@@ -64,149 +58,211 @@ export function createGarage(
   actions: GarageActions,
 ): Garage {
   const root = byId('garage');
-  // The panel itself never scrolls; this inner box does. A scrolling panel
-  // fixed over the WebGL canvas made Chrome stop updating the canvas above it.
-  const content = element('div', 'garage-scroll');
-  root.replaceChildren(content);
+  const layout = element('div', 'garage-layout');
+  root.replaceChildren(layout);
   let selected = cars[0];
   let open = false;
+  let tab: Tab = 'parts';
+  let slot: SlotId = PARTS.slots[0].id;
+  /** The part being looked at in the slot; undefined while it is the fitted one. */
+  let previewing: string | null | undefined;
 
   // Clicks on swatches and buttons must not count as throttle presses or keep focus.
   root.addEventListener('click', (e) => {
-    const button = (e.target as Element).closest('button');
-    if (button && e.detail) button.blur();
+    const target = (e.target as Element).closest('button');
+    if (target && e.detail) target.blur();
   });
 
-  function swatches(kind: 'body' | 'accent', paint: CarPaint): HTMLElement {
-    const row = element('div', 'swatches');
-    row.setAttribute('role', 'radiogroup');
-    row.setAttribute('aria-label', kind === 'body' ? 'Body color' : 'Accent color');
-    for (const { name, color } of PALETTE) {
-      const swatch = element('button', 'swatch');
-      swatch.type = 'button';
-      swatch.style.background = color;
-      swatch.title = name;
-      swatch.setAttribute('role', 'radio');
-      swatch.setAttribute('aria-label', name);
-      swatch.setAttribute('aria-checked', String(paint[kind] === color));
-      swatch.onclick = () => updatePaint({ ...paint, [kind]: color });
-      row.append(swatch);
-    }
-    return row;
-  }
+  // The stage stays the same element across redraws, so a drag survives them.
+  const stage = element('div', 'garage-stage');
+  const stageTitle = element('div', 'stage-title');
+  const hint = element('p', 'stage-hint', 'Drag to turn the car');
+  stage.append(stageTitle, hint);
+  let dragX: number | null = null;
+  stage.addEventListener('pointerdown', (e) => {
+    dragX = e.clientX;
+    stage.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener('pointermove', (e) => {
+    if (dragX === null) return;
+    actions.turn((e.clientX - dragX) * DRAG_TURN_PER_PIXEL);
+    dragX = e.clientX;
+  });
+  const endDrag = () => {
+    dragX = null;
+  };
+  stage.addEventListener('pointerup', endDrag);
+  stage.addEventListener('pointercancel', endDrag);
 
-  function numberPicker(paint: CarPaint): HTMLElement {
-    const row = element('div', 'number-picker');
-    const step = (delta: number) => {
-      const next = ((paint.number - 1 + delta + 99) % 99) + 1;
-      if (isValidRaceNumber(next)) updatePaint({ ...paint, number: next });
-    };
-    const minus = element('button', 'ui-btn small', '−');
-    minus.type = 'button';
-    minus.setAttribute('aria-label', 'Lower race number');
-    minus.onclick = () => step(-1);
-    const plus = element('button', 'ui-btn small', '+');
-    plus.type = 'button';
-    plus.setAttribute('aria-label', 'Higher race number');
-    plus.onclick = () => step(1);
-    const value = element('span', 'number-value', String(paint.number).padStart(2, '0'));
-    value.setAttribute('aria-live', 'polite');
-    row.append(minus, value, plus);
-    return row;
-  }
+  const fittedBuild = () => progress.build(selected);
+  const previewBuild = (): Build =>
+    previewing === undefined ? fittedBuild() : withPart(fittedBuild(), slot, previewing);
 
-  function updatePaint(paint: CarPaint): void {
-    paints.set(selected, paint);
-    actions.preview(selected, paint);
+  function show(): void {
+    actions.preview(selected, paints.get(selected), previewBuild());
     render();
   }
 
   function select(car: CarDefinition): void {
     selected = car;
-    actions.preview(car, paints.get(car));
-    render();
+    previewing = undefined;
+    show();
+  }
+
+  function changePaint(paint: CarPaint): void {
+    paints.set(selected, paint);
+    show();
+  }
+
+  /** The button under the parts list: buy, fit, or why not. */
+  function partAction(): HTMLButtonElement {
+    const fitted = fittedBuild()[slot] ?? null;
+    const target = previewing === undefined ? fitted : previewing;
+    const part = target === null ? null : findPart(slot, target);
+    const name = part?.name ?? 'stock part';
+    const allowed = isBuildAllowed(previewBuild());
+    const owned = target === null || progress.ownsPart(selected, target);
+    const action = button('', 'big-btn primary part-action', () => {
+      const done = owned
+        ? progress.fitPart(selected, slot, target)
+        : progress.buyPart(selected, slot, target as string);
+      if (done) {
+        previewing = undefined;
+        show();
+      }
+    });
+    const disable = (text: string) => {
+      action.textContent = text;
+      action.disabled = true;
+      return action;
+    };
+    if (target === fitted) return disable(part ? `${part.name} fitted` : 'Stock part fitted');
+    if (!progress.ownsCar(selected)) return disable('Buy the car first');
+    if (!allowed) return disable(`Over the +${PARTS.buildPointLimit} limit`);
+    if (owned) {
+      action.textContent = target === null ? 'Fit the stock part' : `Fit ${name}`;
+      return action;
+    }
+    const price = part?.price ?? 0;
+    if (progress.coins < price) return disable(`Need ${formatCoins(price - progress.coins)} more`);
+    action.textContent = `Buy and fit · ${formatCoins(price)}`;
+    return action;
   }
 
   function render(): void {
-    const paint = paints.get(selected);
-    const unlocked = progress.ownsCar(selected);
-    content.replaceChildren();
+    const owned = progress.ownsCar(selected);
+    const fitted = fittedBuild();
+    const preview = previewBuild();
 
-    const header = element('div', 'garage-head');
-    header.append(element('h2', '', 'Garage'), coinBadge('span', progress.coins));
-    const close = element('button', 'ui-btn', '✕');
-    close.type = 'button';
-    close.setAttribute('aria-label', 'Close garage');
-    close.title = 'Close (G)';
-    close.onclick = actions.close;
-    header.append(close);
-
-    const tabs = element('div', 'car-tabs');
+    const head = element('div', 'garage-top');
+    const badge = element('h2', 'title-badge small', 'Garage');
+    const tabs = element('div', 'segmented garage-tabs');
     tabs.setAttribute('role', 'tablist');
+    tabs.setAttribute('aria-label', 'Garage tabs');
+    for (const [id, label] of [
+      ['paint', 'Paint'],
+      ['parts', 'Parts'],
+    ] as const) {
+      const t = button(label, 'seg', () => {
+        tab = id;
+        render();
+      });
+      t.setAttribute('role', 'tab');
+      t.setAttribute('aria-selected', String(tab === id));
+      t.setAttribute('aria-checked', String(tab === id));
+      tabs.append(t);
+    }
+    head.append(
+      iconButton('Close garage', BACK_ICON, actions.close),
+      badge,
+      tabs,
+      element('div', 'spacer'),
+      coinBadge('span', progress.coins),
+    );
+
+    const list = element('div', 'garage-cars');
+    list.setAttribute('role', 'tablist');
+    list.setAttribute('aria-label', 'Cars');
     for (const car of cars) {
-      const tab = element('button', 'car-tab', car.shortName);
-      tab.type = 'button';
-      tab.setAttribute('role', 'tab');
-      tab.setAttribute('aria-selected', String(car === selected));
-      if (!progress.ownsCar(car)) {
-        tab.classList.add('locked');
-        tab.append(element('span', 'lock', '🔒'));
-      }
-      tab.onclick = () => select(car);
-      tabs.append(tab);
+      const points = buildPoints(progress.build(car));
+      const note = progress.ownsCar(car) ? (points ? `Owned · build +${points}` : 'Owned') : null;
+      list.append(carCard(car, note, progress.price(car), car === selected, () => select(car)));
     }
 
-    const { physics, stats } = selected;
-    const topSpeed = Math.round(physics.topSpeed * MPH_PER_UNIT_SPEED);
-    const cornerSpeed = Math.round(
-      cornerSafeSpeed(1 / REFERENCE_CORNER_RADIUS, physics.grip) * MPH_PER_UNIT_SPEED,
-    );
-    const info = element('div', 'car-info' + (unlocked ? '' : ' locked'));
-    info.append(
+    const names = Object.entries(preview)
+      .map(([slotId, partId]) => findPart(slotId, partId)?.name)
+      .filter((n): n is string => !!n);
+    stageTitle.replaceChildren(
       element('h3', '', selected.name),
-      element('p', 'unlock', (unlocked ? '' : 'Locked: ') + carStatusText(selected, progress)),
-      statRow('Speed', stats.speed, `${topSpeed} mph top`),
-      statRow('Accel', stats.acceleration, ''),
-      statRow('Handling', stats.handling, `${cornerSpeed} mph corners`),
+      element('p', '', names.length ? names.join(' · ') : 'Stock build'),
+    );
+    const centre = element('div', 'garage-centre');
+    centre.append(
+      stage,
+      statsCard(
+        buildStats(selected.stats, fitted),
+        buildStats(selected.stats, preview),
+        carWithBuild(selected, preview),
+        {
+          now: buildPoints(fitted),
+          next: buildPoints(preview),
+          limit: PARTS.buildPointLimit,
+        },
+      ),
     );
 
-    const paintBox = element('div', 'paint');
-    paintBox.append(
-      element('div', 'paint-label', 'Body'),
-      swatches('body', paint),
-      element('div', 'paint-label', 'Accent'),
-      swatches('accent', paint),
-      element('div', 'paint-label', 'Number'),
-      numberPicker(paint),
-    );
-
-    const actionsRow = element('div', 'garage-actions');
-    const test = element('button', 'big-btn', 'Test track');
-    test.type = 'button';
-    test.onclick = () => actions.testDrive(selected);
-    const race = element('button', 'big-btn primary', unlocked ? 'Race' : 'Race 🔒');
-    race.type = 'button';
-    race.disabled = !unlocked;
-    race.title = unlocked ? 'Race the rival' : 'Locked: buy it, or try it on the test track';
-    race.onclick = () => actions.race(selected);
-    actionsRow.append(test, race);
-    const price = progress.price(selected);
-    if (!unlocked && price !== null) {
-      const short = price - progress.coins;
-      const buy = element(
-        'button',
-        'big-btn buy',
-        short > 0 ? `Need ${formatCoins(short)} more` : `Buy for ${formatCoins(price)}`,
+    const panel = element('div', 'garage-panel');
+    const scroll = element('div', 'garage-panel-scroll');
+    if (tab === 'paint') {
+      scroll.append(paintPanel(paints.get(selected), changePaint));
+    } else {
+      scroll.append(
+        partsPanel({
+          fitted,
+          slot,
+          previewing: previewing === undefined ? (fitted[slot] ?? null) : previewing,
+          owns: (partId) => progress.ownsPart(selected, partId),
+          pickSlot(next) {
+            slot = next;
+            previewing = undefined;
+            show();
+          },
+          pickPart(partId) {
+            previewing = partId === (fitted[slot] ?? null) ? undefined : partId;
+            show();
+          },
+        }),
       );
-      buy.type = 'button';
-      buy.disabled = short > 0;
-      buy.onclick = () => {
-        if (progress.buyCar(selected)) render();
-      };
-      actionsRow.append(buy);
     }
+    const bottom = element('div', 'garage-actions');
+    if (tab === 'parts') bottom.append(partAction());
+    const test = button('Test track', 'big-btn', () =>
+      actions.testDrive(selected, isBuildAllowed(preview) ? preview : fitted),
+    );
+    const race = button(owned ? 'Race' : 'Race 🔒', 'big-btn primary', () =>
+      actions.race(selected),
+    );
+    race.disabled = !owned;
+    race.title = owned ? 'Race the rival' : 'Locked: buy it, or try it on the test track';
+    const row = element('div', 'garage-drive');
+    row.append(test, race);
+    bottom.append(row);
+    const price = progress.price(selected);
+    if (!owned && price !== null) {
+      const short = price - progress.coins;
+      const buy = button(
+        short > 0 ? `Need ${formatCoins(short)} more` : `Buy for ${formatCoins(price)}`,
+        'big-btn buy',
+        () => {
+          if (progress.buyCar(selected)) render();
+        },
+      );
+      buy.disabled = short > 0;
+      bottom.append(buy);
+    }
+    panel.append(scroll, bottom);
 
-    content.append(header, tabs, info, paintBox, actionsRow);
+    layout.replaceChildren(head, list, centre, panel);
   }
 
   return {
@@ -228,11 +284,8 @@ export function createGarage(
       return selected;
     },
     freeArea() {
-      const panel = root.getBoundingClientRect();
-      const wide = innerWidth > innerHeight;
-      return wide
-        ? new DOMRect(0, 0, Math.max(1, panel.left), innerHeight)
-        : new DOMRect(0, 0, innerWidth, Math.max(1, panel.top));
+      const rect = stage.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0 ? rect : new DOMRect(0, 0, innerWidth, innerHeight);
     },
   };
 }

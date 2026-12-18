@@ -46,9 +46,16 @@ describe('stat mapping', () => {
 });
 
 describe('car data', () => {
-  it('has unique ids and the three garage cars in order', () => {
+  it('has unique ids and the six garage cars in order', () => {
     expect(new Set(CARS.map((c) => c.id)).size).toBe(CARS.length);
-    expect(GARAGE_CARS.map((c) => c.id)).toEqual(['civic-type-r', 'm3', '911']);
+    expect(GARAGE_CARS.map((c) => c.id)).toEqual([
+      'civic-type-r',
+      'mx5',
+      'm3',
+      'gtr',
+      '911',
+      'f40',
+    ]);
     expect(getCar(STARTER_CAR_ID).unlock).toEqual({ type: 'starter' });
     expect(getCar(DEMO_CAR_ID).inGarage).toBe(false);
   });
@@ -75,6 +82,7 @@ describe('car data', () => {
     expect(() =>
       parseCarDefinition({ ...good, defaultPaint: { ...good.defaultPaint, body: 'red' } }),
     ).toThrow(/body/);
-    expect(() => parseCarDefinition({ ...good, unlock: { type: 'cup' } })).toThrow(/cup/);
+    expect(() => parseCarDefinition({ ...good, unlock: { type: 'buy' } })).toThrow(/coins/);
+    expect(() => parseCarDefinition({ ...good, unlock: { type: 'cup' } })).toThrow(/buy/);
   });
 });

@@ -1,0 +1,19 @@
+{
+  "classes": [
+    {
+      "id": "B",
+      "maxRating": 669,
+      "paceCar": { "speed": 5, "acceleration": 4, "handling": 4 }
+    },
+    {
+      "id": "A",
+      "maxRating": 717,
+      "paceCar": { "speed": 7, "acceleration": 5, "handling": 4 }
+    },
+    {
+      "id": "S",
+      "maxRating": null,
+      "paceCar": { "speed": 8, "acceleration": 7, "handling": 4 }
+    }
+  ]
+}

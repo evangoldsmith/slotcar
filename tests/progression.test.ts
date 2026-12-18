@@ -42,19 +42,29 @@ describe('track unlocks', () => {
     expect(progress.isTrackOpen('pinewood-park')).toBe(true);
     expect(progress.isTrackOpen('summit-hill-climb')).toBe(false);
     expect(
-      progress.recordRace('pinewood-park', { won: false, cleanLaps: 5, difficulty: 'hard' }),
-    ).toEqual({ coins: 600, openedTracks: [] });
+      progress.recordRace('pinewood-park', {
+        won: false,
+        cleanLaps: 5,
+        difficulty: 'hard',
+        carClass: 'B',
+      }),
+    ).toEqual({ coins: 600, openedTracks: [], stageWin: false, openedClasses: [] });
     const win = progress.recordRace('pinewood-park', {
       won: true,
       cleanLaps: 5,
       difficulty: 'normal',
+      carClass: 'B',
     });
     expect(win.openedTracks).toEqual(['summit-hill-climb']);
     expect(progress.isTrackOpen('summit-hill-climb')).toBe(true);
     // A second win opens nothing new.
     expect(
-      progress.recordRace('pinewood-park', { won: true, cleanLaps: 0, difficulty: 'normal' })
-        .openedTracks,
+      progress.recordRace('pinewood-park', {
+        won: true,
+        cleanLaps: 0,
+        difficulty: 'normal',
+        carClass: 'B',
+      }).openedTracks,
     ).toEqual([]);
     expect(save.coins).toBe(600 + 650 + 400);
   });
@@ -109,6 +119,9 @@ describe('cars', () => {
     expect(progress.price(m3)).toBe(2000);
     expect(progress.buyCar(m3)).toBe(false);
     save.coins = 2100;
+    // The M3 is class A, which opens once the class B stage is won.
+    expect(progress.buyCar(m3)).toBe(false);
+    save.classWins.B = ['pinewood-park', 'summit-hill-climb', 'harbor-street-circuit'];
     expect(progress.buyCar(m3)).toBe(true);
     expect(progress.coins).toBe(100);
     expect(progress.ownsCar(m3)).toBe(true);
@@ -120,7 +133,12 @@ describe('save data', () => {
   it('survives a JSON round trip and saves on every change', () => {
     const saved: string[] = [];
     const progress = createProgress(fresh(), (s) => saved.push(JSON.stringify(s)));
-    progress.recordRace('pinewood-park', { won: true, cleanLaps: 3, difficulty: 'normal' });
+    progress.recordRace('pinewood-park', {
+      won: true,
+      cleanLaps: 3,
+      difficulty: 'normal',
+      carClass: 'B',
+    });
     progress.setPaint(getCar('m3'), { body: '#ff4d4d', accent: '#1d2433', number: 7 });
     expect(saved).toHaveLength(2);
     const loaded = migrateSave(JSON.parse(saved[1]), STARTER_CAR_ID, 0);
@@ -180,28 +198,82 @@ describe('save data', () => {
   });
 });
 
+describe('class stages', () => {
+  const win = (carClass: 'B' | 'A' | 'S', difficulty: 'easy' | 'normal' | 'hard' = 'normal') => ({
+    won: true,
+    cleanLaps: 0,
+    difficulty,
+    carClass,
+  });
+
+  it('opens class A for purchase once every track is won in class B on Normal or Hard', () => {
+    const progress = progressOf(fresh());
+    expect(progress.isClassOpen('B')).toBe(true);
+    expect(progress.isClassOpen('A')).toBe(false);
+    // Easy wins and losses don't count.
+    expect(progress.recordRace('pinewood-park', win('B', 'easy')).stageWin).toBe(false);
+    expect(progress.recordRace('pinewood-park', win('B')).stageWin).toBe(true);
+    expect(progress.recordRace('pinewood-park', win('B')).stageWin).toBe(false);
+    progress.recordRace('summit-hill-climb', win('B'));
+    expect(progress.stage('B')).toEqual({
+      won: ['pinewood-park', 'summit-hill-climb'],
+      tracks: ['pinewood-park', 'summit-hill-climb', 'harbor-street-circuit'],
+      done: false,
+    });
+    expect(progress.recordRace('harbor-street-circuit', win('B')).openedClasses).toEqual(['A']);
+    expect(progress.isClassOpen('A')).toBe(true);
+    expect(progress.isClassOpen('S')).toBe(false);
+  });
+
+  it('counts wins for the class the car raced in, so a built-up car can open a higher class', () => {
+    const progress = progressOf(fresh());
+    for (const track of ['pinewood-park', 'summit-hill-climb', 'harbor-street-circuit']) {
+      progress.recordRace(track, win('A'));
+    }
+    expect(progress.stage('B').done).toBe(false);
+    expect(progress.isClassOpen('S')).toBe(true);
+    // Class A stays shut until class B's stage, or a higher one, is won: here A's is.
+    expect(progress.isClassOpen('A')).toBe(true);
+  });
+
+  it('keeps an S car off sale until class A is beaten', () => {
+    const save = fresh();
+    const progress = progressOf(save);
+    save.coins = 100000;
+    expect(progress.buyCar(getCar('f40'))).toBe(false);
+    save.classWins.A = ['pinewood-park', 'summit-hill-climb', 'harbor-street-circuit'];
+    expect(progress.buyCar(getCar('f40'))).toBe(true);
+  });
+});
+
 describe('the path from the Civic to the 911', () => {
-  it('lets a new player buy the M3 and then the 911 from race coins', () => {
+  it('lets a new player win the class stages and buy the M3 and then the 911 from race coins', () => {
     const progress = progressOf(fresh());
     const m3 = getCar('m3');
     const porsche = getCar('911');
-    // A new player who wins on Normal with three clean laps, and loses every third race.
+    const tracks = ['pinewood-park', 'summit-hill-climb', 'harbor-street-circuit'];
+    // A new player who wins on Normal with three clean laps and loses every fourth race,
+    // going round the tracks in their best car.
     const races: number[] = [];
     let race = 0;
-    for (const car of [m3, porsche]) {
+    for (const [car, carClass] of [
+      [m3, 'B'],
+      [porsche, 'A'],
+    ] as const) {
       while (!progress.buyCar(car)) {
         race++;
-        progress.recordRace('pinewood-park', {
-          won: race % 3 !== 0,
+        progress.recordRace(tracks[race % tracks.length], {
+          won: race % 4 !== 0,
           cleanLaps: 3,
           difficulty: 'normal',
+          carClass,
         });
-        expect(race).toBeLessThan(40);
+        expect(race).toBeLessThan(60);
       }
       races.push(race);
     }
     expect(progress.ownsCar(m3) && progress.ownsCar(porsche)).toBe(true);
-    // Five-lap races at Pinewood (about 1.5 minutes each): the M3 after 5, the 911 after 15.
+    // About 1.5 minutes a race: the M3 after 5 races, the 911 after 15.
     expect(races).toEqual([5, 15]);
   });
 });

@@ -1,0 +1,10 @@
+{
+  "id": "mx5",
+  "name": "Mazda MX-5",
+  "shortName": "MX-5",
+  "model": "miata",
+  "inGarage": true,
+  "stats": { "speed": 2, "acceleration": 3, "handling": 9 },
+  "unlock": { "type": "buy", "coins": 1000 },
+  "defaultPaint": { "body": "#d7263d", "accent": "#1d2433", "number": 5 }
+}

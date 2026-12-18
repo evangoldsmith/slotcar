@@ -37,8 +37,11 @@ export interface CarPhysics {
   tailOutScale: number;
 }
 
-/** How a car is unlocked. Progression arrives in M5; until then only the text is shown. */
-export type CarUnlock = { type: 'starter' } | { type: 'cup'; cup: string; coins: number };
+/**
+ * How a car is unlocked: the starter is owned from the start, the others are
+ * bought for coins once their class is open (see carClass.ts).
+ */
+export type CarUnlock = { type: 'starter' } | { type: 'buy'; coins: number };
 
 /** A car's paint as stored in JSON: CSS hex colors and a race number from 1 to 99. */
 export interface CarPaint {
@@ -54,7 +57,7 @@ export interface CarPaint {
 export type Build = Readonly<Record<string, string>>;
 
 /** Which code-built model draws the car. */
-export type CarModelId = 'civic' | 'm3' | '911' | 'demo';
+export type CarModelId = 'civic' | 'miata' | 'm3' | 'skyline' | '911' | 'f40' | 'demo';
 
 export interface CarDefinition {
   id: string;
@@ -84,7 +87,7 @@ export function carPhysics(stats: CarStats): CarPhysics {
   };
 }
 
-const MODEL_IDS: readonly CarModelId[] = ['civic', 'm3', '911', 'demo'];
+const MODEL_IDS: readonly CarModelId[] = ['civic', 'miata', 'm3', 'skyline', '911', 'f40', 'demo'];
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 const MIN_RACE_NUMBER = 1;
 const MAX_RACE_NUMBER = 99;
@@ -125,12 +128,10 @@ export function parseCarDefinition(json: unknown): CarDefinition {
   }
 
   const unlock = raw.unlock as Record<string, unknown> | undefined;
-  if (unlock?.type === 'cup') {
-    if (typeof unlock.cup !== 'string' || typeof unlock.coins !== 'number') {
-      fail('a cup unlock needs cup (text) and coins (number)');
-    }
+  if (unlock?.type === 'buy') {
+    if (typeof unlock.coins !== 'number' || unlock.coins <= 0) fail('a buy unlock needs coins');
   } else if (unlock?.type !== 'starter') {
-    fail('unlock.type must be "starter" or "cup"');
+    fail('unlock.type must be "starter" or "buy"');
   }
 
   const paint = raw.defaultPaint as Record<string, unknown> | undefined;

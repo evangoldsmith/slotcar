@@ -5,10 +5,13 @@ import * as THREE from 'three';
 import type { Build, CarModelId, CarPaint } from '../../sim/carStats';
 import { createCivicModel } from './civic';
 import { createDemoCarModel } from './demoCar';
+import { createF40Model } from './f40';
 import { createM3Model } from './m3';
+import { createMiataModel } from './miata';
 import type { CarModel } from './parts';
 import { applyPartLooks } from './partLooks';
 import { createPorsche911Model } from './porsche911';
+import { createSkylineModel } from './skyline';
 
 export type { CarModel } from './parts';
 
@@ -17,8 +20,11 @@ const GHOST_OPACITY = 0.38;
 
 const BUILDERS: Record<CarModelId, (paint: CarPaint) => CarModel> = {
   civic: createCivicModel,
+  miata: createMiataModel,
   m3: createM3Model,
+  skyline: createSkylineModel,
   '911': createPorsche911Model,
+  f40: createF40Model,
   demo: createDemoCarModel,
 };
 

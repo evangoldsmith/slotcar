@@ -4,11 +4,31 @@
     "win": 400,
     "loss": 150,
     "cleanLap": 50,
-    "difficulty": { "easy": 0.6, "normal": 1, "hard": 1.5 }
+    "difficulty": {
+      "easy": 0.6,
+      "normal": 1,
+      "hard": 1.5
+    }
   },
-  "timeTrialMedals": { "bronze": 100, "silver": 200, "gold": 400 },
+  "timeTrialMedals": {
+    "bronze": 100,
+    "silver": 200,
+    "gold": 400
+  },
   "trackUnlocks": [
-    { "track": "summit-hill-climb", "winOn": "pinewood-park", "minDifficulty": "normal" },
-    { "track": "harbor-street-circuit", "winOn": "summit-hill-climb", "minDifficulty": "normal" }
-  ]
+    {
+      "track": "summit-hill-climb",
+      "winOn": "pinewood-park",
+      "minDifficulty": "normal"
+    },
+    {
+      "track": "harbor-street-circuit",
+      "winOn": "summit-hill-climb",
+      "minDifficulty": "normal"
+    }
+  ],
+  "classStage": {
+    "tracks": ["pinewood-park", "summit-hill-climb", "harbor-street-circuit"],
+    "minDifficulty": "normal"
+  }
 }

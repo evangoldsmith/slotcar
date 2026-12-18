@@ -1,0 +1,10 @@
+{
+  "id": "gtr",
+  "name": "Nissan Skyline GT-R",
+  "shortName": "GT-R",
+  "model": "skyline",
+  "inGarage": true,
+  "stats": { "speed": 8, "acceleration": 8, "handling": 6 },
+  "unlock": { "type": "buy", "coins": 3000 },
+  "defaultPaint": { "body": "#1f5fbf", "accent": "#1d2433", "number": 34 }
+}

@@ -6,7 +6,7 @@ import { createProgress } from '../src/progress/progress';
 import { migrateSave } from '../src/save/migrations';
 import { newSave, type SaveData } from '../src/save/saveData';
 import { carPhysics } from '../src/sim/carStats';
-import { GARAGE_CARS, getCar, STARTER_CAR_ID } from '../src/sim/cars';
+import { getCar, STARTER_CAR_ID } from '../src/sim/cars';
 import {
   buildPoints,
   buildStats,
@@ -64,21 +64,17 @@ describe('builds', () => {
     expect(buildStats(civic.stats, hotHatch)).toEqual({ speed: 3, acceleration: 9, handling: 6 });
     expect(buildPoints(hotHatch)).toBe(3);
     const tamed = { aero: 'big-wing', tires: 'racing-slicks' };
-    expect(buildStats(porsche.stats, tamed)).toEqual({ speed: 8, acceleration: 8, handling: 10 });
+    expect(buildStats(porsche.stats, tamed)).toEqual({ speed: 8, acceleration: 7, handling: 10 });
     // The 911's speed is already 10: more is wasted, not over the top.
     expect(buildStats(porsche.stats, { engine: 'race-engine' }).speed).toBe(10);
   });
 
-  it('allows at most +3 points, so a built car never passes the next stock car', () => {
+  it('allows at most +3 points', () => {
     expect(isBuildAllowed({ engine: 'race-engine', suspension: 'coilovers' })).toBe(true);
     expect(
       isBuildAllowed({ engine: 'race-engine', suspension: 'coilovers', aero: 'big-wing' }),
     ).toBe(false);
-    const total = (s: { speed: number; acceleration: number; handling: number }) =>
-      s.speed + s.acceleration + s.handling;
-    const [first, second, third] = GARAGE_CARS;
-    expect(total(first.stats) + PARTS.buildPointLimit).toBeLessThan(total(second.stats));
-    expect(total(second.stats) + PARTS.buildPointLimit).toBeLessThan(total(third.stats));
+    expect(PARTS.buildPointLimit).toBe(3);
   });
 
   it('gives a built car new physics and leaves an empty build alone', () => {

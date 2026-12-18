@@ -3,6 +3,7 @@
 // progression.ts and hands every change to `persist` (localStorage in the
 // game, nothing in tests).
 
+import { CAR_CLASSES, classOf, type CarClassId } from '../sim/carClass';
 import type { Build, CarDefinition, CarPaint } from '../sim/carStats';
 import {
   cleanBuild,
@@ -15,6 +16,7 @@ import {
 } from '../sim/parts';
 import type { SaveData } from '../save/saveData';
 import {
+  countsForStage,
   medalCoins,
   medalFor,
   newMedals,
@@ -31,6 +33,17 @@ export interface RaceReward {
   coins: number;
   /** Ids of tracks this race opened. */
   openedTracks: string[];
+  /** True if the win was new for its class's stage. */
+  stageWin: boolean;
+  /** Classes whose cars this race opened for purchase. */
+  openedClasses: CarClassId[];
+}
+
+/** A class's stage: the stage tracks won in it so far, out of all of them. */
+export interface StageProgress {
+  won: string[];
+  tracks: readonly string[];
+  done: boolean;
 }
 
 export interface TrialLapReward {
@@ -45,15 +58,19 @@ export interface Progress {
   readonly coins: number;
   /** Testing only (temporary): adds coins without racing. */
   addTestCoins(coins: number): void;
-  /** Testing only (temporary): owns every car and opens every track. */
+  /** Testing only (temporary): owns every car, opens every track and wins every class stage. */
   unlockAll(carIds: readonly string[], trackIds: readonly string[]): void;
+  /** The stage tracks won in this class. */
+  stage(classId: CarClassId): StageProgress;
+  /** True if cars of this class can be bought: the first class, or once the class below's stage (or a higher one) is won. */
+  isClassOpen(classId: CarClassId): boolean;
   ownsCar(car: CarDefinition): boolean;
   /** Coins to buy the car, or null if it can't be bought (the starter). */
   price(car: CarDefinition): number | null;
-  /** Buys the car if there are coins enough. Returns true if bought. */
+  /** Buys the car if its class is open and there are coins enough. Returns true if bought. */
   buyCar(car: CarDefinition): boolean;
   isTrackOpen(trackId: string): boolean;
-  /** Pays out a one-player race and opens any tracks the win earns. */
+  /** Pays out a one-player race and opens any tracks and classes the win earns. */
   recordRace(trackId: string, outcome: RaceOutcome): RaceReward;
   /** Records a time-trial lap, with the parts fitted for it, and pays any new medals. */
   recordTrialLap(
@@ -106,7 +123,17 @@ export function createProgress(
     unlockAll(carIds, trackIds) {
       save.ownedCars = [...new Set([...save.ownedCars, ...carIds])];
       save.openedTracks = [...new Set([...save.openedTracks, ...trackIds])];
+      for (const { id } of CAR_CLASSES) save.classWins[id] = [...config.classStage.tracks];
       changed();
+    },
+    stage(classId) {
+      const tracks = config.classStage.tracks;
+      const won = tracks.filter((t) => save.classWins[classId]?.includes(t));
+      return { won, tracks, done: won.length === tracks.length };
+    },
+    isClassOpen(classId) {
+      const index = CAR_CLASSES.findIndex((c) => c.id === classId);
+      return index <= 0 || CAR_CLASSES.slice(index - 1).some((c) => this.stage(c.id).done);
     },
     ownsCar: (car) => car.unlock.type === 'starter' || save.ownedCars.includes(car.id),
     price: (car) => (car.unlock.type === 'starter' ? null : car.unlock.coins),
@@ -114,6 +141,7 @@ export function createProgress(
       if (this.ownsCar(car)) return false;
       const price = this.price(car);
       if (price === null || save.coins < price) return false;
+      if (!this.isClassOpen(classOf(car).id)) return false;
       save.coins -= price;
       save.ownedCars.push(car.id);
       changed();
@@ -130,8 +158,15 @@ export function createProgress(
         : [];
       save.coins += coins;
       save.openedTracks.push(...openedTracks);
+      const wins = (save.classWins[outcome.carClass] ??= []);
+      const stageWin = countsForStage(trackId, outcome, config) && !wins.includes(trackId);
+      const wasOpen = CAR_CLASSES.map((c) => this.isClassOpen(c.id));
+      if (stageWin) wins.push(trackId);
+      const openedClasses = CAR_CLASSES.filter((c, i) => !wasOpen[i] && this.isClassOpen(c.id)).map(
+        (c) => c.id,
+      );
       changed();
-      return { coins, openedTracks };
+      return { coins, openedTracks, stageWin, openedClasses };
     },
     recordTrialLap(trackId, carId, lapTime, times, build = {}) {
       const best = save.trialBests[trackId];

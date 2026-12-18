@@ -1,10 +1,12 @@
 // The game's economy and unlock rules, read from data/progression.json: coins
 // for a race (win or loss, clean laps, scaled by the rival's difficulty),
-// coins for time-trial medals, and which race wins open which tracks. Plain
+// coins for time-trial medals, which race wins open which tracks, and the
+// class stage (the wins in one class that open the next class's cars). Plain
 // functions over data, so the rules can be tested without a browser.
 
 import progressionJson from '../../data/progression.json';
 import type { Difficulty } from '../sim/ai';
+import type { CarClassId } from '../sim/carClass';
 
 export type Medal = 'bronze' | 'silver' | 'gold';
 /** From the easiest medal to the hardest. */
@@ -37,6 +39,12 @@ export interface ProgressionConfig {
   timeTrialMedals: Record<Medal, number>;
   /** Tracks not named here are open from the start. */
   trackUnlocks: TrackUnlock[];
+  /**
+   * A class's stage: win a race on each of these tracks in a car of that
+   * class, against a rival at least this hard, to open the next class's cars
+   * for purchase.
+   */
+  classStage: { tracks: string[]; minDifficulty: Difficulty };
 }
 
 function fail(field: string, problem: string): never {
@@ -70,6 +78,14 @@ export function parseProgressionConfig(json: unknown): ProgressionConfig {
   const multipliers = object(race.difficulty, 'race.difficulty');
   const medals = object(root.timeTrialMedals, 'timeTrialMedals');
   if (!Array.isArray(root.trackUnlocks)) fail('trackUnlocks', 'must be a list');
+  const stage = object(root.classStage, 'classStage');
+  if (
+    !Array.isArray(stage.tracks) ||
+    stage.tracks.length === 0 ||
+    !stage.tracks.every((t) => typeof t === 'string')
+  ) {
+    fail('classStage.tracks', 'must be a list of track ids');
+  }
   return {
     startingCoins: count(root.startingCoins, 'startingCoins'),
     race: {
@@ -98,6 +114,10 @@ export function parseProgressionConfig(json: unknown): ProgressionConfig {
         minDifficulty: difficulty(rule.minDifficulty, `trackUnlocks[${i}].minDifficulty`),
       };
     }),
+    classStage: {
+      tracks: stage.tracks as string[],
+      minDifficulty: difficulty(stage.minDifficulty, 'classStage.minDifficulty'),
+    },
   };
 }
 
@@ -110,10 +130,15 @@ export interface RaceOutcome {
   won: boolean;
   cleanLaps: number;
   difficulty: Difficulty;
+  /** The class of the player's car (parts included), which sets the rival. */
+  carClass: CarClassId;
 }
 
 /** Coins for a one-player race. */
-export function raceCoins(outcome: RaceOutcome, config = PROGRESSION): number {
+export function raceCoins(
+  outcome: Pick<RaceOutcome, 'won' | 'cleanLaps' | 'difficulty'>,
+  config = PROGRESSION,
+): number {
   const base =
     (outcome.won ? config.race.win : config.race.loss) + outcome.cleanLaps * config.race.cleanLap;
   const coins = base * config.race.difficulty[outcome.difficulty];
@@ -159,4 +184,17 @@ export function newMedals(had: Medal | null, earned: Medal | null): Medal[] {
 /** Coins for a list of newly earned medals. */
 export function medalCoins(medals: readonly Medal[], config = PROGRESSION): number {
   return medals.reduce((sum, medal) => sum + config.timeTrialMedals[medal], 0);
+}
+
+/** True if this race win counts toward its class's stage. */
+export function countsForStage(
+  trackId: string,
+  outcome: RaceOutcome,
+  config = PROGRESSION,
+): boolean {
+  return (
+    outcome.won &&
+    config.classStage.tracks.includes(trackId) &&
+    atLeast(outcome.difficulty, config.classStage.minDifficulty)
+  );
 }

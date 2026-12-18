@@ -183,3 +183,12 @@ export const JUMP_START_PENALTY = 1;
 export const GAP_SPLITS_PER_LAP = 36;
 /** After crossing the finish line, the player's car is driven home at this share of its AI speed profile, fraction. */
 export const COOL_DOWN_SKILL = 0.8;
+
+// ---------- car rating and classes ----------
+
+/** Rating of a car with every stat at the minimum, rating points. */
+export const RATING_FLOOR = 100;
+/** Rating of a car with every stat at the maximum, rating points. */
+export const RATING_CEILING = 999;
+/** Medal times scaled for a class are rounded to this step, seconds. */
+export const CLASS_MEDAL_STEP = 0.1;

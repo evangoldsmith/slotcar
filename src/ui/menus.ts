@@ -59,7 +59,8 @@ export interface MenuActions {
 
 export interface Menus {
   showTitle(): void;
-  showQuickRace(): void;
+  /** Opens quick race setup, with `car` (if owned) picked for player 1. */
+  showQuickRace(car?: CarDefinition): void;
   showTimeTrial(): void;
   showSettings(settings: Settings): void;
   hide(): void;
@@ -310,7 +311,8 @@ export function createMenus(
 
   const menus: Menus = {
     showTitle: () => show('title', title),
-    showQuickRace: () => {
+    showQuickRace: (car) => {
+      if (car && progress.ownsCar(car)) state.picks[0] = { car, paint: paints.get(car) };
       refreshPicks();
       show('quickRace', () => raceSetup('quickRace'));
     },

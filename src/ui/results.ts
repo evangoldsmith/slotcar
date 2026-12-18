@@ -2,7 +2,7 @@
 // order with race times and gaps, tiles for best lap, clean laps and offs,
 // then the race's coins counting up with a tick per step and banners (new best
 // lap, class stage won, new track…) sliding in one after another. Buttons race
-// again, open the garage or go back to the menu.
+// again or go back to the menu.
 
 import type { Race } from '../sim/race';
 import type { RacerId } from '../sim/timing';
@@ -23,7 +23,6 @@ export interface RaceRewardSummary {
 
 export interface ResultsActions {
   raceAgain(): void;
-  openGarage(): void;
   openMenu(): void;
   sound(name: UiSoundName): void;
 }
@@ -81,7 +80,6 @@ export function createResults(actions: ResultsActions): Results {
 
   for (const [id, action] of [
     ['rAgain', actions.raceAgain],
-    ['rGarage', actions.openGarage],
     ['rMenu', actions.openMenu],
   ] as const) {
     const button = byId(id);

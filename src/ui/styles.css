@@ -141,6 +141,10 @@ canvas {
   flex-wrap: wrap;
   gap: 2px 12px;
 }
+/* The garage is reached from the title, or from the test track it leads to. */
+body:not(.mode-test) #bGarage {
+  display: none;
+}
 .tr {
   position: absolute;
   top: calc(env(safe-area-inset-top) + 12px);
@@ -562,10 +566,6 @@ body.mode-duo .lights {
   color: #fff;
   box-shadow: 0 4px 0 #b8322a;
   cursor: pointer;
-}
-.results-buttons #rGarage {
-  background: var(--ink);
-  box-shadow: 0 4px 0 #000;
 }
 
 /* ---------- intro card ---------- */

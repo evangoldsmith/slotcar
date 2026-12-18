@@ -35,3 +35,9 @@ finished. Two-player cards show each player's place. The info line is only shown
 
 Previewing a part animates the stats card: gained pips grow in one by one, pips that would be lost
 pulse, changed values pop, and the class row shows a +/− rating chip.
+
+## Garage access
+
+The garage opens only from the title (or from the test track it leads to): races and time trials
+hide the top-right garage button, ignore G and drop the results card's Garage button. Race in
+the garage opens quick race setup with that car picked for player 1.

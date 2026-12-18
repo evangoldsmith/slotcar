@@ -10,7 +10,7 @@
 import type { Difficulty } from './sim/ai';
 import { startLoop } from './loop';
 import { DEMO_CAR_ID, GARAGE_CARS, getCar, STARTER_CAR_ID } from './sim/cars';
-import type { Build, CarDefinition } from './sim/carStats';
+import type { Build } from './sim/carStats';
 import { carWithBuild, sameBuild } from './sim/parts';
 import { createLapRecords, type LapRecords } from './sim/lapRecords';
 import type { RacerId } from './sim/timing';
@@ -18,7 +18,6 @@ import type { Race } from './sim/race';
 import type { TrackDefinition } from './sim/track';
 import { demoTrack } from './sim/tracks/demoTrack';
 import { findTrack, RACE_TRACKS } from './sim/tracks';
-import { pinewoodPark } from './sim/tracks/pinewoodPark';
 import { createGarageScene } from './render/garageScene';
 import { createView } from './render/renderer';
 import { createTitleScene } from './render/titleScene';
@@ -58,11 +57,6 @@ const settings = loadSettings();
 view.setAdaptiveResolution(settings.graphics === 'performance');
 const results = createResults({
   raceAgain: () => restart(),
-  openGarage() {
-    // Leave the finished race behind: back from the garage is a fresh grid.
-    restart();
-    openGarage();
-  },
   openMenu: () => showTitle(),
   sound: (name) => sound.ui(name),
 });
@@ -192,13 +186,9 @@ function targetsLine(times: MedalTimes): string {
     .join(' · ');
 }
 
-/** The last time trial's track, so a car swap in the garage can return to it. */
-let lastTrialTrack: TrackDefinition | null = null;
-
 function startTimeTrial(choice: TimeTrialChoice): void {
   const track = choice.track;
   const player = fitted(choice.player);
-  lastTrialTrack = track;
   // Medal times scale to the class of the player's car.
   const times =
     track.kind === 'path' && track.data.timeTrial
@@ -246,22 +236,6 @@ function startTimeTrial(choice: TimeTrialChoice): void {
   });
 }
 
-/** A one-player race with this car (from the garage). */
-function raceWith(car: CarDefinition): void {
-  const track =
-    lastQuickRace && progress.isTrackOpen(lastQuickRace.track.id)
-      ? lastQuickRace.track
-      : pinewoodPark;
-  startQuickRace({
-    twoPlayer: false,
-    track,
-    players: [{ car, paint: paints.get(car) }],
-    difficulty: lastQuickRace?.difficulty ?? 'normal',
-    laps: lastQuickRace?.laps ?? track.laps,
-    lane: lastQuickRace?.lane ?? 0,
-  });
-}
-
 function showTitle(): void {
   session?.dispose();
   session = null;
@@ -295,8 +269,12 @@ const menus = createMenus(GARAGE_CARS, RACE_TRACKS, paints, progress, {
   },
 });
 
+/**
+ * The garage opens from the title, or from the test track it leads to; a
+ * race or time trial has to be left for the menu first.
+ */
 function openGarage(): void {
-  if (garage.isOpen) return;
+  if (garage.isOpen || (session && session.kind !== 'testDrive')) return;
   input.clear();
   menus.hide();
   garage.open(session?.player.car.id ?? lastQuickRace?.players[0].car.id ?? STARTER_CAR_ID);
@@ -304,7 +282,8 @@ function openGarage(): void {
 
 /**
  * Leaves the garage: back to the title if it was opened from there, else back
- * to the paused session unless the car or its paint changed.
+ * to the paused test drive, restarted in the new car if the car, its paint or
+ * its parts changed.
  */
 function closeGarage(): void {
   if (!garage.isOpen) return;
@@ -319,11 +298,7 @@ function closeGarage(): void {
     car.id === session.player.car.id &&
     samePaint(paints.get(car), session.player.paint) &&
     sameBuild(progress.build(car), session.player.car.build ?? {});
-  if (unchanged) return;
-  if (session.kind === 'race' && progress.ownsCar(car) && !session.twoPlayer) raceWith(car);
-  else if (session.kind === 'timeTrial' && progress.ownsCar(car) && lastTrialTrack) {
-    startTimeTrial({ track: lastTrialTrack, player: { car, paint: paints.get(car) } });
-  } else startTestDrive({ car, paint: paints.get(car) });
+  if (!unchanged) startTestDrive({ car, paint: paints.get(car) });
 }
 
 const garage = createGarage(GARAGE_CARS, paints, progress, {
@@ -334,10 +309,12 @@ const garage = createGarage(GARAGE_CARS, paints, progress, {
     input.clear();
     startTestDrive({ car, paint: paints.get(car) }, build);
   },
+  // Race opens the quick race menu with this car picked.
   race(car) {
     garage.close();
     input.clear();
-    raceWith(car);
+    showTitle();
+    menus.showQuickRace(car);
   },
   sound: (name) => sound.ui(name),
   close: closeGarage,

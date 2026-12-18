@@ -69,6 +69,16 @@ easier in faster cars. The track loader rejects times that aren't gold < silver 
   precision near the camera and let the grass show through the road and the lake at some camera
   positions. It was first seen in the time trial.
 
+## Showroom menu
+
+The menus follow the "Showroom" mockup (design canvas, Direction B).
+
+- Title (`src/ui/titleScreen.ts`): profile strip (coins, medals, cars and tracks), sound and Settings buttons, and three mode tiles drawn in `src/ui/menuArt.ts`.
+- Quick race and time trial share one setup screen (`src/ui/raceSetup.ts`): track list with outlines built from the centerline (`trackArt.ts`), an angled preview shot of the chosen track (`src/ui/images/`), side-view car cards (`carArt.ts`) with colors, and a dark race ticket with the options, coin payouts and Start.
+- Locked tracks and unbought cars can be picked to look at; Start then reads "Track locked" or "Buy this car first".
+- Styles are in `src/ui/menus.css`. Below 1000px the setup screen stacks into one column; below 760px the mode tiles stack.
+- The preview images are screenshots. Retake them if a track's look changes.
+
 ## Not done
 
 - Cups and rival ladders (on hold). The cars' `unlock.cup` names are still in their JSON but

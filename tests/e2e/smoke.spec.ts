@@ -318,9 +318,15 @@ test('a time trial runs on the centre slot and shows the medal times', async ({ 
 test('a new player has locked tracks and cars, and saved coins buy the M2', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Quick race' }).click();
-  await expect(page.getByRole('radio', { name: /^Summit Hill Climb/ })).toBeDisabled();
-  await expect(page.getByRole('radio', { name: /^Harbor Street Circuit/ })).toBeDisabled();
-  await expect(page.getByRole('radio', { name: /M2/ })).toBeDisabled();
+  const start = page.locator('.start-btn');
+  await expect(start).toBeEnabled();
+  // Locked tracks and cars can be picked to look at, but Start says why it is blocked.
+  await page.getByRole('radio', { name: /^Summit Hill Climb/ }).click();
+  await expect(start).toBeDisabled();
+  await expect(start).toHaveText('Track locked');
+  await page.getByRole('radio', { name: /^Pinewood Park/ }).click();
+  await page.getByRole('radio', { name: /M2/ }).click();
+  await expect(start).toHaveText('Buy this car first');
   await page.getByRole('button', { name: 'Back' }).click();
 
   await seedSave(page, { coins: 2500 });
@@ -336,5 +342,6 @@ test('a new player has locked tracks and cars, and saved coins buy the M2', asyn
   await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: 'Quick race' }).click();
-  await expect(page.getByRole('radio', { name: /M2/ })).toBeEnabled();
+  await page.getByRole('radio', { name: /M2/ }).click();
+  await expect(page.locator('.start-btn')).toBeEnabled();
 });

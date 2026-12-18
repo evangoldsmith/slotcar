@@ -9,7 +9,7 @@ import type { SaveData } from './saveData';
 const SAVE_KEY = 'flatout.save';
 
 export function loadSave(starterCarId: string, startingCoins: number): SaveData {
-  let stored: unknown = null;
+  let stored: unknown;
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     stored = raw ? JSON.parse(raw) : null;

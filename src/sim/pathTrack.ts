@@ -132,10 +132,48 @@ function startIndex(points: readonly Vec2[], bump: Float64Array, start: Vec2): n
   return best;
 }
 
+/** Index of the sample nearest a world point. */
+export function nearestSample(points: readonly Vec2[], at: Vec2): number {
+  let best = 0;
+  let bestDistance = Infinity;
+  points.forEach((p, i) => {
+    const d = Math.hypot(p.x - at.x, p.z - at.z);
+    if (d < bestDistance) {
+      bestDistance = d;
+      best = i;
+    }
+  });
+  return best;
+}
+
 /**
- * Which samples run through the tunnel: those whose projection onto the line
- * between the tunnel's ends falls between them, within its walls and under
- * its roof (so the overpass above is outside).
+ * The samples a rock tunnel covers: from the one nearest its `from` end
+ * forward to the one nearest its `to` end, following the road round any bend.
+ */
+export function roadTunnelRange(
+  data: TrackData,
+  points: readonly Vec2[],
+): { from: number; to: number } | null {
+  const tunnel = data.tunnel;
+  if (!tunnel || tunnel.style !== 'rock') return null;
+  return {
+    from: nearestSample(points, mapToWorld(data, tunnel.from)),
+    to: nearestSample(points, mapToWorld(data, tunnel.to)),
+  };
+}
+
+/** True if sample `i` lies in the range from `from` forward to `to` around the loop. */
+export function inSampleRange(i: number, range: { from: number; to: number }): boolean {
+  return range.from <= range.to
+    ? i >= range.from && i <= range.to
+    : i >= range.from || i <= range.to;
+}
+
+/**
+ * Which samples run through the tunnel. A box tunnel: those whose projection
+ * onto the line between the tunnel's ends falls between them, within its
+ * walls and under its roof (so the overpass above is outside). A rock
+ * tunnel: the stretch of road between its two ends.
  */
 export function tunnelSamples(
   data: TrackData,
@@ -144,6 +182,8 @@ export function tunnelSamples(
 ): boolean[] {
   const tunnel = data.tunnel;
   if (!tunnel) return points.map(() => false);
+  const range = roadTunnelRange(data, points);
+  if (range) return points.map((_, i) => inSampleRange(i, range));
   return points.map(
     (p, i) => withinTunnel(data, p, tunnel.halfWidth) && elevation[i] < tunnel.wallHeight,
   );
@@ -204,12 +244,25 @@ export function buildPathTrackGeometry(data: TrackData): TrackGeometry {
       }
     }
   }
+  const crest = new Float64Array(n);
+  for (const c of data.crests) {
+    const top = nearestSample(points, mapToWorld(data, c.at));
+    for (let i = 0; i < n; i++) {
+      const along = loopDistance(cumulative, i, top);
+      crest[i] += c.height * smoothstep(1 - along / (c.length * data.map.scale));
+    }
+  }
   const elevation = smoothLoop(
-    bump.map((b, i) => ground[i] + b + raise[i]),
+    bump.map((b, i) => ground[i] + b + raise[i] + crest[i]),
     ELEVATION_SMOOTHING,
   );
 
-  const start = startIndex(points, bump, mapToWorld(data, data.start));
+  // The start line keeps off the bridge and off any crest.
+  const start = startIndex(
+    points,
+    bump.map((b, i) => b + crest[i]),
+    mapToWorld(data, data.start),
+  );
   const centerline = rotate(points, start);
   const rotated = (i: number) => (i - start + n) % n;
   const startElevation = rotateFloats(elevation, start);

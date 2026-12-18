@@ -17,6 +17,9 @@ const STYLE_COLORS: Record<BridgeStyle, number> = {
   wood: 0xa8764f,
   stone: 0x9aa0a8,
   concrete: 0xcfd3da,
+  trestle: 0x9c6a3c,
+  books: 0xf1ebe0,
+  painted: 0xf2c23e,
 };
 /** Stone parapets carry a lighter coping this much wider than the wall, units. */
 const COPING_COLOR = 0xc4c8ce;

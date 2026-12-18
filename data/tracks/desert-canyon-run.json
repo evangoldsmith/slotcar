@@ -1,0 +1,274 @@
+{
+  "id": "desert-canyon-run",
+  "name": "Desert Canyon Run",
+  "theme": "desert",
+  "map": {
+    "size": 720,
+    "scale": 0.16
+  },
+  "width": 4.8,
+  "lanes": [
+    1.2,
+    -1.2
+  ],
+  "laps": 5,
+  "path": "M 650 592 L 650 190 Q 650 100 560 100 L 540 100 Q 510 100 494 126 L 236 560 C 205 612 140 650 95 625 C 50 600 45 520 55 440 L 68 290 Q 60 200 130 200 Q 165 200 185 230 L 520 620 Q 545 652 590 652 Q 650 652 650 592 Z",
+  "start": [
+    650,
+    470
+  ],
+  "crossover": {
+    "at": [
+      331,
+      400
+    ],
+    "upperHeading": [
+      -0.51,
+      0.86
+    ],
+    "height": 3.0,
+    "ramp": 150,
+    "lowerRaise": 0,
+    "style": "trestle"
+  },
+  "curbs": true,
+  "barriers": false,
+  "crests": [
+    {
+      "at": [
+        650,
+        280
+      ],
+      "height": 0.68,
+      "length": 62,
+      "rock": true,
+      "sign": true
+    },
+    {
+      "at": [
+        436,
+        522
+      ],
+      "height": 0.68,
+      "length": 62,
+      "rock": false,
+      "sign": true
+    }
+  ],
+  "tunnel": {
+    "from": [
+      200,
+      602
+    ],
+    "to": [
+      116,
+      632
+    ],
+    "halfWidth": 3.7,
+    "wallHeight": 4.4,
+    "roofThickness": 1.2,
+    "echo": true,
+    "style": "rock"
+  },
+  "scenery": {
+    "ground": "#e8bb7d",
+    "horizon": "desert",
+    "rockColors": [
+      "#d9774a",
+      "#c4613a",
+      "#e08a58"
+    ],
+    "rockCap": "#eca577",
+    "canyon": {
+      "seed": 11,
+      "clearance": 2.0,
+      "rings": [
+        {
+          "inset": 4,
+          "step": 34,
+          "size": 4.2,
+          "height": [
+            9,
+            18
+          ]
+        },
+        {
+          "inset": -34,
+          "step": 40,
+          "size": 6.5,
+          "height": [
+            16,
+            30
+          ]
+        },
+        {
+          "inset": -80,
+          "step": 52,
+          "size": 9.0,
+          "height": [
+            24,
+            42
+          ]
+        }
+      ]
+    },
+    "mesas": [
+      {
+        "center": [
+          350,
+          180
+        ],
+        "radii": [
+          58.75,
+          24.4
+        ],
+        "height": 7.5
+      },
+      {
+        "center": [
+          393,
+          596
+        ],
+        "radii": [
+          46.25,
+          18.75
+        ],
+        "height": 6.0
+      }
+    ],
+    "arch": {
+      "at": [
+        650,
+        230
+      ],
+      "span": 72,
+      "pillarHeight": 6.2,
+      "thickness": 1.45
+    },
+    "riverbed": {
+      "path": "M 110 270 C 160 320 120 380 160 430 C 190 470 150 510 120 535",
+      "width": 1.8,
+      "color": "#e2b274"
+    },
+    "cacti": {
+      "fixed": [
+        [
+          210,
+          330
+        ],
+        [
+          180,
+          390
+        ],
+        [
+          120,
+          470
+        ],
+        [
+          580,
+          250
+        ],
+        [
+          470,
+          470
+        ],
+        [
+          262,
+          248
+        ],
+        [
+          600,
+          150
+        ]
+      ],
+      "random": {
+        "count": 34,
+        "seed": 3
+      }
+    },
+    "boulders": {
+      "count": 30,
+      "seed": 4
+    },
+    "tumbleweeds": {
+      "count": 8,
+      "seed": 5
+    },
+    "keepOut": [
+      [
+        280,
+        140,
+        140,
+        80
+      ],
+      [
+        335,
+        560,
+        116,
+        64
+      ],
+      [
+        510,
+        350,
+        116,
+        72
+      ],
+      [
+        550,
+        500,
+        70,
+        120
+      ],
+      [
+        596,
+        200,
+        108,
+        64
+      ],
+      [
+        90,
+        570,
+        140,
+        90
+      ]
+    ],
+    "diner": {
+      "center": [
+        568,
+        386
+      ],
+      "size": [
+        60,
+        35
+      ],
+      "sign": "DINER",
+      "waterTower": true
+    },
+    "grandstands": [
+      {
+        "center": [
+          604,
+          560
+        ],
+        "width": 14,
+        "turn": -90
+      }
+    ],
+    "crowds": []
+  },
+  "rules": {
+    "minRadius": 6.0,
+    "maxGradePct": 21,
+    "minCrestLiftSpeed": 33.5
+  },
+  "aiSkill": {
+    "easy": 0.94,
+    "normal": 0.98,
+    "hard": 0.9
+  },
+  "timeTrial": {
+    "bronze": 18.7,
+    "silver": 17.5,
+    "gold": 16.8
+  }
+}

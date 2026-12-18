@@ -4,9 +4,38 @@
 // docs/handoff-summit.md and docs/handoff-harbor.md.
 
 import type { MapPoint } from './path';
+import { parseDesertScenery, type DesertScenery } from './themes/desertData';
+import { parseFairgroundScenery, type FairgroundScenery } from './themes/fairgroundData';
+import { createJsonReader } from './themes/jsonReader';
+import { parseLivingRoomScenery, type LivingRoomScenery } from './themes/livingRoomData';
 
-export type TrackTheme = 'park' | 'woods' | 'mountain' | 'city';
-export type BridgeStyle = 'wood' | 'stone' | 'concrete';
+export type TrackTheme =
+  'park' | 'woods' | 'mountain' | 'city' | 'desert' | 'living' | 'fairground';
+const THEMES: readonly TrackTheme[] = [
+  'park',
+  'woods',
+  'mountain',
+  'city',
+  'desert',
+  'living',
+  'fairground',
+];
+/**
+ * Wood (Pinewood), stone (Summit), concrete (Harbor), a wooden trestle
+ * (Desert), a ramp on stacks of books (Living Room) or painted in
+ * `crossover.color` (Theme Park).
+ */
+export type BridgeStyle = 'wood' | 'stone' | 'concrete' | 'trestle' | 'books' | 'painted';
+const BRIDGE_STYLES: readonly BridgeStyle[] = [
+  'wood',
+  'stone',
+  'concrete',
+  'trestle',
+  'books',
+  'painted',
+];
+export type HorizonStyle = 'woods' | 'mountain' | 'city' | 'desert' | 'none';
+const HORIZONS: readonly HorizonStyle[] = ['woods', 'mountain', 'city', 'desert', 'none'];
 
 export interface CrossoverData {
   /** Map point where the track crosses itself. */
@@ -22,6 +51,24 @@ export interface CrossoverData {
   /** The lower road's lift ramps over this distance either side, map units along the track. */
   lowerRamp: number;
   style: BridgeStyle;
+  /** Deck, parapet and pillar color for the painted style. */
+  color: string | null;
+}
+
+/**
+ * A bump in the road's height: `height` × smoothstep(1 − d / (length × scale)),
+ * where d is the distance along the road from the sample nearest `at`.
+ */
+export interface CrestData {
+  at: MapPoint;
+  /** Height at the top, units. */
+  height: number;
+  /** Half-length along the road, map units. */
+  length: number;
+  /** The road climbs over a rock ridge here. */
+  rock: boolean;
+  /** A warning sign stands beside the road before the crest. */
+  sign: boolean;
 }
 
 /** Where the road's base height comes from. */
@@ -82,8 +129,14 @@ export interface SidewalkData {
   color: string;
 }
 
-/** A covered stretch of the lower road under the crossover. */
+/**
+ * A covered stretch of road. 'box' (Harbor): a straight concrete tunnel
+ * between its two ends, on the lower road under the crossover. 'rock'
+ * (Desert): a tunnel bored through a rock outcrop that follows the road
+ * between the samples nearest its two ends, wherever they are.
+ */
 export interface TunnelData {
+  style: 'box' | 'rock';
   /** Map points at the tunnel's two ends, on the lower road. */
   from: MapPoint;
   to: MapPoint;
@@ -153,6 +206,8 @@ export interface TrackRules {
   maxGradePct: number;
   /** Lowest speed at which a crest may lift a car off the road, units/s (default 30). */
   minCrestLiftSpeed: number;
+  /** Share the lane lengths may differ by, if not the usual TRACK_RULES.laneLengthBalance. */
+  laneLengthBalance: number | null;
 }
 
 /** The track's border runs this far past the road's edge; barriers stand on its outer edge, units. */
@@ -206,9 +261,15 @@ export interface SceneryData {
     /** Share of the trees that are pines; the rest are oaks (default 0.6). */
     pineShare: number;
   }[];
-  horizon: 'woods' | 'mountain' | 'city';
+  horizon: HorizonStyle;
   /** Street circuits only. */
   town: TownData | null;
+  /** Desert Canyon Run's canyon, rocks, cacti and diner. */
+  desert: DesertScenery | null;
+  /** The Living Room's room, rug and furniture. */
+  room: LivingRoomScenery | null;
+  /** Theme Park's rides, stands and park. */
+  fairground: FairgroundScenery | null;
 }
 
 export interface TrackData {
@@ -225,6 +286,8 @@ export interface TrackData {
   start: MapPoint;
   laps: number;
   crossover: CrossoverData | null;
+  /** Bumps in the road's height (none on most tracks). */
+  crests: CrestData[];
   elevation: ElevationData;
   terrain: TerrainData | null;
   rules: TrackRules;
@@ -353,8 +416,8 @@ export function parseTrackData(json: unknown): TrackData {
 
   string(json.id, 'id');
   const theme = json.theme;
-  if (theme !== 'park' && theme !== 'woods' && theme !== 'mountain' && theme !== 'city') {
-    fail(id, 'theme', 'must be "park", "woods", "mountain" or "city"');
+  if (!THEMES.includes(theme as TrackTheme)) {
+    fail(id, 'theme', `must be one of ${THEMES.join(', ')}`);
   }
   const map = object(json.map, 'map');
   const lanes = json.lanes;
@@ -364,8 +427,11 @@ export function parseTrackData(json: unknown): TrackData {
   if (json.crossover !== undefined && json.crossover !== null) {
     const c = object(json.crossover, 'crossover');
     const style = c.style;
-    if (style !== 'wood' && style !== 'stone' && style !== 'concrete') {
-      fail(id, 'crossover.style', 'must be "wood", "stone" or "concrete"');
+    if (!BRIDGE_STYLES.includes(style as BridgeStyle)) {
+      fail(id, 'crossover.style', `must be one of ${BRIDGE_STYLES.join(', ')}`);
+    }
+    if (style === 'painted' && c.color === undefined) {
+      fail(id, 'crossover.color', 'is needed for the painted style');
     }
     crossover = {
       at: point(c.at, 'crossover.at'),
@@ -374,7 +440,8 @@ export function parseTrackData(json: unknown): TrackData {
       ramp: number(c.ramp, 'crossover.ramp', 1),
       lowerRaise: c.lowerRaise === undefined ? 0 : number(c.lowerRaise, 'crossover.lowerRaise', 0),
       lowerRamp: c.lowerRamp === undefined ? 70 : number(c.lowerRamp, 'crossover.lowerRamp', 1),
-      style,
+      style: style as BridgeStyle,
+      color: c.color === undefined ? null : string(c.color, 'crossover.color'),
     };
   }
 
@@ -412,8 +479,8 @@ export function parseTrackData(json: unknown): TrackData {
     ? list(s.randomTrees, 'scenery.randomTrees')
     : [optionalObject(s.randomTrees, 'scenery.randomTrees')].filter((f) => f !== undefined);
   const horizon = s.horizon;
-  if (horizon !== 'woods' && horizon !== 'mountain' && horizon !== 'city') {
-    fail(id, 'scenery.horizon', 'must be "woods", "mountain" or "city"');
+  if (!HORIZONS.includes(horizon as HorizonStyle)) {
+    fail(id, 'scenery.horizon', `must be one of ${HORIZONS.join(', ')}`);
   }
   const weatherStation = optionalObject(s.weatherStation, 'scenery.weatherStation');
   const rocks = optionalObject(s.rocks, 'scenery.rocks');
@@ -427,6 +494,12 @@ export function parseTrackData(json: unknown): TrackData {
     fail(id, 'elevation.source', 'is "terrain" but the track has no terrain');
   }
   const rules = object(json.rules, 'rules');
+  const reader = createJsonReader(id);
+  const tunnelStyle = (value: unknown): 'box' | 'rock' => {
+    if (value === undefined || value === 'box') return 'box';
+    if (value === 'rock') return 'rock';
+    fail(id, 'tunnel.style', 'must be "box" or "rock"');
+  };
   const tents = s.tents === undefined ? [] : s.tents;
   if (!Array.isArray(tents)) fail(id, 'scenery.tents', 'must be a list');
   const skill = object(json.aiSkill, 'aiSkill');
@@ -542,7 +615,7 @@ export function parseTrackData(json: unknown): TrackData {
   return {
     id,
     name: string(json.name, 'name'),
-    theme,
+    theme: theme as TrackTheme,
     map: { size: number(map.size, 'map.size', 1), scale: number(map.scale, 'map.scale', 0.001) },
     path: string(json.path, 'path'),
     width,
@@ -550,6 +623,13 @@ export function parseTrackData(json: unknown): TrackData {
     start: point(json.start, 'start'),
     laps: number(json.laps, 'laps', 1),
     crossover,
+    crests: list(json.crests, 'crests').map((crest, i) => ({
+      at: point(crest.at, `crests[${i}].at`),
+      height: number(crest.height, `crests[${i}].height`, 0),
+      length: number(crest.length, `crests[${i}].length`, 1),
+      rock: crest.rock === true,
+      sign: crest.sign === true,
+    })),
     elevation: {
       source: elevationSource,
       presmooth:
@@ -569,6 +649,10 @@ export function parseTrackData(json: unknown): TrackData {
         rules.minCrestLiftSpeed === undefined
           ? DEFAULT_MIN_CREST_LIFT_SPEED
           : number(rules.minCrestLiftSpeed, 'rules.minCrestLiftSpeed', 0),
+      laneLengthBalance:
+        rules.laneLengthBalancePct === undefined
+          ? null
+          : number(rules.laneLengthBalancePct, 'rules.laneLengthBalancePct', 0) / 100,
     },
     curbs: json.curbs === true,
     barriers: barriersJson
@@ -590,6 +674,7 @@ export function parseTrackData(json: unknown): TrackData {
       : null,
     tunnel: tunnelJson
       ? {
+          style: tunnelStyle(tunnelJson.style),
           from: point(tunnelJson.from, 'tunnel.from'),
           to: point(tunnelJson.to, 'tunnel.to'),
           halfWidth:
@@ -665,8 +750,11 @@ export function parseTrackData(json: unknown): TrackData {
               : number(field.pineShare, `${name}.pineShare`, 0),
         };
       }),
-      horizon,
+      horizon: horizon as HorizonStyle,
       town: landJson ? parseTown(landJson) : null,
+      desert: theme === 'desert' ? parseDesertScenery(s, reader) : null,
+      room: theme === 'living' ? parseLivingRoomScenery(s, reader) : null,
+      fairground: theme === 'fairground' ? parseFairgroundScenery(s, reader) : null,
     },
     aiSkill: {
       easy: number(skill.easy, 'aiSkill.easy', 0),

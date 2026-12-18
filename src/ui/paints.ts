@@ -1,7 +1,8 @@
-// The paint palette and each car's chosen paint. Choices last for this visit;
-// saving them between visits comes with save data in M5.
+// The paint palette and each car's chosen paint, kept in the save data so
+// choices last between visits.
 
 import type { CarDefinition, CarPaint } from '../sim/carStats';
+import type { Progress } from '../progress/progress';
 
 /** The 12 body and accent colors offered in the garage. */
 export const PALETTE: readonly { name: string; color: string }[] = [
@@ -24,13 +25,10 @@ export interface PaintStore {
   set(car: CarDefinition, paint: CarPaint): void;
 }
 
-export function createPaintStore(): PaintStore {
-  const paints = new Map<string, CarPaint>();
+export function createPaintStore(progress: Pick<Progress, 'paint' | 'setPaint'>): PaintStore {
   return {
-    get: (car) => ({ ...(paints.get(car.id) ?? car.defaultPaint) }),
-    set: (car, paint) => {
-      paints.set(car.id, { ...paint });
-    },
+    get: (car) => progress.paint(car),
+    set: (car, paint) => progress.setPaint(car, paint),
   };
 }
 

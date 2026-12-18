@@ -7,6 +7,8 @@
       content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
     />
     <title>Flat Out Slot Racing</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta
       name="description"
       content="A small 3D slot car racing game played in the browser with a single throttle button. Hold to accelerate, let go before corners, and if you carry too much speed the car flies off the track."
@@ -17,6 +19,7 @@
       href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap"
     />
     <link rel="stylesheet" href="/src/ui/styles.css" />
+    <link rel="stylesheet" href="/src/ui/menus.css" />
   </head>
   <body>
     <!-- The WebGL canvas is inserted first in <body> by src/render/scene.ts. -->
@@ -149,6 +152,15 @@
         </p>
         <div class="cta">Hold to start</div>
       </div>
+      <div class="card" id="introTrial" hidden>
+        <h1>Time trial<small>Beat the clock</small></h1>
+        <p>One slot down the middle. Your best lap comes back as a ghost to beat.</p>
+        <p id="introTrialTargets"></p>
+        <p style="font-size: 14px; opacity: 0.8">
+          Each new medal pays coins once. <span class="k">Esc</span> menu
+        </p>
+        <div class="cta">Hold to start</div>
+      </div>
       <div class="card" id="introDuo" hidden>
         <h1>Two players<small>Same track, same screen</small></h1>
         <p><b>Player 1:</b> hold <span class="k">W</span> or the left half of the screen.</p>
@@ -172,7 +184,7 @@
       </div>
     </div>
     <div class="menu" id="menu" hidden>
-      <div class="menu-panel card" id="menuPanel"></div>
+      <div class="menu-screen" id="menuPanel"></div>
     </div>
     <div class="garage" id="garage" hidden></div>
     <script type="module" src="/src/main.ts"></script>

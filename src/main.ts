@@ -1,15 +1,19 @@
-// Boot and screen switching. Builds the shared renderer, HUD, input, sound,
-// menus and garage, then moves between the title menus, the garage and a
-// drive session: a quick race (one player against the AI, or two players on
-// one screen) on the track picked in the menu unless `?track=` names another, or a
-// test drive on the demo circuit against your ghost. It holds no game logic
-// itself.
+// Boot and screen switching. Loads the save, builds the shared renderer, HUD,
+// input, sound, menus and garage, then moves between the title menus, the
+// garage and a drive session: a quick race (one player against the AI, or
+// two players on one screen) on the track picked in the menu unless
+// `?track=` names another, a time trial on a race track's centre slot, or a
+// test drive on the demo circuit against your ghost. Race results and
+// time-trial laps are handed to the progress store, which pays coins and
+// opens tracks. It holds no game logic itself.
 
 import type { Difficulty } from './sim/ai';
 import { startLoop } from './loop';
 import { DEMO_CAR_ID, GARAGE_CARS, getCar, STARTER_CAR_ID } from './sim/cars';
 import type { CarDefinition } from './sim/carStats';
-import { createLapRecords } from './sim/lapRecords';
+import { createLapRecords, type LapRecords } from './sim/lapRecords';
+import type { RacerId } from './sim/timing';
+import type { Race } from './sim/race';
 import type { TrackDefinition } from './sim/track';
 import { demoTrack } from './sim/tracks/demoTrack';
 import { findTrack, RACE_TRACKS } from './sim/tracks';
@@ -23,21 +27,29 @@ import { createIntro } from './ui/intro';
 import { createResults } from './ui/results';
 import { createStartLightsView } from './ui/startLights';
 import { createButtons } from './ui/buttons';
-import { createGarage, isCarUnlocked } from './ui/garage';
+import { createGarage } from './ui/garage';
 import { createInput } from './ui/input';
-import { createMenus, type Pick, type QuickRaceChoice } from './ui/menus';
+import { createMenus, type Pick, type QuickRaceChoice, type TimeTrialChoice } from './ui/menus';
 import { createPaintStore, samePaint } from './ui/paints';
 import { clearSavedData, loadSettings, saveSettings } from './ui/settings';
 import { createSound } from './audio/sound';
-import { createSession, type Session, type SessionKind } from './modes/session';
+import { createSession, type Session, type SessionSetup } from './modes/session';
 import { createTestDriveGhost } from './modes/testDriveGhost';
+import { createProgress } from './progress/progress';
+import { MEDALS, PROGRESSION, type MedalTimes } from './progress/progression';
+import { loadSave, writeSave } from './save/storage';
+import { formatLapTime } from './ui/format';
+import { formatCoins, MEDAL_ICONS, MEDAL_NAMES } from './ui/unlocks';
 
 const view = createView();
 const hud = createHud();
 const intro = createIntro();
 const sound = createSound();
-const paints = createPaintStore();
+const progress = createProgress(loadSave(STARTER_CAR_ID, PROGRESSION.startingCoins), writeSave);
+const paints = createPaintStore(progress);
 const lapRecords = createLapRecords();
+/** Time-trial ghosts per track, for this visit. */
+const trialRecords = new Map<string, LapRecords>();
 const garageScene = createGarageScene();
 const titleScene = createTitleScene();
 const settings = loadSettings();
@@ -68,8 +80,17 @@ const lapsOverride = Math.round(Number(params.get('laps')));
 const trackOverride = params.get('track');
 
 function raceTrackFor(picked: TrackDefinition): TrackDefinition {
-  const track = trackOverride ? findTrack(trackOverride) : picked;
-  return lapsOverride >= 1 && lapsOverride <= 10 ? { ...track, laps: lapsOverride } : track;
+  return trackOverride ? findTrack(trackOverride) : picked;
+}
+
+/** Laps for a race: `?laps=` if given, else the choice. */
+function raceLaps(chosen: number): number {
+  return lapsOverride >= 1 && lapsOverride <= 10 ? lapsOverride : chosen;
+}
+
+/** The track with one slot down its centre, for time trials. */
+function centreSlotTrack(track: TrackDefinition): TrackDefinition {
+  return { ...track, laneOffsets: [0] };
 }
 
 /** The last car driven on the test track, and the one before it (whose best lap is the ghost). */
@@ -80,58 +101,125 @@ let session: Session | null = null;
 /** The last quick race, so the garage's Race button and restarts can repeat it. */
 let lastQuickRace: QuickRaceChoice | null = null;
 
-function startSession(
-  kind: SessionKind,
-  players: readonly Pick[],
-  twoPlayer = false,
-  difficulty: Difficulty = 'normal',
-  raceTrack: TrackDefinition = pinewoodPark,
-): void {
+/** Starts a session, keeping the current camera choice. */
+function startSession(setup: Omit<SessionSetup, 'cameraName'>): void {
   const cameraName = session?.cameraName ?? settings.camera;
   session?.dispose();
-  const [first, second] = players;
-  if (kind === 'testDrive') {
-    if (lastTestCarId && lastTestCarId !== first.car.id) previousTestCarId = lastTestCarId;
-    lastTestCarId = first.car.id;
-  }
-  const rival =
-    kind !== 'race'
-      ? null
-      : twoPlayer && second
-        ? second
-        : { car: rivalCar, paint: rivalCar.defaultPaint };
   menus.hide();
-  input.setTwoPlayer(twoPlayer);
-  session = createSession(
-    {
-      kind,
-      track: kind === 'race' ? raceTrackFor(raceTrack) : demoTrack,
-      player: first,
-      rival,
-      cameraName,
-      twoPlayer,
-      difficulty,
-      ghost:
-        kind === 'testDrive'
-          ? createTestDriveGhost(first.car, previousTestCarId, lapRecords, paints, GARAGE_CARS)
-          : undefined,
-    },
-    deps,
-  );
+  input.setTwoPlayer(!!setup.twoPlayer);
+  session = createSession({ ...setup, cameraName }, deps);
+}
+
+function startTestDrive(player: Pick): void {
+  if (lastTestCarId && lastTestCarId !== player.car.id) previousTestCarId = lastTestCarId;
+  lastTestCarId = player.car.id;
+  startSession({
+    kind: 'testDrive',
+    track: demoTrack,
+    player,
+    rival: null,
+    ghost: createTestDriveGhost(player.car, previousTestCarId, lapRecords, paints, GARAGE_CARS),
+  });
+}
+
+/** Coins and any track opened by a finished one-player race, as results-card lines. */
+function payRace(
+  trackId: string,
+  difficulty: Difficulty,
+  race: Race,
+  order: readonly RacerId[],
+): string[] {
+  const won = order[0] === 'player';
+  const cleanLaps = race.standings.player.cleanLaps;
+  const reward = progress.recordRace(trackId, { won, cleanLaps, difficulty });
+  const lines = [`+${formatCoins(reward.coins)} · you have ${formatCoins(progress.coins)}`];
+  for (const id of reward.openedTracks) {
+    lines.push(`New track open: ${RACE_TRACKS.find((t) => t.id === id)?.name ?? id}!`);
+  }
+  return lines;
 }
 
 function startQuickRace(choice: QuickRaceChoice): void {
   lastQuickRace = choice;
-  startSession('race', choice.players, choice.twoPlayer, choice.difficulty, choice.track);
+  const [first, second] = choice.players;
+  const track = raceTrackFor(choice.track);
+  startSession({
+    kind: 'race',
+    track,
+    player: first,
+    rival: choice.twoPlayer && second ? second : { car: rivalCar, paint: rivalCar.defaultPaint },
+    twoPlayer: choice.twoPlayer,
+    difficulty: choice.difficulty,
+    laps: raceLaps(choice.laps),
+    lane: choice.lane,
+    // Two-player races pay nothing.
+    onRaceOver: choice.twoPlayer
+      ? undefined
+      : (race, order) => payRace(track.id, choice.difficulty, race, order),
+  });
+}
+
+/** Medal targets as one line, e.g. "🥇 0:15.50 · 🥈 0:16.20 · 🥉 0:17.30". */
+function targetsLine(times: MedalTimes): string {
+  return [...MEDALS]
+    .reverse()
+    .map((medal) => `${MEDAL_ICONS[medal]} ${formatLapTime(times[medal])}`)
+    .join(' · ');
+}
+
+/** The last time trial's track, so a car swap in the garage can return to it. */
+let lastTrialTrack: TrackDefinition | null = null;
+
+function startTimeTrial(choice: TimeTrialChoice): void {
+  const track = choice.track;
+  lastTrialTrack = track;
+  const times = track.kind === 'path' ? track.data.timeTrial : null;
+  let records = trialRecords.get(track.id);
+  if (!records) {
+    records = createLapRecords();
+    trialRecords.set(track.id, records);
+  }
+  startSession({
+    kind: 'timeTrial',
+    track: centreSlotTrack(track),
+    player: choice.player,
+    rival: null,
+    ghost: createTestDriveGhost(choice.player.car, null, records, paints, GARAGE_CARS),
+    timeTrial: {
+      targets: times ? targetsLine(times) : '',
+      info() {
+        const held = progress.medal(track.id);
+        if (!times) return 'Time trial';
+        const next = MEDALS.find((m) => !held || MEDALS.indexOf(m) > MEDALS.indexOf(held));
+        return next
+          ? `${MEDAL_NAMES[next]} ${formatLapTime(times[next])}`
+          : `${MEDAL_ICONS.gold} Gold won`;
+      },
+      best: () => progress.trialBest(track.id),
+      lap(lapTime) {
+        if (!times) return null;
+        const reward = progress.recordTrialLap(track.id, choice.player.car.id, lapTime, times);
+        const top = reward.medals[reward.medals.length - 1];
+        if (!top) return null;
+        return `${MEDAL_ICONS[top]} ${MEDAL_NAMES[top]}! +${formatCoins(reward.coins)}`;
+      },
+    },
+  });
 }
 
 /** A one-player race with this car (from the garage). */
 function raceWith(car: CarDefinition): void {
+  const track =
+    lastQuickRace && progress.isTrackOpen(lastQuickRace.track.id)
+      ? lastQuickRace.track
+      : pinewoodPark;
   startQuickRace({
     twoPlayer: false,
-    track: lastQuickRace?.track ?? pinewoodPark,
+    track,
     players: [{ car, paint: paints.get(car) }],
     difficulty: lastQuickRace?.difficulty ?? 'normal',
+    laps: lastQuickRace?.laps ?? track.laps,
+    lane: lastQuickRace?.lane ?? 0,
   });
 }
 
@@ -142,10 +230,12 @@ function showTitle(): void {
   menus.showTitle();
 }
 
-const menus = createMenus(GARAGE_CARS, RACE_TRACKS, paints, {
+const menus = createMenus(GARAGE_CARS, RACE_TRACKS, paints, progress, {
   quickRace: startQuickRace,
+  timeTrial: startTimeTrial,
   openGarage,
   openSettings: () => menus.showSettings(settings),
+  isMuted: () => sound.muted,
   setMuted(muted) {
     if (sound.muted !== muted) buttons.showMuted(sound.toggleMute());
     settings.muted = muted;
@@ -189,16 +279,18 @@ function closeGarage(): void {
   const unchanged =
     car.id === session.player.car.id && samePaint(paints.get(car), session.player.paint);
   if (unchanged) return;
-  if (session.kind === 'race' && isCarUnlocked(car) && !session.twoPlayer) raceWith(car);
-  else startSession('testDrive', [{ car, paint: paints.get(car) }]);
+  if (session.kind === 'race' && progress.ownsCar(car) && !session.twoPlayer) raceWith(car);
+  else if (session.kind === 'timeTrial' && progress.ownsCar(car) && lastTrialTrack) {
+    startTimeTrial({ track: lastTrialTrack, player: { car, paint: paints.get(car) } });
+  } else startTestDrive({ car, paint: paints.get(car) });
 }
 
-const garage = createGarage(GARAGE_CARS, paints, {
+const garage = createGarage(GARAGE_CARS, paints, progress, {
   preview: (car, paint) => garageScene.showCar(car, paint),
   testDrive(car) {
     garage.close();
     input.clear();
-    startSession('testDrive', [{ car, paint: paints.get(car) }]);
+    startTestDrive({ car, paint: paints.get(car) });
   },
   race(car) {
     garage.close();

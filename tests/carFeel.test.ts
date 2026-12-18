@@ -41,7 +41,7 @@ describe('cars on the demo circuit', () => {
           ],
         },
         {
-          "car": "M2",
+          "car": "M3",
           "deslots": 0,
           "laps": [
             12.2667,
@@ -63,9 +63,9 @@ describe('cars on the demo circuit', () => {
   });
 
   it('ranks the 911 fastest and the Civic slowest at the same skill, 3% or more apart', () => {
-    const [civic, m2, porsche] = [0, 1, 2].map((i) => Math.min(...drive(i, 0.97).laps));
-    expect(porsche).toBeLessThan(m2);
-    expect(m2).toBeLessThan(civic);
+    const [civic, m3, porsche] = [0, 1, 2].map((i) => Math.min(...drive(i, 0.97).laps));
+    expect(porsche).toBeLessThan(m3);
+    expect(m3).toBeLessThan(civic);
     expect(civic / porsche).toBeGreaterThan(1.03);
   });
 

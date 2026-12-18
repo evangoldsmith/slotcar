@@ -1,13 +1,16 @@
 // A drive session: one track's world, a race on it, the car models, dust,
 // camera, and the wiring from race events to HUD, sound and effects.
-// A race session has a rival, starts from the lights and runs the track's
-// laps to a results card; a test-drive session is solo, starts on the first
-// press and shows a ghost lap (see testDriveGhost.ts). In a two-player race
+// A race session has a rival, starts from the lights and runs its laps to a
+// results card (with the coins it earned); a test-drive session is solo,
+// starts on the first press and shows a ghost lap (see testDriveGhost.ts); a
+// time trial is the same on a race track's single centre slot, with medal
+// targets and coins for new medals. In a two-player race
 // the rival's car is driven by a second person, and the view is either split
 // (a follow camera per player) or the table view. Pausing is simply not
 // calling step().
 
 import { createRace, type Race, type RaceEvent } from '../sim/race';
+import type { RacerId } from '../sim/timing';
 import type { Difficulty } from '../sim/ai';
 import type { CarDefinition, CarPaint } from '../sim/carStats';
 import type { TrackDefinition } from '../sim/track';
@@ -28,7 +31,7 @@ import type { Sound } from '../audio/sound';
 import { engineForModel } from '../audio/engines';
 import type { TestDriveGhost } from './testDriveGhost';
 
-export type SessionKind = 'race' | 'testDrive';
+export type SessionKind = 'race' | 'testDrive' | 'timeTrial';
 
 export interface SessionDeps {
   view: View;
@@ -48,14 +51,34 @@ export interface Entrant {
   paint: CarPaint;
 }
 
+/** What a time trial asks of the game's progress. */
+export interface TimeTrialHooks {
+  /** The medal targets, for the intro card. */
+  targets: string;
+  /** The HUD's info line, e.g. the next medal to chase. */
+  info(): string;
+  /** Best lap on the track so far, seconds. */
+  best(): number | null;
+  /** Records a finished lap; returns a toast for any new medal, or null. */
+  lap(lapTime: number): string | null;
+}
+
 export interface SessionSetup {
   kind: SessionKind;
   track: TrackDefinition;
   player: Entrant;
   rival: Entrant | null;
   cameraName: CameraName;
-  /** Test drive only: records and shows ghost laps. */
+  /** Test drive and time trial: records and shows ghost laps. */
   ghost?: TestDriveGhost;
+  /** Time trial only. */
+  timeTrial?: TimeTrialHooks;
+  /** Race only: laps to the finish (default the track's). */
+  laps?: number;
+  /** Race only: the player's lane, 0 (default) or 1. */
+  lane?: number;
+  /** Race only: pays out the finished race and returns lines for the results card. */
+  onRaceOver?(race: Race, order: readonly RacerId[]): string[];
   /** A race where a second person drives the rival's car. */
   twoPlayer?: boolean;
   /** How hard the AI rival drives (default normal). */
@@ -103,7 +126,8 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
       playerCar: setup.player.car,
       rivalCar: setup.rival?.car ?? null,
       start: racing ? 'lights' : 'firstPress',
-      laps: racing ? setup.track.laps : null,
+      laps: racing ? (setup.laps ?? setup.track.laps) : null,
+      playerLane: racing ? (setup.lane ?? 0) : 0,
       rivalHuman: twoPlayer,
       ...rivalLevel(),
     });
@@ -133,7 +157,14 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
   const ghost = setup.ghost ?? null;
   ghost?.attach(world.scene, race.track);
 
-  const introKind: IntroKind = twoPlayer ? 'twoPlayer' : racing ? 'race' : 'testDrive';
+  const trial = setup.timeTrial ?? null;
+  const introKind: IntroKind = twoPlayer
+    ? 'twoPlayer'
+    : racing
+      ? 'race'
+      : trial
+        ? 'timeTrial'
+        : 'testDrive';
   document.body.classList.toggle('mode-test', setup.kind === 'testDrive');
   hud.setCameraName(cameraRig.name);
   duoHud.show(
@@ -145,7 +176,7 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
       : null,
   );
   hud.showCar(setup.kind === 'testDrive' ? setup.player.car : null);
-  intro.show(introKind);
+  intro.show(introKind, trial?.targets);
 
   const names = twoPlayer
     ? {
@@ -175,12 +206,15 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
       case 'respawn':
         if (isHuman(event.car)) hud.showToast(toastFor(event.car, 'Back on!'), true);
         break;
-      case 'lapComplete':
-        if (isHuman(event.car)) {
+      case 'lapComplete': {
+        const medal = trial && event.car === 'player' ? trial.lap(event.lapTime) : null;
+        if (medal) hud.showToast(medal);
+        else if (isHuman(event.car)) {
           const label = event.isNewBest && event.lap > 1 ? 'New best ' : 'Lap ';
           hud.showToast(toastFor(event.car, label + formatLapTime(event.lapTime)), true);
         }
         break;
+      }
       case 'newBest':
         break;
       case 'startLight':
@@ -194,7 +228,13 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
         if (isHuman(event.car) && !race.over) hud.showToast(toastFor(event.car, 'Finish!'));
         break;
       case 'raceOver':
-        results.show(race, event.order, names, twoPlayer);
+        results.show(
+          race,
+          event.order,
+          names,
+          twoPlayer,
+          setup.onRaceOver?.(race, event.order) ?? [],
+        );
         break;
     }
   }
@@ -231,8 +271,12 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
         splitRigs[1]?.update(dt, race.rival);
       }
       if (twoPlayer) duoHud.update(race, held, split && innerHeight > innerWidth * 0.9);
-      else hud.update(race, held[0], ghost ? ghost.bestLap() : race.timing.cars.player.bestLap);
-      if (ghost) {
+      else {
+        const best = trial ? trial.best() : ghost ? ghost.bestLap() : null;
+        hud.update(race, held[0], best ?? race.timing.cars.player.bestLap);
+      }
+      if (trial) hud.setInfo(trial.info());
+      else if (ghost) {
         hud.setInfo(ghost.label());
         hud.setBests(ghost.bests());
       }
@@ -258,7 +302,7 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
       race = newRace();
       results.hide();
       ghost?.reset();
-      intro.show(introKind);
+      intro.show(introKind, trial?.targets);
       cameraRig.snap();
       for (const rig of splitRigs) rig.snap();
     },

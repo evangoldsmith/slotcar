@@ -1,7 +1,8 @@
-// The garage panel: pick one of the three cars, see its stats and how it is
-// unlocked, choose body color, accent color and race number, then take it to
-// the test track or into a race. The 3D turntable is drawn by
-// render/garageScene.ts; this file is only the DOM.
+// The garage panel: pick one of the three cars, see its stats, buy it with
+// coins if it isn't owned yet, choose body color, accent color and race
+// number, then take it to the test track (any car, owned or not) or into a
+// race (owned cars). The 3D turntable is drawn by render/garageScene.ts; this
+// file is only the DOM.
 
 import type { CarDefinition, CarPaint } from '../sim/carStats';
 import { isValidRaceNumber } from '../sim/carStats';
@@ -10,6 +11,8 @@ import { STAT_MAX } from '../sim/tuning';
 import { byId } from './dom';
 import { MPH_PER_UNIT_SPEED } from './format';
 import { PALETTE, type PaintStore } from './paints';
+import type { Progress } from '../progress/progress';
+import { carStatusText, coinBadge, formatCoins } from './unlocks';
 
 /** Corner radius used for the "corner speed" figure, as in the spec's roster table, units. */
 const REFERENCE_CORNER_RADIUS = 10;
@@ -30,17 +33,6 @@ export interface Garage {
   readonly selected: CarDefinition;
   /** The part of the window the panel leaves free, for the turntable. */
   freeArea(): DOMRect;
-}
-
-/** M5 adds progression; until then only the starter car is unlocked for racing. */
-export function isCarUnlocked(car: CarDefinition): boolean {
-  return car.unlock.type === 'starter';
-}
-
-export function unlockText(car: CarDefinition): string {
-  return car.unlock.type === 'starter'
-    ? 'Starter car'
-    : `Win the ${car.unlock.cup} or ${car.unlock.coins.toLocaleString('en-US')} coins`;
 }
 
 function element<K extends keyof HTMLElementTagNameMap>(
@@ -68,6 +60,7 @@ function statRow(label: string, value: number, note: string): HTMLElement {
 export function createGarage(
   cars: readonly CarDefinition[],
   paints: PaintStore,
+  progress: Progress,
   actions: GarageActions,
 ): Garage {
   const root = byId('garage');
@@ -136,11 +129,11 @@ export function createGarage(
 
   function render(): void {
     const paint = paints.get(selected);
-    const unlocked = isCarUnlocked(selected);
+    const unlocked = progress.ownsCar(selected);
     content.replaceChildren();
 
     const header = element('div', 'garage-head');
-    header.append(element('h2', '', 'Garage'));
+    header.append(element('h2', '', 'Garage'), coinBadge('span', progress.coins));
     const close = element('button', 'ui-btn', '✕');
     close.type = 'button';
     close.setAttribute('aria-label', 'Close garage');
@@ -155,7 +148,7 @@ export function createGarage(
       tab.type = 'button';
       tab.setAttribute('role', 'tab');
       tab.setAttribute('aria-selected', String(car === selected));
-      if (!isCarUnlocked(car)) {
+      if (!progress.ownsCar(car)) {
         tab.classList.add('locked');
         tab.append(element('span', 'lock', '🔒'));
       }
@@ -171,7 +164,7 @@ export function createGarage(
     const info = element('div', 'car-info' + (unlocked ? '' : ' locked'));
     info.append(
       element('h3', '', selected.name),
-      element('p', 'unlock', (unlocked ? '' : 'Locked: ') + unlockText(selected)),
+      element('p', 'unlock', (unlocked ? '' : 'Locked: ') + carStatusText(selected, progress)),
       statRow('Speed', stats.speed, `${topSpeed} mph top`),
       statRow('Accel', stats.acceleration, ''),
       statRow('Handling', stats.handling, `${cornerSpeed} mph corners`),
@@ -194,11 +187,24 @@ export function createGarage(
     const race = element('button', 'big-btn primary', unlocked ? 'Race' : 'Race 🔒');
     race.type = 'button';
     race.disabled = !unlocked;
-    race.title = unlocked
-      ? 'Race the rival on the demo circuit'
-      : 'Locked: try it on the test track';
+    race.title = unlocked ? 'Race the rival' : 'Locked: buy it, or try it on the test track';
     race.onclick = () => actions.race(selected);
     actionsRow.append(test, race);
+    const price = progress.price(selected);
+    if (!unlocked && price !== null) {
+      const short = price - progress.coins;
+      const buy = element(
+        'button',
+        'big-btn buy',
+        short > 0 ? `Need ${formatCoins(short)} more` : `Buy for ${formatCoins(price)}`,
+      );
+      buy.type = 'button';
+      buy.disabled = short > 0;
+      buy.onclick = () => {
+        if (progress.buyCar(selected)) render();
+      };
+      actionsRow.append(buy);
+    }
 
     content.append(header, tabs, info, paintBox, actionsRow);
   }

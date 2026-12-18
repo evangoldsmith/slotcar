@@ -1,10 +1,10 @@
 {
-  "id": "m2",
-  "name": "BMW M2",
-  "shortName": "M2",
-  "model": "m2",
+  "id": "m3",
+  "name": "BMW M3",
+  "shortName": "M3",
+  "model": "m3",
   "inGarage": true,
   "stats": { "speed": 6, "acceleration": 6, "handling": 7 },
   "unlock": { "type": "cup", "cup": "Pinewood Cup", "coins": 2000 },
-  "defaultPaint": { "body": "#ffd23f", "accent": "#1d2433", "number": 22 }
+  "defaultPaint": { "body": "#e63946", "accent": "#1d2433", "number": 3 }
 }

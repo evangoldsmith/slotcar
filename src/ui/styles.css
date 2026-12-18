@@ -230,101 +230,6 @@ canvas {
   font-size: clamp(22px, 5.5vw, 34px);
 }
 
-/* ---------- menus ---------- */
-
-body.in-menu .hud,
-body.in-menu .intro {
-  display: none;
-}
-.menu {
-  position: fixed;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 16px;
-}
-.menu[hidden] {
-  display: none;
-}
-.menu-panel {
-  width: min(520px, 100%);
-  max-height: calc(100vh - 32px);
-  max-height: calc(100dvh - 32px);
-  overflow-y: auto;
-  touch-action: pan-y;
-  padding: 20px 22px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  box-shadow: 0 6px 0 rgba(29, 36, 51, 0.2);
-}
-.menu h1 {
-  margin: 0 0 8px;
-  text-align: center;
-  font-size: 48px;
-  line-height: 1.05;
-  color: var(--red);
-}
-.menu h1 small {
-  display: block;
-  font-size: 22px;
-  color: var(--ink);
-  font-weight: 600;
-}
-.menu h2 {
-  margin: 0;
-  font-size: 28px;
-  color: var(--red);
-}
-.menu h3 {
-  margin: 6px 0 0;
-  font-size: 17px;
-}
-.menu-buttons {
-  display: grid;
-  gap: 10px;
-}
-.menu-buttons.row {
-  grid-template-columns: 1fr 1fr;
-  margin-top: 6px;
-}
-.choice-row,
-.track-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-  gap: 8px;
-}
-.car-tab[aria-checked='true'] {
-  background: var(--ink);
-  color: #fff;
-}
-.car-tab:disabled {
-  cursor: default;
-  opacity: 0.45;
-  filter: grayscale(1);
-}
-.car-tab .note {
-  display: block;
-  font-size: 11px;
-  font-weight: 500;
-}
-.menu-player .car-tabs {
-  margin: 4px 0 12px;
-}
-.menu-players {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 14px;
-}
-.menu-note {
-  margin: 0;
-  font-size: 14px;
-  opacity: 0.8;
-}
-.big-btn.danger {
-  background: var(--ink);
-  color: #fff;
-}
 #rMenu {
   background: #e5e1d6;
   color: var(--ink);
@@ -803,4 +708,52 @@ body.in-garage .intro {
 .big-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* ---------- Progression: coins, medals, rewards, buying ---------- */
+.coin-badge {
+  margin: 0;
+  justify-self: center;
+  align-self: center;
+  text-align: center;
+  font-weight: 700;
+  font-size: 16px;
+}
+.coin-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+/* A gold coin with a darker rim and an inner ring. */
+.coin {
+  flex: none;
+  width: 1.05em;
+  height: 1.05em;
+  border-radius: 50%;
+  background: #ffc93c;
+  border: 2px solid #d99a0b;
+  box-shadow:
+    inset 0 0 0 2px #ffe08a,
+    0 1px 0 rgba(29, 36, 51, 0.25);
+}
+.garage-head .coin-badge {
+  margin-left: auto;
+  margin-right: 12px;
+  font-size: 15px;
+}
+.results-notes .reward {
+  flex-basis: 100%;
+  text-align: center;
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--ink);
+}
+.garage-actions .buy {
+  grid-column: 1 / -1;
+  background: #ffd23f;
+  color: var(--ink);
+}
+.garage-actions .buy:disabled {
+  opacity: 0.6;
+  cursor: default;
 }

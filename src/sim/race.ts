@@ -1,5 +1,6 @@
-// One race: the track, the player's car (lane 0), an optional rival car
-// (lane 1) with its driver, and the timing. `step()` advances everything by
+// One race: the track, the player's car (lane 0 unless the player picks
+// lane 1), an optional rival car in the other lane with its driver, and the
+// timing. `step()` advances everything by
 // one fixed step and returns what happened as events; the HUD, audio and
 // effects react to those events. The only input is whether the player's
 // throttle is held. Without a rival it is a solo session, like the test track.
@@ -43,6 +44,7 @@ import {
 import { expertWantsThrottle } from './expertDriver';
 import { COOL_DOWN_SKILL, JUMP_START_PENALTY, SIM_STEP } from './tuning';
 
+/** The player's lane unless a race says otherwise; the rival takes the other one. */
 export const PLAYER_LANE = 0;
 export const RIVAL_LANE = 1;
 
@@ -60,6 +62,8 @@ export interface RaceOptions {
   start?: 'firstPress' | 'lights';
   /** Laps to the finish, or null (default) for no finish. */
   laps?: number | null;
+  /** The player's lane, 0 (default) or 1; the rival takes the other. */
+  playerLane?: number;
   /** True when a second person drives the rival's car (local multiplayer); false (default) for the AI. */
   rivalHuman?: boolean;
   /** The AI rival's base skill (share of its safe speed), default AI_START_SKILL. */
@@ -118,14 +122,17 @@ export function createRace({
   start = 'firstPress',
   laps = null,
   rivalHuman = false,
+  playerLane = PLAYER_LANE,
 }: RaceOptions): Race {
   const track = buildTrack(definition);
-  const player = createCar('player', playerCar, PLAYER_LANE);
-  const rival = rivalCar ? createCar('rival', rivalCar, RIVAL_LANE) : null;
+  if (!track.lanes[playerLane]) throw new Error(`Track has no lane ${playerLane}`);
+  const rivalLane = playerLane === PLAYER_LANE ? RIVAL_LANE : PLAYER_LANE;
+  const player = createCar('player', playerCar, playerLane);
+  const rival = rivalCar ? createCar('rival', rivalCar, rivalLane) : null;
   const rivalDriver =
     rivalCar && !rivalHuman
       ? createRivalDriver(
-          track.lanes[RIVAL_LANE],
+          track.lanes[rivalLane],
           rivalCar.physics,
           createRng(deriveSeed(seed, RNG_STREAM.rivalSkill)),
           rivalSkill,
@@ -251,11 +258,11 @@ export function createRace({
         ? rivalExpertSlip !== undefined
           ? expertWantsThrottle(
               rival,
-              track.lanes[RIVAL_LANE],
+              track.lanes[rivalLane],
               rival.definition.physics,
               rivalExpertSlip,
             )
-          : aiWantsThrottle(rival, track.lanes[RIVAL_LANE], rivalDriver.profile, rivalDriver.skill)
+          : aiWantsThrottle(rival, track.lanes[rivalLane], rivalDriver.profile, rivalDriver.skill)
         : humanThrottle('rival', held.rival);
     stepOneCar(player, 'player', humanThrottle('player', held.player), events);
     if (rival) stepOneCar(rival, 'rival', rivalThrottle, events);

@@ -347,5 +347,10 @@
     "easy": 0.92,
     "normal": 0.965,
     "hard": 0.85
+  },
+  "timeTrial": {
+    "bronze": 33.7,
+    "silver": 31.7,
+    "gold": 30.2
   }
 }

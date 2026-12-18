@@ -54,7 +54,7 @@ function replay(lap: GhostLap) {
 
 describe('ghost laps', () => {
   it('replays standing-start and flying laps exactly', () => {
-    const laps = recordLaps('m2', 0.97, 3);
+    const laps = recordLaps('m3', 0.97, 3);
     expect(laps).toHaveLength(3);
     for (const { lap, endState } of laps) {
       expect(lap.throttle.length).toBeGreaterThan(0);
@@ -112,20 +112,20 @@ describe('test track lap records', () => {
 
   it('keeps the best lap per car', () => {
     const records = createLapRecords();
-    expect(records.submit(lap('m2', 9))).toBe(true);
-    expect(records.submit(lap('m2', 9.5))).toBe(false);
-    expect(records.submit(lap('m2', 8.5))).toBe(true);
-    expect(records.best('m2')?.lapTime).toBe(8.5);
+    expect(records.submit(lap('m3', 9))).toBe(true);
+    expect(records.submit(lap('m3', 9.5))).toBe(false);
+    expect(records.submit(lap('m3', 8.5))).toBe(true);
+    expect(records.best('m3')?.lapTime).toBe(8.5);
     expect(records.best('911')).toBeUndefined();
   });
 
   it("shows the car's own best as the ghost, else the previous car's", () => {
     const records = createLapRecords();
-    expect(records.ghostFor('911', 'm2')).toBeUndefined();
-    records.submit(lap('m2', 8.4));
-    expect(records.ghostFor('911', 'm2')?.lapTime).toBe(8.4);
+    expect(records.ghostFor('911', 'm3')).toBeUndefined();
+    records.submit(lap('m3', 8.4));
+    expect(records.ghostFor('911', 'm3')?.lapTime).toBe(8.4);
     expect(records.ghostFor('911', null)).toBeUndefined();
     records.submit(lap('911', 9.2));
-    expect(records.ghostFor('911', 'm2')?.lapTime).toBe(9.2);
+    expect(records.ghostFor('911', 'm3')?.lapTime).toBe(9.2);
   });
 });

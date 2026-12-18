@@ -2,7 +2,7 @@
 // the garage means adding a file here and a model in src/render/carModels/.
 
 import civicJson from '../../data/cars/civic-type-r.json';
-import m2Json from '../../data/cars/m2.json';
+import m3Json from '../../data/cars/m3.json';
 import porsche911Json from '../../data/cars/911.json';
 import demoRacerJson from '../../data/cars/demo-racer.json';
 import { parseCarDefinition, type CarDefinition } from './carStats';
@@ -10,7 +10,7 @@ import { parseCarDefinition, type CarDefinition } from './carStats';
 /** Every car, in garage order. */
 export const CARS: readonly CarDefinition[] = [
   civicJson,
-  m2Json,
+  m3Json,
   porsche911Json,
   demoRacerJson,
 ].map(parseCarDefinition);

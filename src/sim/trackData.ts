@@ -238,6 +238,8 @@ export interface TrackData {
    * for. Hard is the expert driver: share of its slip limit it dares to use.
    */
   aiSkill: { easy: number; normal: number; hard: number };
+  /** Time-trial targets: the best lap that earns each medal, seconds (gold the fastest). */
+  timeTrial: { bronze: number; silver: number; gold: number } | null;
 }
 
 type Json = Record<string, unknown>;
@@ -379,6 +381,18 @@ export function parseTrackData(json: unknown): TrackData {
   const s = object(json.scenery, 'scenery');
   const optionalObject = (value: unknown, field: string) =>
     value === undefined ? undefined : object(value, field);
+  /** Medal lap times, each faster than the one before. */
+  const medalTimes = (trial: Json) => {
+    const times = {
+      bronze: number(trial.bronze, 'timeTrial.bronze', 0),
+      silver: number(trial.silver, 'timeTrial.silver', 0),
+      gold: number(trial.gold, 'timeTrial.gold', 0),
+    };
+    if (!(times.gold < times.silver && times.silver < times.bronze)) {
+      fail(id, 'timeTrial', 'needs gold < silver < bronze');
+    }
+    return times;
+  };
   const lake = optionalObject(s.lake, 'scenery.lake');
   const pits = optionalObject(s.pits, 'scenery.pits');
   const list = (value: unknown, field: string): Json[] => {
@@ -416,6 +430,7 @@ export function parseTrackData(json: unknown): TrackData {
   const tents = s.tents === undefined ? [] : s.tents;
   if (!Array.isArray(tents)) fail(id, 'scenery.tents', 'must be a list');
   const skill = object(json.aiSkill, 'aiSkill');
+  const trial = optionalObject(json.timeTrial, 'timeTrial');
   const width = number(json.width, 'width', 1);
 
   const rect = (value: unknown, field: string): MapRect => {
@@ -658,6 +673,7 @@ export function parseTrackData(json: unknown): TrackData {
       normal: number(skill.normal, 'aiSkill.normal', 0),
       hard: number(skill.hard, 'aiSkill.hard', 0),
     },
+    timeTrial: trial ? medalTimes(trial) : null,
   };
 }
 

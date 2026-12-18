@@ -10,7 +10,8 @@ const SETTINGS_KEY = STORAGE_PREFIX + 'settings';
 
 /**
  * 'quality' always draws at the screen's full resolution. 'performance'
- * lowers the resolution while frames run slow, which is easier on laptops.
+ * lowers the resolution while frames run slow, which is easier on phones
+ * and laptops; it is the default on touch screens.
  */
 export type GraphicsMode = 'quality' | 'performance';
 export const GRAPHICS_MODES: readonly GraphicsMode[] = ['quality', 'performance'];
@@ -21,7 +22,16 @@ export interface Settings {
   graphics: GraphicsMode;
 }
 
-const DEFAULTS: Settings = { muted: false, camera: CAMERA_NAMES[0], graphics: 'quality' };
+/** Phones and tablets (a coarse pointer) start in performance mode, to hold the frame rate. */
+const defaultGraphics = (): GraphicsMode => {
+  try {
+    return matchMedia('(pointer: coarse)').matches ? 'performance' : 'quality';
+  } catch {
+    return 'quality';
+  }
+};
+
+const DEFAULTS: Settings = { muted: false, camera: CAMERA_NAMES[0], graphics: defaultGraphics() };
 
 export function loadSettings(): Settings {
   try {

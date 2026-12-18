@@ -300,7 +300,7 @@ export function createMenus(
       element(
         'p',
         'menu-note',
-        'Performance lowers the resolution when the frame rate drops. Easier on laptops.',
+        'Performance lowers the resolution when the frame rate drops. Easier on phones and laptops.',
       ),
       // Testing tools, so parts and cars can be tried without racing for coins: shown
       // in the dev server, or on the live site with ?testing in the address.

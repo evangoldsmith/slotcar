@@ -367,6 +367,12 @@ body.mode-duo .lights {
 .lights[hidden] {
   display: none;
 }
+/* Narrow portrait screens have no room beside the lap card: drop the lights below it. */
+@media (max-width: 600px) and (orientation: portrait) {
+  .lights {
+    top: calc(env(safe-area-inset-top) + 130px);
+  }
+}
 .lights i {
   width: 34px;
   height: 34px;
@@ -397,6 +403,8 @@ body.mode-duo .lights {
 }
 .results .card {
   width: min(420px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
   padding: 20px 22px;
   text-align: center;
   box-shadow: 0 6px 0 rgba(29, 36, 51, 0.2);
@@ -548,6 +556,58 @@ body.mode-duo .lights {
 @keyframes coin-flip {
   50% {
     transform: scaleX(0.1) translateY(-4px);
+  }
+}
+/* Short screens (phones held sideways): order and stats on the left, coins,
+   banners and buttons on the right, so the buttons are always on screen. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .results {
+    padding: 8px;
+  }
+  .results .card {
+    width: min(720px, 100%);
+    padding: 12px 16px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas:
+      'head coins'
+      'table banners'
+      'tiles buttons';
+    grid-template-rows: auto auto 1fr;
+    column-gap: 18px;
+    align-items: start;
+  }
+  .results-head {
+    grid-area: head;
+    margin-bottom: 6px;
+  }
+  .results-place {
+    width: 44px;
+    height: 44px;
+    font-size: 16px;
+  }
+  .results h2 {
+    font-size: 26px;
+  }
+  #resultsTable {
+    grid-area: table;
+  }
+  .results-tiles {
+    grid-area: tiles;
+    margin-top: 8px;
+  }
+  .results-coins {
+    grid-area: coins;
+    margin: 0;
+    align-self: center;
+  }
+  .results-banners {
+    grid-area: banners;
+    margin: 6px 0;
+  }
+  .results-buttons {
+    grid-area: buttons;
+    align-self: end;
   }
 }
 .results-buttons {
@@ -706,6 +766,11 @@ body.mode-test .meter i {
 body.in-garage .hud,
 body.in-garage .intro {
   display: none;
+}
+/* The garage backdrop's colour, so a frame where the canvas shows through
+   (seen on short screens) matches the 3D scene instead of flashing sky blue. */
+body.in-garage {
+  background: #3b3440;
 }
 .swatches {
   display: grid;

@@ -35,15 +35,15 @@ describe('car rating', () => {
   it('puts the garage cars in their classes, pinned', () => {
     expect(GARAGE_CARS.map((car) => `${car.id} ${carRating(car.stats)} ${classOf(car).id}`))
       .toMatchInlineSnapshot(`
-      [
-        "civic-type-r 641 B",
-        "mx5 637 B",
-        "m3 698 A",
-        "gtr 704 A",
-        "911 731 S",
-        "f40 756 S",
-      ]
-    `);
+        [
+          "civic-type-r 476 B",
+          "mx5 513 B",
+          "m3 698 A",
+          "gtr 673 A",
+          "911 781 S",
+          "f40 856 S",
+        ]
+      `);
   });
 
   it('rates a built car on its built stats', () => {
@@ -90,14 +90,14 @@ describe('classes', () => {
     expect({ a, s }).toMatchInlineSnapshot(`
       {
         "a": {
-          "bronze": 17,
-          "gold": 15.2,
-          "silver": 15.9,
+          "bronze": 16.3,
+          "gold": 14.6,
+          "silver": 15.2,
         },
         "s": {
-          "bronze": 16.7,
-          "gold": 15,
-          "silver": 15.6,
+          "bronze": 15.6,
+          "gold": 14,
+          "silver": 14.6,
         },
       }
     `);

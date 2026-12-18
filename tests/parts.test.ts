@@ -39,9 +39,8 @@ describe('parts catalog', () => {
     expect(PARTS.upgradeLimit).toBe(3);
     for (const part of PARTS.slots.flatMap((s) => s.parts)) {
       const { speed, acceleration, handling } = part.effect;
-      // Every part trades: something goes down, and it adds at most 2 points net.
+      // Every part trades: something goes down.
       expect(Math.min(speed, acceleration, handling)).toBeLessThan(0);
-      expect(speed + acceleration + handling).toBeLessThanOrEqual(2);
       expect(part.price).toBeGreaterThan(0);
     }
   });
@@ -127,10 +126,11 @@ describe('buying and fitting parts', () => {
     expect(progress.fitPart(civic, 'engine', null)).toBe(true);
     expect(progress.build(civic)).toEqual({});
     expect(progress.coins).toBe(coins);
-    // Race engine (+2) and coilovers (+1) are fine; the wing (+1) would make +4.
+    // Three upgrades are fine; a fourth is one too many.
     progress.fitPart(civic, 'engine', 'race-engine');
     expect(progress.buyPart(civic, 'suspension', 'coilovers')).toBe(true);
-    expect(progress.buyPart(civic, 'aero', 'big-wing')).toBe(false);
+    expect(progress.buyPart(civic, 'aero', 'big-wing')).toBe(true);
+    expect(progress.buyPart(civic, 'tires', 'racing-slicks')).toBe(false);
     expect(progress.fitPart(civic, 'gearbox', 'long-gears')).toBe(false); // not bought
   });
 

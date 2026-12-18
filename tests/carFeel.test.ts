@@ -31,63 +31,63 @@ describe('cars on the demo circuit', () => {
   it('pins lap times for each car at the same driving skill', () => {
     expect(['civic-type-r', 'mx5', 'm3', 'gtr', '911', 'f40'].map((id) => drive(id, 0.97)))
       .toMatchInlineSnapshot(`
-      [
-        {
-          "car": "Civic",
-          "deslots": 0,
-          "laps": [
-            12.575,
-            11.8167,
-            11.825,
-          ],
-        },
-        {
-          "car": "MX-5",
-          "deslots": 0,
-          "laps": [
-            12.6417,
-            11.8,
-            11.8,
-          ],
-        },
-        {
-          "car": "M3",
-          "deslots": 0,
-          "laps": [
-            12.2667,
-            11.6583,
-            11.6583,
-          ],
-        },
-        {
-          "car": "GT-R",
-          "deslots": 0,
-          "laps": [
-            12.125,
-            11.6083,
-            11.6167,
-          ],
-        },
-        {
-          "car": "911",
-          "deslots": 0,
-          "laps": [
-            12.025,
-            11.4917,
-            11.4917,
-          ],
-        },
-        {
-          "car": "F40",
-          "deslots": 0,
-          "laps": [
-            11.8583,
-            11.3833,
-            11.3583,
-          ],
-        },
-      ]
-    `);
+        [
+          {
+            "car": "Civic",
+            "deslots": 0,
+            "laps": [
+              13.1417,
+              12.4833,
+              12.4833,
+            ],
+          },
+          {
+            "car": "MX-5",
+            "deslots": 0,
+            "laps": [
+              13.1667,
+              12.3,
+              12.3083,
+            ],
+          },
+          {
+            "car": "M3",
+            "deslots": 0,
+            "laps": [
+              12.2667,
+              11.6583,
+              11.6583,
+            ],
+          },
+          {
+            "car": "GT-R",
+            "deslots": 0,
+            "laps": [
+              12.2833,
+              11.7167,
+              11.7083,
+            ],
+          },
+          {
+            "car": "911",
+            "deslots": 0,
+            "laps": [
+              11.8833,
+              11.3333,
+              11.35,
+            ],
+          },
+          {
+            "car": "F40",
+            "deslots": 0,
+            "laps": [
+              11.625,
+              11.0917,
+              11.075,
+            ],
+          },
+        ]
+      `);
   });
 
   it('ranks the classes at the same skill: S beats A beats B, the F40 3% or more clear of B', () => {

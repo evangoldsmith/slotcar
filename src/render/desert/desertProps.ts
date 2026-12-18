@@ -249,14 +249,15 @@ function addDiner(scene: THREE.Scene, data: TrackData, desert: DesertScenery): v
   }
   const mesh = batch.build();
   if (mesh) scene.add(mesh);
-  const sign = new THREE.Mesh(
-    new THREE.PlaneGeometry(5, 1.9),
-    new THREE.MeshLambertMaterial({ map: signTexture(diner.sign), side: THREE.DoubleSide }),
-  );
-  sign.position.set(at.x + width / 2 + 1, 5.6, at.z);
-  sign.rotation.y = Math.PI / 2;
-  sign.castShadow = true;
-  scene.add(sign);
+  // Two faces back to back, so the sign reads the right way from both sides.
+  const face = new THREE.MeshLambertMaterial({ map: signTexture(diner.sign) });
+  for (const turn of [Math.PI / 2, -Math.PI / 2]) {
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(5, 1.9), face);
+    sign.position.set(at.x + width / 2 + 1 + Math.sin(turn) * 0.02, 5.6, at.z);
+    sign.rotation.y = turn;
+    sign.castShadow = true;
+    scene.add(sign);
+  }
 }
 
 export function addDesertProps(

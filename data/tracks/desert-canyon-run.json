@@ -262,12 +262,12 @@
     "minCrestLiftSpeed": 33.5
   },
   "aiSkill": {
-    "easy": 0.94,
-    "normal": 0.98,
+    "easy": 0.916,
+    "normal": 0.97,
     "hard": 0.9
   },
   "timeTrial": {
-    "bronze": 18.7,
+    "bronze": 18.8,
     "silver": 17.5,
     "gold": 16.8
   }

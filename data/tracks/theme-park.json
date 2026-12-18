@@ -385,12 +385,12 @@
     "laneLengthBalancePct": 6
   },
   "aiSkill": {
-    "easy": 0.93,
-    "normal": 0.98,
+    "easy": 0.952,
+    "normal": 0.998,
     "hard": 0.87
   },
   "timeTrial": {
-    "bronze": 28.4,
+    "bronze": 28.3,
     "silver": 26.5,
     "gold": 25.4
   }

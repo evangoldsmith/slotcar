@@ -263,17 +263,22 @@ function addFoodStand(
       stand,
     );
   }
+  // Two faces back to back, so the sign reads the right way from both sides.
   const signMaterial = new THREE.MeshLambertMaterial({
     map: signTexture(label, color, '#ffffff', 256, 64),
-    side: THREE.DoubleSide,
   });
-  put(
-    new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.1), signMaterial),
-    0,
-    5.0,
-    -1.7,
-    stand,
-  ).rotation.y = Math.PI;
+  for (const [turn, z] of [
+    [Math.PI, -1.72],
+    [0, -1.68],
+  ]) {
+    put(
+      new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.1), signMaterial),
+      0,
+      5.0,
+      z,
+      stand,
+    ).rotation.y = turn;
+  }
   // A treat on the counter: a popcorn tub or a cone.
   if (label.toUpperCase().includes('POP')) {
     put(

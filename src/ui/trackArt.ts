@@ -4,14 +4,20 @@
 
 import { worldCenterline } from '../sim/pathTrack';
 import type { TrackDefinition } from '../sim/track';
+import desertCanyonRun from './images/desert-canyon-run.jpg';
 import harborStreetCircuit from './images/harbor-street-circuit.jpg';
 import pinewoodPark from './images/pinewood-park.jpg';
 import summitHillClimb from './images/summit-hill-climb.jpg';
+import theLivingRoom from './images/the-living-room.jpg';
+import themePark from './images/theme-park.jpg';
 
 const PREVIEWS: Record<string, string> = {
   'pinewood-park': pinewoodPark,
   'summit-hill-climb': summitHillClimb,
   'harbor-street-circuit': harborStreetCircuit,
+  'desert-canyon-run': desertCanyonRun,
+  'the-living-room': theLivingRoom,
+  'theme-park': themePark,
 };
 
 /** One line about each track, under its name in the preview. */
@@ -19,6 +25,9 @@ const BLURBS: Record<string, string> = {
   'pinewood-park': 'Figure eight through the woods, over a bridge',
   'summit-hill-climb': 'Mountain road with crests, dips and hairpins',
   'harbor-street-circuit': 'Town streets, barriers and a tunnel by the sea',
+  'desert-canyon-run': 'Canyon sweepers, a rock tunnel and blind crests',
+  'the-living-room': 'Twisty track on the rug, over a ramp of books',
+  'theme-park': 'A long loop round the carousel, under the coaster',
 };
 
 /** One line about the track ('' if it has none). */

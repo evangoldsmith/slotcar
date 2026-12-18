@@ -247,7 +247,7 @@ export function addDropTower(
   const dropEnd = hangEnd + CYCLE_DROP;
   const place = (time: number) => {
     const phase = (time / tower.cycleSeconds) % 1;
-    let y = low;
+    let y: number;
     if (phase < CYCLE_WAIT) y = low;
     else if (phase < climbEnd)
       y = low + (high - low) * smoothstep((phase - CYCLE_WAIT) / CYCLE_CLIMB);

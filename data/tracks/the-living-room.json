@@ -224,8 +224,8 @@
     "maxGradePct": 21
   },
   "aiSkill": {
-    "easy": 0.92,
-    "normal": 0.975,
+    "easy": 0.94,
+    "normal": 0.985,
     "hard": 0.85
   },
   "timeTrial": {

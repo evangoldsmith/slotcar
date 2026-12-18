@@ -4,7 +4,7 @@
   "shortName": "Civic",
   "model": "civic",
   "inGarage": true,
-  "stats": { "speed": 3, "acceleration": 4, "handling": 8 },
+  "stats": { "speed": 3, "acceleration": 4, "handling": 5 },
   "unlock": { "type": "starter" },
   "defaultPaint": { "body": "#f4f1ea", "accent": "#ff4d4d", "number": 7 }
 }

@@ -4,7 +4,7 @@
   "shortName": "GT-R",
   "model": "skyline",
   "inGarage": true,
-  "stats": { "speed": 8, "acceleration": 8, "handling": 6 },
-  "unlock": { "type": "buy", "coins": 3000 },
+  "stats": { "speed": 7, "acceleration": 7, "handling": 6 },
+  "unlock": { "type": "buy", "coins": 3500 },
   "defaultPaint": { "body": "#1f5fbf", "accent": "#1d2433", "number": 34 }
 }

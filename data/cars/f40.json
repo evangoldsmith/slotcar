@@ -4,7 +4,7 @@
   "shortName": "F40",
   "model": "f40",
   "inGarage": true,
-  "stats": { "speed": 10, "acceleration": 10, "handling": 6 },
+  "stats": { "speed": 9, "acceleration": 9, "handling": 8 },
   "unlock": { "type": "buy", "coins": 8000 },
   "defaultPaint": { "body": "#d62828", "accent": "#1d2433", "number": 40 }
 }

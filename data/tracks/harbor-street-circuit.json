@@ -570,8 +570,8 @@
   },
   "aiSkill": {
     "easy": 0.90,
-    "normal": 0.99,
-    "hard": 0.80
+    "normal": 0.95,
+    "hard": 0.25
   },
   "timeTrial": {
     "bronze": 24.6,

@@ -16,6 +16,8 @@ export const TUNNEL_WALL_THICKNESS = 0.5;
 /** Lintels over the mouths: thickness along the road and drop below the roof, units. */
 const LINTEL_DEPTH = 0.6;
 const LINTEL_DROP = 0.8;
+/** Lintels stand this far proud of the roof and walls, so no faces share a plane and flicker, units. */
+const LINTEL_PROUD = 0.05;
 /** Ceiling lights: spacing along the tunnel, offset either side of the axis, size, units. */
 const LIGHT_SPACING = 3;
 const LIGHT_OFFSET = 1.2;
@@ -63,14 +65,15 @@ export function addTunnel(scene: THREE.Scene, data: TrackData): void {
     turn,
   );
   for (const end of [-1, 1]) {
-    const p = at(end * (length / 2 - LINTEL_DEPTH / 2), 0);
+    const depth = LINTEL_DEPTH + LINTEL_PROUD;
+    const p = at(end * (length / 2 + LINTEL_PROUD - depth / 2), 0);
     batch.box(
-      LINTEL_DEPTH,
-      LINTEL_DROP,
-      outer * 2,
+      depth,
+      LINTEL_DROP + LINTEL_PROUD,
+      (outer + LINTEL_PROUD) * 2,
       LINTEL_COLOR,
       p.x,
-      tunnel.wallHeight + tunnel.roofThickness - LINTEL_DROP / 2,
+      tunnel.wallHeight + tunnel.roofThickness + LINTEL_PROUD - (LINTEL_DROP + LINTEL_PROUD) / 2,
       p.z,
       turn,
     );

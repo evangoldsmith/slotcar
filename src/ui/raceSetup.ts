@@ -179,6 +179,7 @@ function carPanel(ctx: SetupContext): HTMLElement {
     card.setAttribute('aria-checked', String(chosen));
     card.onclick = () => ctx.pickCar(index, car);
     const owned = progress.ownsCar(car);
+    card.classList.toggle('locked', !owned);
     const name = element('span', 'car-name', car.shortName);
     name.append(' ', classBadge(fittedRating(car, progress)));
     card.append(

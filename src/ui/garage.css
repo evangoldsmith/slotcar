@@ -96,9 +96,9 @@
 }
 .garage-car {
   display: grid;
-  grid-template-columns: 64px 1fr;
+  grid-template-columns: 54px 1fr;
   grid-template-rows: auto auto;
-  column-gap: 8px;
+  column-gap: 6px;
   align-items: center;
   text-align: left;
   border: 3px solid transparent;
@@ -121,14 +121,15 @@
   place-items: center;
 }
 .garage-car .car-art img {
-  width: 64px;
+  width: 54px;
   height: auto;
 }
 .garage-car-name {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  white-space: nowrap;
   align-items: center;
-  gap: 4px 6px;
+  gap: 6px;
   font-weight: 700;
   font-size: 15px;
   line-height: 1.1;

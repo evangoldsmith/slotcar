@@ -197,14 +197,14 @@ describe('Harbor Street Circuit race', () => {
       {
         "playerDeslots": 0,
         "playerLaps": [
-          27.45,
-          26.583333,
-          26.725,
+          26.091667,
+          25.358333,
+          25.433333,
         ],
         "rivalDeslots": 0,
         "rivalLaps": [
-          28.591667,
-          27.408333,
+          27.141667,
+          26.025,
         ],
       }
     `);

@@ -1,8 +1,9 @@
 // Harbor's surroundings: a sky dome, sunlight with a shadow over the whole
 // town, the sea, the land as a slab of tiled paving with stone quay sides,
 // the pool (white rim, blue water, sun loungers), the buildings and hotel,
-// the harbor's yachts, boats and bollards, the props and crowds the sim
-// placed, and low hills on the land side of the horizon.
+// the plain city blocks around the map, the harbor's yachts, boats and
+// bollards, the props and crowds the sim placed, and low hills on the land
+// side of the horizon.
 
 import * as THREE from 'three';
 import { buildScenery } from '../../sim/scenery';
@@ -13,6 +14,7 @@ import { flatMaterial } from '../materials';
 import { addBuildings } from '../scenery/buildings';
 import { createColorBatch } from '../scenery/colorBatch';
 import { addHarbor } from '../scenery/harbor';
+import { addOutskirts } from '../scenery/outskirts';
 import { addWoodsProps } from '../scenery/woodsProps';
 import { addCityHorizon } from './horizon';
 import { addSunlight } from './lighting';
@@ -158,6 +160,7 @@ export function addCity(scene: THREE.Scene, track: Track, data: TrackData): (tim
     data.scenery.grandstands.flatMap((stand) => (stand.roof === null ? [] : [stand.roof])),
   );
   const fans = [...addBuildings(scene, track, data, standRoofs), ...addHarbor(scene, track, data)];
+  addOutskirts(scene, data);
   const animate = addWoodsProps(scene, scenery, track.terrain.height, {
     fans,
     umbrellaColors: data.scenery.town?.awningColors,

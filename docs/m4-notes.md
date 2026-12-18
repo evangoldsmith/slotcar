@@ -21,7 +21,7 @@ description; they are kept here until the branch has a PR.
   the hotel and the pool also count in the Props check.
 - **Rendering**: pale `#cfd3da` border, red-and-white striped barriers with a white cap, sidewalks
   with a kerb, concrete overpass with pillars outside the tunnel walls, the tunnel (walls, roof,
-  dark lintels, ceiling lights), the land slab with tiled paving and quay sides, the sea, 17
+  dark lintels, ceiling lights), the land slab with tiled paving and quay sides, the sea, 18
   buildings with windowed facades, doors, handles and striped awnings, flat roofs with parapet, AC
   and tank, terracotta hip roofs, the hotel sign and canopy, the pool with loungers, palms, lamps,
   yachts and the city horizon.
@@ -44,6 +44,12 @@ All placed from the JSON by the sim, like the other tracks' scenery:
   trees, kept off the tunnel, buildings, crowds and the water.
 - Café tables with umbrellas, six flags around the circuit, bollards along the quay edge, and
   window boxes of flowers on the facades.
+- A plain city of about 3,900 simple buildings on the land around the map (`scenery.outskirts`,
+  `src/sim/outskirts.ts`): a grid of blocks out to 2,400 map units past the edge, split into one to
+  three pastel buildings with tiled windows, rising from about 3 floors beside the map to 10 at the
+  reach. All of it is two meshes (walls, roofs) with no shadows.
+- An extra 4-floor building (18th) fills the gap between the two top-left blocks, straight ahead of
+  the start.
 - About 320 draw calls a frame: walls are merged per color, details are one vertex-colored mesh,
   and repeated props are instanced.
 
@@ -52,8 +58,11 @@ All placed from the JSON by the sim, like the other tracks' scenery:
 | Item | Handoff | Here | Why |
 | --- | --- | --- | --- |
 | Respawn time | 1.2 s on Harbor | 1.7 s everywhere | Asked for: the shorter per-track respawn is left out. `barriers.respawnSeconds` is removed from the JSON. |
-| `aiSkill` | 0.84 / 0.9 / 0.96 | 0.953 / 0.989 / 0.9 | Hard is the expert driver's slip share, as on Pinewood and Summit. 131.4, 127.2 and 120.3 s for 5 laps with the demo car: Easy +9.3%, Normal +5.8% over Hard. |
-| Lap time balance, with slope | 24.84 / 24.65 s | 24.78 / 24.59 s | The ideal lap uses the sim's crest and dip limits; the balance is 0.76%, within 1%. |
+| Section after the tunnel | S-bend past the pool, then a tight hairpin | One smooth left-hander out of the tunnel and a wide U-turn onto the start straight | Asked for: the track was too technical there. The path's tail is now `L 300 420 Q 240 420 240 480 L 240 560 C 240 633 140 633 140 560 Z`, the tunnel ends at x 302 (was 262), and the pool moves to `[176, 470, 28, 78]` between the two legs. |
+| Lane length | 414.2 | 405.3 | The simpler section is shorter. |
+| Tightest corner | 2.8 / 2.9, centerline 4.4 | 2.8 / 3.2, centerline 4.5 | The 2.9 was in the S-bend; the top hairpin is now the tightest corner in both lanes. |
+| `aiSkill` | 0.84 / 0.9 / 0.96 | 0.947 / 0.982 / 0.9 | Hard is the expert driver's slip share, as on Pinewood and Summit. 125.8, 121.5 and 115.0 s for 5 laps with the demo car: Easy +9.3%, Normal +5.6% over Hard. |
+| Lap time balance | 24.84 / 24.65 s with slope | 23.45 / 23.34 s flat, 23.60 / 23.43 s with slope | A shorter, faster lap; the balance is 0.71% with slope, within 1%. |
 | Self-clearance | 9.1 | 11.0 | Measured away from the crossover the same way as the other tracks. |
 | Tunnel walls | centered on ±3.7 | inner face at ±3.7, 0.5 thick | The road keeps its full 3.7 of room. The overpass pillars move out to 4.5 from the lower road (handoff 4.2) so they stay outside the walls. |
 | Building doors | every building | not on faces against the tunnel wall | Their awnings would poke through into the tunnel. |

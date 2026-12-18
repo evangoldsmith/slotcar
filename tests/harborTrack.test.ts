@@ -1,5 +1,6 @@
 // Harbor Street Circuit against every validate-track rule, through the same
-// functions the tool uses, plus the measured values from the handoff.
+// functions the tool uses, plus its measured values (the section after the
+// tunnel is smoother than in the handoff, so lengths and lap times are ours).
 
 import { describe, expect, it } from 'vitest';
 import { DEMO_CAR_ID, getCar } from '../src/sim/cars';
@@ -44,15 +45,15 @@ describe('Harbor Street Circuit track rules', () => {
     for (const r of results) expect(r.ok, `${r.name}: ${r.detail}`).toBe(true);
   });
 
-  it('has two lanes of about 414 units', () => {
-    for (const lane of track.lanes) expect(lane.length).toBeCloseTo(414.2, 0);
+  it('has two lanes of about 405 units', () => {
+    for (const lane of track.lanes) expect(lane.length).toBeCloseTo(405.3, 0);
   });
 
   it('balances lap times flat and with slope', () => {
     const physics = getCar(DEMO_CAR_ID).physics;
     const flat = track.lanes.map((lane) => idealLapTime(lane, physics));
-    expect(flat[0]).toBeCloseTo(24.63, 1);
-    expect(flat[1]).toBeCloseTo(24.5, 1);
+    expect(flat[0]).toBeCloseTo(23.45, 1);
+    expect(flat[1]).toBeCloseTo(23.34, 1);
     for (const slope of [false, true]) {
       const [a, b] = track.lanes.map((lane) => idealLapTime(lane, physics, slope));
       expect(Math.abs(a - b) / Math.min(a, b)).toBeLessThan(0.01);
@@ -66,8 +67,8 @@ describe('Harbor Street Circuit track rules', () => {
       ),
     );
     expect(radii[0]).toBeCloseTo(2.8, 1);
-    expect(radii[1]).toBeCloseTo(2.9, 1);
-    expect(tightestCornerRadius(track.centerLane)).toBeCloseTo(4.4, 1);
+    expect(radii[1]).toBeCloseTo(3.2, 1);
+    expect(tightestCornerRadius(track.centerLane)).toBeCloseTo(4.5, 1);
     const grades = track.lanes.map(steepestGradePct);
     expect(grades[0]).toBeCloseTo(20.1, 0);
     expect(grades[1]).toBeCloseTo(19.9, 0);
@@ -84,7 +85,7 @@ describe('Harbor Street Circuit track rules', () => {
 
   it('keeps every building behind the barrier line', () => {
     const buildings = townBuildings(data);
-    expect(buildings).toHaveLength(17);
+    expect(buildings).toHaveLength(18);
     const closest = Math.min(...buildings.map((b) => footprintClearance(track, b)));
     expect(closest).toBeCloseTo(3.52, 1);
     expect(closest).toBeGreaterThanOrEqual(TRACK_RULES.propClearance);

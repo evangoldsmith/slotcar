@@ -127,6 +127,22 @@ export interface TownData {
   streetFurniture: { spacing: number; offset: number; treeShare: number; seed: number } | null;
   /** Small boats moored along the quay. */
   boats: { count: number; seed: number } | null;
+  /** Plain city blocks filling the land around the map. */
+  outskirts: OutskirtsData | null;
+}
+
+/**
+ * Plain city blocks filling the land outside the map, map units: a grid of
+ * `block`-wide blocks with `street` between them, out to `reach` past the map's
+ * edge. Floors rise from `floors[0]` beside the map to `floors[1]` at the reach.
+ */
+export interface OutskirtsData {
+  reach: number;
+  block: number;
+  street: number;
+  floors: MapPoint;
+  colors: string[];
+  seed: number;
 }
 
 /** Validation limits that differ per track. */
@@ -428,6 +444,7 @@ export function parseTrackData(json: unknown): TrackData {
     const pool = optionalObject(s.pool, 'scenery.pool');
     const furniture = optionalObject(s.streetFurniture, 'scenery.streetFurniture');
     const boats = optionalObject(s.boats, 'scenery.boats');
+    const outskirts = optionalObject(s.outskirts, 'scenery.outskirts');
     const rooftopFans = s.rooftopFans === undefined ? [] : s.rooftopFans;
     if (!Array.isArray(rooftopFans)) fail(id, 'scenery.rooftopFans', 'must be a list');
     const buildings = list(s.buildings, 'scenery.buildings').map((b, i): BuildingData => {
@@ -492,6 +509,16 @@ export function parseTrackData(json: unknown): TrackData {
         ? {
             count: number(boats.count, 'scenery.boats.count', 0),
             seed: number(boats.seed ?? 1, 'scenery.boats.seed'),
+          }
+        : null,
+      outskirts: outskirts
+        ? {
+            reach: number(outskirts.reach, 'scenery.outskirts.reach', 0),
+            block: number(outskirts.block, 'scenery.outskirts.block', 1),
+            street: number(outskirts.street, 'scenery.outskirts.street', 0),
+            floors: point(outskirts.floors, 'scenery.outskirts.floors'),
+            colors: colors(outskirts.colors, 'scenery.outskirts.colors'),
+            seed: number(outskirts.seed ?? 1, 'scenery.outskirts.seed'),
           }
         : null,
     };

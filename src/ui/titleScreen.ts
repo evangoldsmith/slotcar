@@ -1,10 +1,11 @@
 // The title screen: a strip with the player's coins, medals, cars and
 // tracks, sound and settings buttons, the Flat Out logo, and a big tile for
-// each mode (Quick race, Time trial, Garage) with a line on where the
+// each mode (Quick race, Cups, Time trial, Garage) with a line on where the
 // player stands in it.
 
 import { MEDALS, type Medal } from '../progress/progression';
 import {
+  CUP_ART,
   FLAGS_ART,
   GARAGE_ART,
   SETTINGS_ICON,
@@ -25,6 +26,7 @@ export interface TitleInfo {
   tracksTotal: number;
   /** One line on each mode tile. */
   quickRaceNote: string;
+  cupsNote: string;
   timeTrialNote: string;
   garageNote: string;
   muted: boolean;
@@ -32,6 +34,7 @@ export interface TitleInfo {
 
 export interface TitleActions {
   quickRace(): void;
+  cups(): void;
   timeTrial(): void;
   garage(): void;
   settings(): void;
@@ -112,6 +115,14 @@ export function buildTitle(info: TitleInfo, actions: TitleActions): HTMLElement[
       FLAGS_ART,
       'red',
       actions.quickRace,
+    ),
+    modeTile(
+      'Cups',
+      'Knockout cups: three races, lose once and you are out.',
+      info.cupsNote,
+      CUP_ART,
+      'green',
+      actions.cups,
     ),
     modeTile(
       'Time trial',

@@ -166,7 +166,7 @@ describe('save data', () => {
       STARTER_CAR_ID,
       0,
     );
-    expect(loaded.version).toBe(5);
+    expect(loaded.version).toBe(SAVE_VERSION);
     expect(loaded.ownedCars).toEqual([STARTER_CAR_ID, 'm3']);
     expect(loaded.classWins).toEqual({});
   });
@@ -177,9 +177,20 @@ describe('save data', () => {
       STARTER_CAR_ID,
       0,
     );
-    expect(loaded.version).toBe(5);
+    expect(loaded.version).toBe(SAVE_VERSION);
     expect(loaded.classWins).toEqual({ B: ['pinewood-park'] });
     expect(loaded.raceBests).toEqual({});
+  });
+
+  it('upgrades a version 5 save with no cups raced yet', () => {
+    const loaded = migrateSave(
+      { version: 5, coins: 70, raceBests: { 'pinewood-park': 15.2 } },
+      STARTER_CAR_ID,
+      0,
+    );
+    expect(loaded.version).toBe(SAVE_VERSION);
+    expect(loaded.raceBests).toEqual({ 'pinewood-park': 15.2 });
+    expect(loaded.cups).toEqual({});
   });
 
   it('keeps the best race lap per track and says when it is beaten', () => {

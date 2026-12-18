@@ -1,5 +1,5 @@
 // The player's progress during play: coins, owned cars, open tracks, medals,
-// best time-trial laps, paints and parts. Wraps the save data, applies the rules in
+// best time-trial laps, paints, parts and cup finishes. Wraps the save data, applies the rules in
 // progression.ts and hands every change to `persist` (localStorage in the
 // game, nothing in tests).
 
@@ -15,6 +15,15 @@ import {
   type SlotId,
 } from '../sim/parts';
 import type { SaveData } from '../save/saveData';
+import { cupCoins, cupPoints, findCup } from '../sim/cup/cups';
+import {
+  cupKey,
+  cupLockText,
+  isCupLevelOpen,
+  isCupWon,
+  levelsOpenedBy,
+  type CupLevel,
+} from './cupRules';
 import {
   countsForStage,
   medalCoins,
@@ -46,6 +55,19 @@ export interface StageProgress {
   won: string[];
   tracks: readonly string[];
   done: boolean;
+}
+
+/** What finishing a cup paid and opened. */
+export interface CupReward {
+  place: number;
+  points: number;
+  coins: number;
+  /** True if this beat the player's earlier best place at the level. */
+  newBest: boolean;
+  /** Cup levels this win opened. */
+  openedLevels: CupLevel[];
+  /** Tracks this win opened for quick races and time trials. */
+  openedTracks: string[];
 }
 
 export interface TrialLapReward {
@@ -82,6 +104,16 @@ export interface Progress {
     times: MedalTimes,
     build?: Build,
   ): TrialLapReward;
+  /** Best finishing place at a cup level, or null if never finished. */
+  cupBest(cupId: string, classId: CarClassId): number | null;
+  isCupOpen(cupId: string, classId: CarClassId): boolean;
+  /** Why a cup level is locked, e.g. "Win Pinecone Cup B", or null if open. */
+  cupLock(cupId: string, classId: CarClassId): string | null;
+  /**
+   * Pays out a finished cup run by the player's place out of 8. A win opens
+   * the next levels, and the cup's tracks for quick races and time trials.
+   */
+  recordCup(cupId: string, classId: CarClassId, place: number): CupReward;
   medal(trackId: string): Medal | null;
   /** Best time-trial lap on the track, seconds. */
   trialBest(trackId: string): number | null;
@@ -186,6 +218,25 @@ export function createProgress(
       save.coins += coins;
       if (newBest || medals.length > 0) changed();
       return { newBest, medals, coins };
+    },
+    cupBest: (cupId, classId) => save.cups[cupKey(cupId, classId)] ?? null,
+    isCupOpen: (cupId, classId) => isCupLevelOpen(save.cups, cupId, classId),
+    cupLock: (cupId, classId) => cupLockText(save.cups, cupId, classId),
+    recordCup(cupId, classId, place) {
+      const key = cupKey(cupId, classId);
+      const before = save.cups[key];
+      const newBest = before === undefined || place < before;
+      const wasWon = isCupWon(save.cups, cupId, classId);
+      if (newBest) save.cups[key] = place;
+      const coins = cupCoins(place, classId);
+      save.coins += coins;
+      const won = place === 1 && !wasWon;
+      const openedLevels = won ? levelsOpenedBy(cupId, classId) : [];
+      const openedTracks =
+        place === 1 ? findCup(cupId).tracks.filter((id) => !this.isTrackOpen(id)) : [];
+      save.openedTracks.push(...openedTracks);
+      changed();
+      return { place, points: cupPoints(place), coins, newBest, openedLevels, openedTracks };
     },
     medal: (trackId) => save.medals[trackId] ?? null,
     trialBest: (trackId) => save.trialBests[trackId]?.lapTime ?? null,

@@ -4,7 +4,7 @@
   "shortName": "MX-5",
   "model": "miata",
   "inGarage": true,
-  "stats": { "speed": 2, "acceleration": 2, "handling": 7 },
+  "stats": { "speed": 3, "acceleration": 3, "handling": 7 },
   "unlock": { "type": "buy", "coins": 1000 },
   "defaultPaint": { "body": "#d7263d", "accent": "#1d2433", "number": 5 }
 }

@@ -2,7 +2,7 @@
   "classes": [
     {
       "id": "B",
-      "maxRating": 669,
+      "maxRating": 560,
       "paceCar": {
         "speed": 4,
         "acceleration": 4,
@@ -11,10 +11,10 @@
     },
     {
       "id": "A",
-      "maxRating": 717,
+      "maxRating": 760,
       "paceCar": {
-        "speed": 6,
-        "acceleration": 5,
+        "speed": 7,
+        "acceleration": 6,
         "handling": 5
       }
     },
@@ -22,27 +22,13 @@
       "id": "S",
       "maxRating": null,
       "paceCar": {
-        "speed": 8,
-        "acceleration": 7,
+        "speed": 9,
+        "acceleration": 8,
         "handling": 6
       }
     }
   ],
   "trackPaceCars": {
-    "_comment": "Per track, a pace car that replaces a class's default one there, e.g. \"harbor-street-circuit\": { \"S\": { \"speed\": 9, \"acceleration\": 7, \"handling\": 4 } }",
-    "desert-canyon-run": {
-      "A": {
-        "speed": 6,
-        "acceleration": 6,
-        "handling": 5
-      }
-    },
-    "theme-park": {
-      "S": {
-        "speed": 8,
-        "acceleration": 7,
-        "handling": 5
-      }
-    }
+    "_comment": "Per track, a pace car that replaces a class's default one there, e.g. \"harbor-street-circuit\": { \"S\": { \"speed\": 9, \"acceleration\": 7, \"handling\": 4 } }"
   }
 }

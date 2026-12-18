@@ -36,12 +36,12 @@ describe('car rating', () => {
     expect(GARAGE_CARS.map((car) => `${car.id} ${carRating(car.stats)} ${classOf(car).id}`))
       .toMatchInlineSnapshot(`
         [
-          "civic-type-r 476 B",
-          "mx5 513 B",
-          "m3 698 A",
-          "gtr 673 A",
-          "911 781 S",
-          "f40 856 S",
+          "civic-type-r 473 B",
+          "mx5 493 B",
+          "m3 721 A",
+          "gtr 739 A",
+          "911 839 S",
+          "f40 893 S",
         ]
       `);
   });
@@ -60,10 +60,10 @@ describe('car rating', () => {
 
 describe('classes', () => {
   it('splits ratings at the class limits', () => {
-    expect(classForRating(669).id).toBe('B');
-    expect(classForRating(670).id).toBe('A');
-    expect(classForRating(717).id).toBe('A');
-    expect(classForRating(718).id).toBe('S');
+    expect(classForRating(560).id).toBe('B');
+    expect(classForRating(561).id).toBe('A');
+    expect(classForRating(760).id).toBe('A');
+    expect(classForRating(761).id).toBe('S');
     expect(classForRating(999).id).toBe('S');
   });
 
@@ -73,7 +73,7 @@ describe('classes', () => {
     expect(() => parseCarClasses({ classes: good.classes.slice(1) })).toThrow(/3 classes/);
     const swapped = [good.classes[1], good.classes[0], good.classes[2]];
     expect(() => parseCarClasses({ classes: swapped })).toThrow(/must be B/);
-    const falling = good.classes.map((c, i) => (i === 1 ? { ...c, maxRating: 600 } : c));
+    const falling = good.classes.map((c, i) => (i === 1 ? { ...c, maxRating: 500 } : c));
     expect(() => parseCarClasses({ classes: falling })).toThrow(/rise/);
   });
 
@@ -90,13 +90,13 @@ describe('classes', () => {
     expect({ a, s }).toMatchInlineSnapshot(`
       {
         "a": {
-          "bronze": 16.3,
-          "gold": 14.6,
-          "silver": 15.2,
+          "bronze": 16.1,
+          "gold": 14.4,
+          "silver": 15.1,
         },
         "s": {
           "bronze": 15.6,
-          "gold": 14,
+          "gold": 13.9,
           "silver": 14.6,
         },
       }

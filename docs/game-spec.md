@@ -66,11 +66,11 @@ Each car has three stats rated 1–10 (speed, acceleration, handling), and each 
 
 | Stat | Drives | Formula (stat S, 1–10) |
 | --- | --- | --- |
-| Speed | Top speed VMAX | 28 + 1.2 × S units/s |
-| Acceleration | Launch force ACC | 20 + 2.5 × S units/s² |
-| Handling | Grip GRIP and slide tolerance SLIPMAX | GRIP = 16 + 1.5 × S; SLIPMAX = 0.30 + 0.03 × S |
+| Speed | Top speed VMAX | 24 + 2 × S units/s |
+| Acceleration | Launch force ACC | 14 + 4 × S units/s² |
+| Handling | Grip GRIP and slide tolerance SLIPMAX | GRIP = 19.2 + 0.7 × S; SLIPMAX = 0.30 + 0.03 × S |
 
-The formulas are anchored on the demo car (speed 5, acceleration 4, handling 4). Low-handling cars also swing their tail out further, so the difference shows as well as feels.
+The formulas are anchored on the demo car (speed 5, acceleration 4, handling 4), which keeps the demo's exact values. They are set so each stat is worth about the same: moving one stat from 1 to 10 cuts the ideal lap by about 8–9% on average, checked by `npm run balance` and `tests/statBalance.test.ts`. Handling still has the extra job of slide tolerance, so it is the forgiving stat rather than the fast one. Low-handling cars also swing their tail out further, so the difference shows as well as feels.
 
 **Starting roster**
 

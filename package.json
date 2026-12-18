@@ -16,7 +16,8 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:e2e": "playwright test --trace off",
-    "validate-tracks": "tsx tools/validate-track.ts"
+    "validate-tracks": "tsx tools/validate-track.ts",
+    "balance": "tsx tools/balance.ts"
   },
   "dependencies": {
     "three": "0.149.0"

@@ -28,14 +28,14 @@ export const CREST_LAUNCH_UP_SHARE = 0.35;
 // which gets exactly the demo's values: 34 units/s, 30 units/s², 22 units/s², 0.42.
 
 /** Top speed = base + per point × speed stat, units/s. */
-export const TOP_SPEED_BASE = 28;
-export const TOP_SPEED_PER_POINT = 1.2;
+export const TOP_SPEED_BASE = 24;
+export const TOP_SPEED_PER_POINT = 2;
 /** Launch acceleration at full throttle from rest = base + per point × acceleration stat, units/s². Fades to 0 at top speed. */
-export const LAUNCH_ACCELERATION_BASE = 20;
-export const LAUNCH_ACCELERATION_PER_POINT = 2.5;
+export const LAUNCH_ACCELERATION_BASE = 14;
+export const LAUNCH_ACCELERATION_PER_POINT = 4;
 /** Grip (lateral acceleration held before sliding) = base + per point × handling stat, units/s². */
-export const GRIP_BASE = 16;
-export const GRIP_PER_POINT = 1.5;
+export const GRIP_BASE = 19.2;
+export const GRIP_PER_POINT = 0.7;
 /** Slip limit (slip above which the car deslots) = base + per point × handling stat, slip units. */
 export const SLIP_LIMIT_BASE = 0.3;
 export const SLIP_LIMIT_PER_POINT = 0.03;

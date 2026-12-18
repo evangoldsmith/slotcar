@@ -27,7 +27,7 @@ Three new cars, a rating for every car, classes B, A and S, and class stages tha
 2. Average the laps per second over the tracks.
 3. Place that on a scale where a car with every stat at 1 rates 100 and a car with every stat at 10 rates 999.
 
-The rating follows the physics, so it counts what wins races. Handling is worth much more than top speed on these twisty tracks. A car with parts is rated on its built stats.
+The rating follows the physics, so it counts what wins races. Since the stat rebalance each stat is worth about the same. A car with parts is rated on its built stats.
 
 ## Classes
 
@@ -35,9 +35,9 @@ Classes are set in `data/classes.json`:
 
 | Class | Ratings | Pace car (rival stats) |
 | --- | --- | --- |
-| B | up to 669 | 5 / 4 / 4 (the old rival) |
-| A | 670 to 717 | 7 / 5 / 4 |
-| S | 718 and up | 8 / 7 / 4 |
+| B | up to 560 | 4 / 4 / 3 |
+| A | 561 to 760 | 7 / 6 / 5 |
+| S | 761 and up | 9 / 8 / 6 |
 
 - **Class of a car:** worked out from its rating, with the parts fitted. Upgrading a car can move it up a class.
 - **Rival:** in a one-player race the rival drives the pace car of your car's class, with the old rival's look. The B pace car is the old rival, so B races are unchanged. The A and S pace cars were picked to sit at the same share of their class's pace. A test (`tests/carClass.test.ts`) checks the rival stays about as far behind a typical car in every class, on every track.

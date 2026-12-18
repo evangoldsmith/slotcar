@@ -41,3 +41,20 @@ pulse, changed values pop, and the class row shows a +/− rating chip.
 The garage opens only from the title (or from the test track it leads to): races and time trials
 hide the top-right garage button, ignore G and drop the results card's Garage button. Race in
 the garage opens quick race setup with that car picked for player 1.
+
+## Pause
+
+Esc or the home button during a race, time trial or test drive opens a pause card (Resume,
+Restart, Menu); leaving the tab or locking the phone opens it too. The race stands still and the
+engines go quiet while it is open; Esc again resumes. Once the results card is up, Esc and the
+home button go straight to the title.
+
+## Phones and launch
+
+- Short landscape screens (phones held sideways) get their own garage and results layouts, so
+  nothing is cut off; the start lights drop below the lap card on narrow portrait screens.
+- `public/manifest.webmanifest` with 192 and 512 px icons: phones can add the game to the home
+  screen and launch it full screen in landscape. `og:` and Twitter tags use
+  `public/og-image.png` (the title screen) as the link preview.
+- The Settings testing tools (+100 coins, unlock all) show only in the dev server, or on the live
+  site with `?testing` in the address.

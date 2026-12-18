@@ -94,7 +94,8 @@ export interface Session {
   /** One fixed simulation step with each player's throttle. */
   step(throttles: Throttles): void;
   /** Positions models, updates HUD and sound, and draws. */
-  frame(dt: number, held: Throttles): void;
+  /** Draws a frame; `paused` keeps the engines quiet while the race stands still. */
+  frame(dt: number, held: Throttles, paused?: boolean): void;
   /** Starts over on the grid, with the intro card up. */
   restart(): void;
   /** Switches camera (split screen and table view in two-player) and returns its name. */
@@ -261,7 +262,7 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
       ghost?.afterStep(throttle, race.player, events);
       for (const event of events) handleEvent(event);
     },
-    frame(dt, held) {
+    frame(dt, held, paused = false) {
       puffs.update(dt);
       world.update(dt);
       playerView.update(race.player);
@@ -293,7 +294,7 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
       // Each player hears their own car's engine; the AI rival stays quiet.
       const drivers = twoPlayer && race.rival ? [race.player, race.rival] : [race.player];
       sound.updateEngines(
-        drivers.map((car) => ({
+        (paused ? [] : drivers).map((car) => ({
           engine: engineForModel(car.definition.model),
           speed: car.speed,
           throttle: car.throttle,

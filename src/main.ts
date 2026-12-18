@@ -25,6 +25,7 @@ import { createHud } from './ui/hud';
 import { createDuoHud } from './ui/duoHud';
 import { createIntro } from './ui/intro';
 import { createResults, type RaceRewardSummary } from './ui/results';
+import { createPause } from './ui/pause';
 import { createStartLightsView } from './ui/startLights';
 import { createButtons } from './ui/buttons';
 import { createGarage } from './ui/garage';
@@ -237,6 +238,7 @@ function startTimeTrial(choice: TimeTrialChoice): void {
 }
 
 function showTitle(): void {
+  pause.hide();
   session?.dispose();
   session = null;
   input.setTwoPlayer(false);
@@ -320,7 +322,35 @@ const garage = createGarage(GARAGE_CARS, paints, progress, {
   close: closeGarage,
 });
 
-const driving = () => session !== null && !garage.isOpen && !menus.isOpen;
+const driving = () => session !== null && !garage.isOpen && !menus.isOpen && !pause.isOpen;
+
+const pause = createPause({
+  resume() {
+    pause.hide();
+    input.clear();
+  },
+  restart() {
+    pause.hide();
+    restart();
+  },
+  openMenu() {
+    pause.hide();
+    showTitle();
+  },
+});
+
+/** Pauses a race or drive in progress; the results card needs no pause. */
+function pauseSession(): void {
+  if (driving() && !results.isOpen) {
+    input.clear();
+    pause.show();
+  }
+}
+
+// Leaving the tab or locking the phone mid-race pauses it.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pauseSession();
+});
 
 function cycleCamera(): void {
   if (driving()) session?.cycleCamera();
@@ -338,15 +368,20 @@ function restart(): void {
   input.clear();
 }
 
-/** Esc: close the garage, step back in the menus, or leave a race for the title. */
+/**
+ * Esc: close the garage, step back in the menus, resume from the pause card,
+ * pause a race in progress, or leave a finished race for the title.
+ */
 function back(): void {
   if (garage.isOpen) closeGarage();
   else if (menus.isOpen) menus.back();
+  else if (pause.isOpen) pause.hide();
+  else if (session && !results.isOpen) pauseSession();
   else if (session) showTitle();
 }
 
 const buttons = createButtons({
-  openMenu: showTitle,
+  openMenu: () => (results.isOpen ? showTitle() : pauseSession()),
   openGarage,
   restart,
   cycleCamera,
@@ -397,6 +432,11 @@ startLoop({
     view.adaptResolution(dt);
     if (session && driving()) {
       session.frame(dt, [input.isThrottleHeld(0), input.isThrottleHeld(1)]);
+      return;
+    }
+    if (session && pause.isOpen) {
+      // Keep drawing the race, frozen and quiet, behind the pause card.
+      session.frame(0, [false, false], true);
       return;
     }
     sound.updateEngines([]);

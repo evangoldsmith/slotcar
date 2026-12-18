@@ -1,8 +1,7 @@
 // The results card after a race: finishing order with each car's race time
 // and the gap to the winner, then the player's best lap, clean laps and any
-// jump-start penalty, with buttons to race again, open the garage or go
-// back to the menu.
-// (Coins arrive with the economy in a later milestone.)
+// jump-start penalty, then what the race earned (coins, a new track), with
+// buttons to race again, open the garage or go back to the menu.
 
 import type { Race } from '../sim/race';
 import type { RacerId } from '../sim/timing';
@@ -16,12 +15,13 @@ export interface ResultsActions {
 }
 
 export interface Results {
-  /** `twoPlayer` names the winner and lists both players' laps. */
+  /** `twoPlayer` names the winner and lists both players' laps; `rewards` are extra lines. */
   show(
     race: Race,
     order: readonly RacerId[],
     names: Record<RacerId, string>,
     twoPlayer?: boolean,
+    rewards?: readonly string[],
   ): void;
   hide(): void;
   readonly isOpen: boolean;
@@ -53,7 +53,7 @@ export function createResults(actions: ResultsActions): Results {
   }
 
   return {
-    show(race, order, names, twoPlayer = false) {
+    show(race, order, names, twoPlayer = false, rewards = []) {
       const winnerTime = race.standings[order[0]].finishTime ?? 0;
       const place = order.indexOf('player') + 1;
       title.textContent = twoPlayer
@@ -89,7 +89,10 @@ export function createResults(actions: ResultsActions): Results {
         }
         return parts;
       });
-      notes.replaceChildren(...lines.map((line) => cell(line)));
+      notes.replaceChildren(
+        ...lines.map((line) => cell(line)),
+        ...rewards.map((line) => cell(line, 'reward')),
+      );
       panel.hidden = false;
     },
     hide() {

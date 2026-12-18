@@ -33,10 +33,10 @@ else in the M5 milestone is in. These notes stay here until the branch has a PR.
 | Each clean lap | 50 | 30 | 75 |
 
 Amounts are rounded to tens. Medals pay bronze 100, silver 200, gold 400, each once per track.
-The M2 costs 2,000 and the 911 5,000 (from `unlock.coins` in each car's JSON).
+The M3 costs 2,000 and the 911 5,000 (from `unlock.coins` in each car's JSON).
 
 A new player who wins two of every three five-lap races on Normal, with three clean laps each, can
-buy the M2 after 5 races and the 911 after 15. `tests/progression.test.ts` checks this path.
+buy the M3 after 5 races and the 911 after 15. `tests/progression.test.ts` checks this path.
 
 ## Track unlocks
 
@@ -57,7 +57,7 @@ These are in each track's JSON under `timeTrial` (seconds), so they can be tweak
 | Harbor Street Circuit | 22.1 | 23.1 | 24.6 |
 
 How they were chosen: the expert AI driver on the centre slot laps in a Civic at 15.02 / 29.32 /
-21.41 s (M2 14.73 / 28.58 / 21.09, 911 14.38 / 28.50 / 20.81). Gold is about 3% over the Civic
+21.41 s (M2, before the M3 replaced it: 14.73 / 28.58 / 21.09, 911 14.38 / 28.50 / 20.81). Gold is about 3% over the Civic
 expert lap, silver about 8% and bronze about 15%. Gold is hard but possible in the Civic, and
 easier in faster cars. The track loader rejects times that aren't gold < silver < bronze.
 

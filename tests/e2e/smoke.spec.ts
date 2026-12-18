@@ -315,7 +315,7 @@ test('a time trial runs on the centre slot and shows the medal times', async ({ 
   expect(errors).toEqual([]);
 });
 
-test('a new player has locked tracks and cars, and saved coins buy the M2', async ({ page }) => {
+test('a new player has locked tracks and cars, and saved coins buy the M3', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Quick race' }).click();
   const start = page.locator('.start-btn');
@@ -325,7 +325,7 @@ test('a new player has locked tracks and cars, and saved coins buy the M2', asyn
   await expect(start).toBeDisabled();
   await expect(start).toHaveText('Track locked');
   await page.getByRole('radio', { name: /^Pinewood Park/ }).click();
-  await page.getByRole('radio', { name: /M2/ }).click();
+  await page.getByRole('radio', { name: /M3/ }).click();
   await expect(start).toHaveText('Buy this car first');
   await page.getByRole('button', { name: 'Back' }).click();
 
@@ -334,7 +334,7 @@ test('a new player has locked tracks and cars, and saved coins buy the M2', asyn
   await expect(page.locator('.coin-badge').first()).toContainText('2,500');
   await page.keyboard.press('KeyG');
   const garage = page.locator('#garage');
-  await page.getByRole('tab', { name: /M2/ }).click();
+  await page.getByRole('tab', { name: /M3/ }).click();
   await expect(garage.getByRole('button', { name: /Race/ })).toBeDisabled();
   await garage.getByRole('button', { name: 'Buy for 2,000 coins' }).click();
   await expect(garage.getByRole('button', { name: /Race/ })).toBeEnabled();
@@ -342,6 +342,6 @@ test('a new player has locked tracks and cars, and saved coins buy the M2', asyn
   await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: 'Quick race' }).click();
-  await page.getByRole('radio', { name: /M2/ }).click();
+  await page.getByRole('radio', { name: /M3/ }).click();
   await expect(page.locator('.start-btn')).toBeEnabled();
 });

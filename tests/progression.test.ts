@@ -88,7 +88,7 @@ describe('time-trial medals', () => {
       medals: [],
       coins: 0,
     });
-    expect(progress.recordTrialLap('pinewood-park', 'm2', 16.9, times)).toEqual({
+    expect(progress.recordTrialLap('pinewood-park', 'm3', 16.9, times)).toEqual({
       newBest: true,
       medals: ['silver', 'gold'],
       coins: silver + gold,
@@ -103,16 +103,16 @@ describe('cars', () => {
   it('owns the starter and buys others only with enough coins', () => {
     const save = fresh();
     const progress = progressOf(save);
-    const m2 = getCar('m2');
+    const m3 = getCar('m3');
     expect(progress.ownsCar(getCar(STARTER_CAR_ID))).toBe(true);
-    expect(progress.ownsCar(m2)).toBe(false);
-    expect(progress.price(m2)).toBe(2000);
-    expect(progress.buyCar(m2)).toBe(false);
+    expect(progress.ownsCar(m3)).toBe(false);
+    expect(progress.price(m3)).toBe(2000);
+    expect(progress.buyCar(m3)).toBe(false);
     save.coins = 2100;
-    expect(progress.buyCar(m2)).toBe(true);
+    expect(progress.buyCar(m3)).toBe(true);
     expect(progress.coins).toBe(100);
-    expect(progress.ownsCar(m2)).toBe(true);
-    expect(progress.buyCar(m2)).toBe(false);
+    expect(progress.ownsCar(m3)).toBe(true);
+    expect(progress.buyCar(m3)).toBe(false);
   });
 });
 
@@ -121,13 +121,13 @@ describe('save data', () => {
     const saved: string[] = [];
     const progress = createProgress(fresh(), (s) => saved.push(JSON.stringify(s)));
     progress.recordRace('pinewood-park', { won: true, cleanLaps: 3, difficulty: 'normal' });
-    progress.setPaint(getCar('m2'), { body: '#ff4d4d', accent: '#1d2433', number: 7 });
+    progress.setPaint(getCar('m3'), { body: '#ff4d4d', accent: '#1d2433', number: 7 });
     expect(saved).toHaveLength(2);
     const loaded = migrateSave(JSON.parse(saved[1]), STARTER_CAR_ID, 0);
     expect(loaded.version).toBe(SAVE_VERSION);
     expect(loaded.coins).toBe(550);
     expect(loaded.openedTracks).toEqual(['summit-hill-climb']);
-    expect(loaded.paints.m2).toEqual({ body: '#ff4d4d', accent: '#1d2433', number: 7 });
+    expect(loaded.paints.m3).toEqual({ body: '#ff4d4d', accent: '#1d2433', number: 7 });
   });
 
   it('starts fresh from nothing, garbage or an unknown old version', () => {
@@ -136,36 +136,55 @@ describe('save data', () => {
     }
   });
 
+  it('carries an M2 from a version 1 save over to the M3', () => {
+    const paint = { body: '#ff4d4d', accent: '#1d2433', number: 7 };
+    const loaded = migrateSave(
+      {
+        version: 1,
+        coins: 300,
+        ownedCars: [STARTER_CAR_ID, 'm2'],
+        trialBests: { 'pinewood-park': { carId: 'm2', lapTime: 15.2 } },
+        paints: { m2: paint },
+      },
+      STARTER_CAR_ID,
+      0,
+    );
+    expect(loaded.coins).toBe(300);
+    expect(loaded.ownedCars).toEqual([STARTER_CAR_ID, 'm3']);
+    expect(loaded.trialBests).toEqual({ 'pinewood-park': { carId: 'm3', lapTime: 15.2 } });
+    expect(loaded.paints).toEqual({ m3: paint });
+  });
+
   it('keeps good fields and drops bad ones', () => {
     const loaded = migrateSave(
       {
         version: SAVE_VERSION,
         coins: -5,
-        ownedCars: ['m2', 42],
+        ownedCars: ['m3', 42],
         medals: { 'pinewood-park': 'gold', 'summit-hill-climb': 'platinum' },
-        trialBests: { 'pinewood-park': { carId: 'm2', lapTime: 15.2 }, x: { lapTime: 'fast' } },
-        paints: { m2: { body: 'red', accent: '#000000', number: 7 } },
+        trialBests: { 'pinewood-park': { carId: 'm3', lapTime: 15.2 }, x: { lapTime: 'fast' } },
+        paints: { m3: { body: 'red', accent: '#000000', number: 7 } },
       },
       STARTER_CAR_ID,
       0,
     );
     expect(loaded.coins).toBe(0);
-    expect(loaded.ownedCars).toEqual([STARTER_CAR_ID, 'm2']);
+    expect(loaded.ownedCars).toEqual([STARTER_CAR_ID, 'm3']);
     expect(loaded.medals).toEqual({ 'pinewood-park': 'gold' });
-    expect(loaded.trialBests).toEqual({ 'pinewood-park': { carId: 'm2', lapTime: 15.2 } });
+    expect(loaded.trialBests).toEqual({ 'pinewood-park': { carId: 'm3', lapTime: 15.2 } });
     expect(loaded.paints).toEqual({});
   });
 });
 
 describe('the path from the Civic to the 911', () => {
-  it('lets a new player buy the M2 and then the 911 from race coins', () => {
+  it('lets a new player buy the M3 and then the 911 from race coins', () => {
     const progress = progressOf(fresh());
-    const m2 = getCar('m2');
+    const m3 = getCar('m3');
     const porsche = getCar('911');
     // A new player who wins on Normal with three clean laps, and loses every third race.
     const races: number[] = [];
     let race = 0;
-    for (const car of [m2, porsche]) {
+    for (const car of [m3, porsche]) {
       while (!progress.buyCar(car)) {
         race++;
         progress.recordRace('pinewood-park', {
@@ -177,8 +196,8 @@ describe('the path from the Civic to the 911', () => {
       }
       races.push(race);
     }
-    expect(progress.ownsCar(m2) && progress.ownsCar(porsche)).toBe(true);
-    // Five-lap races at Pinewood (about 1.5 minutes each): the M2 after 5, the 911 after 15.
+    expect(progress.ownsCar(m3) && progress.ownsCar(porsche)).toBe(true);
+    // Five-lap races at Pinewood (about 1.5 minutes each): the M3 after 5, the 911 after 15.
     expect(races).toEqual([5, 15]);
   });
 });

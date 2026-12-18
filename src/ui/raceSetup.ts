@@ -9,7 +9,7 @@ import type { CarDefinition } from '../sim/carStats';
 import type { TrackDefinition } from '../sim/track';
 import { MEDALS, PROGRESSION, raceCoins } from '../progress/progression';
 import type { Progress } from '../progress/progress';
-import { carArt } from './carArt';
+import { carIcon } from './carArt';
 import { formatLapTime } from './format';
 import { LOCK_ICON } from './menuArt';
 import {
@@ -171,7 +171,6 @@ function carPanel(ctx: SetupContext): HTMLElement {
   cards.setAttribute('aria-label', `Player ${index + 1} car`);
   for (const car of ctx.cars) {
     const chosen = car.id === pick.car.id;
-    const paint = chosen ? pick.paint : index === 0 ? ctx.paints.get(car) : car.defaultPaint;
     const card = element('button', 'car-card');
     card.type = 'button';
     card.setAttribute('role', 'radio');
@@ -179,7 +178,7 @@ function carPanel(ctx: SetupContext): HTMLElement {
     card.onclick = () => ctx.pickCar(index, car);
     const owned = progress.ownsCar(car);
     card.append(
-      drawing('car-art', carArt(car, paint)),
+      carIcon(car),
       element('span', 'car-name', car.name.replace(/^Honda /, '')),
       owned
         ? element('span', 'car-note', 'Owned')

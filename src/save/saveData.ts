@@ -7,7 +7,7 @@
 import type { CarPaint } from '../sim/carStats';
 import { MEDALS, type Medal } from '../progress/progression';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export interface TrialBest {
   carId: string;

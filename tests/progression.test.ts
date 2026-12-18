@@ -154,6 +154,17 @@ describe('save data', () => {
     }
   });
 
+  it('upgrades a version 3 save with no class stage won yet', () => {
+    const loaded = migrateSave(
+      { version: 3, coins: 900, ownedCars: [STARTER_CAR_ID, 'm3'], parts: {} },
+      STARTER_CAR_ID,
+      0,
+    );
+    expect(loaded.version).toBe(4);
+    expect(loaded.ownedCars).toEqual([STARTER_CAR_ID, 'm3']);
+    expect(loaded.classWins).toEqual({});
+  });
+
   it('carries an M2 from a version 1 save over to the M3', () => {
     const paint = { body: '#ff4d4d', accent: '#1d2433', number: 7 };
     const loaded = migrateSave(

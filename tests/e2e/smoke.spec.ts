@@ -16,16 +16,23 @@ const ALL_TRACKS_OPEN = ['summit-hill-climb', 'harbor-street-circuit'];
 /** Starts every page load in this test with this save (see src/save/saveData.ts). */
 async function seedSave(
   page: Page,
-  save: { coins?: number; ownedCars?: string[]; openedTracks?: string[] },
+  save: {
+    coins?: number;
+    ownedCars?: string[];
+    openedTracks?: string[];
+    classWins?: Record<string, string[]>;
+  },
 ): Promise<void> {
   const full = {
-    version: 1,
+    version: 4,
     coins: 0,
     ownedCars: ['civic-type-r'],
     openedTracks: [],
     medals: {},
     trialBests: {},
     paints: {},
+    parts: {},
+    classWins: {},
     ...save,
   };
   await page.addInitScript(
@@ -351,7 +358,9 @@ test('a time trial runs on the centre slot and shows the medal times', async ({ 
   expect(errors).toEqual([]);
 });
 
-test('a new player has locked tracks and cars, and saved coins buy the M3', async ({ page }) => {
+test('a new player has locked tracks and cars, and a won class B stage opens the M3', async ({
+  page,
+}) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Quick race' }).click();
   const start = page.locator('.start-btn');
@@ -365,11 +374,23 @@ test('a new player has locked tracks and cars, and saved coins buy the M3', asyn
   await expect(start).toHaveText('Buy this car first');
   await page.getByRole('button', { name: 'Back' }).click();
 
+  // Coins alone don't buy a class A car: the class B stage comes first.
   await seedSave(page, { coins: 2500 });
   await page.reload();
   await expect(page.locator('.coin-badge').first()).toContainText('2,500');
   await page.keyboard.press('KeyG');
   const garage = page.locator('#garage');
+  await page.getByRole('tab', { name: /M3/ }).click();
+  await expect(garage.getByRole('button', { name: 'Win class B first' })).toBeDisabled();
+  await expect(garage.locator('.garage-stage-note')).toContainText('0 of 3 won');
+  await page.keyboard.press('Escape');
+
+  await seedSave(page, {
+    coins: 2500,
+    classWins: { B: ['pinewood-park', 'summit-hill-climb', 'harbor-street-circuit'] },
+  });
+  await page.reload();
+  await page.keyboard.press('KeyG');
   await page.getByRole('tab', { name: /M3/ }).click();
   await expect(garage.getByRole('button', { name: /^Race/ })).toBeDisabled();
   await garage.getByRole('button', { name: 'Buy for 2,000 coins' }).click();

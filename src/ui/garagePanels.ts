@@ -35,18 +35,21 @@ export function lockedLine(text: string): HTMLElement {
 /** A car in the garage's list: its icon, name and whether it is owned. */
 export function carCard(
   car: CarDefinition,
+  badge: HTMLElement,
   note: string | null,
-  price: number | null,
+  lock: string,
   selected: boolean,
   pick: () => void,
 ): HTMLButtonElement {
   const card = button('', 'garage-car', pick);
   card.setAttribute('role', 'tab');
   card.setAttribute('aria-selected', String(selected));
+  const name = element('span', 'garage-car-name', car.shortName);
+  name.append(' ', badge);
   card.append(
     carIcon(car),
-    element('span', 'garage-car-name', car.name.replace(/^Honda /, '')),
-    note !== null ? element('span', 'garage-car-note', note) : lockedLine(formatCoins(price ?? 0)),
+    name,
+    note !== null ? element('span', 'garage-car-note', note) : lockedLine(lock),
   );
   return card;
 }
@@ -60,8 +63,15 @@ export function statsCard(
   next: CarStats,
   nextCar: CarDefinition,
   points: { now: number; next: number; limit: number },
+  badges: { now: HTMLElement; next: HTMLElement | null },
 ): HTMLElement {
   const card = element('div', 'garage-stats');
+  const classRow = element('div', 'g-class-row');
+  const classes = element('span', 'g-class');
+  classes.append(badges.now);
+  if (badges.next) classes.append(' → ', badges.next);
+  classRow.append(element('span', 'g-label', 'Class'), classes);
+  card.append(classRow);
   const topSpeed = Math.round(nextCar.physics.topSpeed * MPH_PER_UNIT_SPEED);
   const cornerSpeed = Math.round(
     cornerSafeSpeed(1 / REFERENCE_CORNER_RADIUS, nextCar.physics.grip) * MPH_PER_UNIT_SPEED,

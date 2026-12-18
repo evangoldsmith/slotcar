@@ -4,10 +4,35 @@
 // R restarts, Summit Hill Climb and Harbor Street Circuit can be picked and
 // raced, a one-lap race on the demo circuit ends on the results card, a
 // two-player race splits the throttle between W and the arrow keys, settings
-// survive a reload, and the garage opens, recolors a car and starts a test
-// drive against your ghost.
+// survive a reload, the garage opens, recolors a car and starts a test drive
+// against your ghost, a time trial runs on one centre slot, and saved coins
+// buy a car and locked tracks stay locked.
 
 import { expect, test, type Page } from '@playwright/test';
+
+/** The tracks that open by winning races, for tests that drive them. */
+const ALL_TRACKS_OPEN = ['summit-hill-climb', 'harbor-street-circuit'];
+
+/** Starts every page load in this test with this save (see src/save/saveData.ts). */
+async function seedSave(
+  page: Page,
+  save: { coins?: number; ownedCars?: string[]; openedTracks?: string[] },
+): Promise<void> {
+  const full = {
+    version: 1,
+    coins: 0,
+    ownedCars: ['civic-type-r'],
+    openedTracks: [],
+    medals: {},
+    trialBests: {},
+    paints: {},
+    ...save,
+  };
+  await page.addInitScript(
+    (json) => localStorage.setItem('flatout.save', json),
+    JSON.stringify(full),
+  );
+}
 
 /** From the title menu, sets up a quick race and starts it. */
 async function startQuickRace(page: Page, twoPlayer = false): Promise<void> {
@@ -82,10 +107,11 @@ test('Summit Hill Climb can be picked in the quick race and driven', async ({ pa
   test.setTimeout(120_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(String(error)));
+  await seedSave(page, { openedTracks: ALL_TRACKS_OPEN });
   await page.goto('/');
   await page.getByRole('button', { name: 'Quick race' }).click();
-  await page.getByRole('radio', { name: 'Summit Hill Climb' }).click();
-  await expect(page.getByRole('radio', { name: 'Summit Hill Climb' })).toHaveAttribute(
+  await page.getByRole('radio', { name: /^Summit Hill Climb/ }).click();
+  await expect(page.getByRole('radio', { name: /^Summit Hill Climb/ })).toHaveAttribute(
     'aria-checked',
     'true',
   );
@@ -111,10 +137,11 @@ test('Harbor Street Circuit can be picked in the quick race and driven', async (
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text());
   });
+  await seedSave(page, { openedTracks: ALL_TRACKS_OPEN });
   await page.goto('/');
   await page.getByRole('button', { name: 'Quick race' }).click();
-  await page.getByRole('radio', { name: 'Harbor Street Circuit' }).click();
-  await expect(page.getByRole('radio', { name: 'Harbor Street Circuit' })).toHaveAttribute(
+  await page.getByRole('radio', { name: /^Harbor Street Circuit/ }).click();
+  await expect(page.getByRole('radio', { name: /^Harbor Street Circuit/ })).toHaveAttribute(
     'aria-checked',
     'true',
   );
@@ -152,6 +179,7 @@ test('a one-lap race on the demo circuit ends on the results card', async ({ pag
   await expect(results).toBeVisible();
   await expect(page.locator('.results-row')).toHaveCount(2);
   await expect(page.locator('#resultsTitle')).toHaveText(/You win!|2nd place/);
+  await expect(page.locator('.results-notes .reward').first()).toContainText('coins');
 
   await page.getByRole('button', { name: 'Race again' }).click();
   await expect(results).toBeHidden();
@@ -228,7 +256,7 @@ test('garage picks a car and paint, then opens the test track', async ({ page })
 
   await page.getByRole('tab', { name: /911/ }).click();
   await expect(garage.getByRole('heading', { name: 'Porsche 911' })).toBeVisible();
-  // The 911 is locked until the cups arrive, so it can't race yet.
+  // A new player can't afford the 911 yet, so it can't race.
   await expect(garage.getByRole('button', { name: /Race/ })).toBeDisabled();
 
   const teal = garage.getByRole('radiogroup', { name: 'Body color' }).getByRole('radio', {
@@ -258,4 +286,55 @@ test('garage picks a car and paint, then opens the test track', async ({ page })
   await expect(page.locator('#statName')).toHaveText('Porsche 911');
 
   expect(errors).toEqual([]);
+});
+
+test('a time trial runs on the centre slot and shows the medal times', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(String(error)));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Time trial' }).click();
+  await expect(page.locator('.medal-targets')).toContainText('0:15.50');
+  await page.getByRole('button', { name: 'Start time trial' }).click();
+  await expect(page.locator('#introTrial')).toBeVisible();
+  await expect(page.locator('#introTrialTargets')).toContainText('0:17.30');
+  await expect(page.locator('#rival')).toHaveText('Bronze 0:17.30');
+
+  await page.keyboard.down('Space');
+  await expect(page.locator('#intro')).toBeHidden();
+  await expect
+    .poll(async () => parseInt((await page.locator('#spd').textContent()) ?? '0', 10))
+    .toBeGreaterThan(10);
+  await page.keyboard.up('Space');
+
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Time trial' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('a new player has locked tracks and cars, and saved coins buy the M2', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Quick race' }).click();
+  await expect(page.getByRole('radio', { name: /^Summit Hill Climb/ })).toBeDisabled();
+  await expect(page.getByRole('radio', { name: /^Harbor Street Circuit/ })).toBeDisabled();
+  await expect(page.getByRole('radio', { name: /M2/ })).toBeDisabled();
+  await page.getByRole('button', { name: 'Back' }).click();
+
+  await seedSave(page, { coins: 2500 });
+  await page.reload();
+  await expect(page.locator('.coin-badge').first()).toContainText('2,500');
+  await page.keyboard.press('KeyG');
+  const garage = page.locator('#garage');
+  await page.getByRole('tab', { name: /M2/ }).click();
+  await expect(garage.getByRole('button', { name: /Race/ })).toBeDisabled();
+  await garage.getByRole('button', { name: 'Buy for 2,000 coins' }).click();
+  await expect(garage.getByRole('button', { name: /Race/ })).toBeEnabled();
+  await expect(garage.locator('.coin-badge')).toContainText('500');
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: 'Quick race' }).click();
+  await expect(page.getByRole('radio', { name: /M2/ })).toBeEnabled();
 });

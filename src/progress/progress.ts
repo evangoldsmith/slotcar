@@ -43,7 +43,12 @@ export interface Progress {
   /** Pays out a one-player race and opens any tracks the win earns. */
   recordRace(trackId: string, outcome: RaceOutcome): RaceReward;
   /** Records a time-trial lap and pays any new medals. */
-  recordTrialLap(trackId: string, carId: string, lapTime: number, times: MedalTimes): TrialLapReward;
+  recordTrialLap(
+    trackId: string,
+    carId: string,
+    lapTime: number,
+    times: MedalTimes,
+  ): TrialLapReward;
   medal(trackId: string): Medal | null;
   /** Best time-trial lap on the track, seconds. */
   trialBest(trackId: string): number | null;

@@ -18,6 +18,11 @@ const HORIZON_COLOR = 0xd8f1fb;
 const FOG_NEAR_SHARE = 1.3;
 const FOG_FAR_SHARE = 6;
 const GROUND_SIZE = 5000;
+/**
+ * The ground is split into this many squares a side: one huge quad loses depth
+ * precision near the camera and the grass can show through the road and lake.
+ */
+const GROUND_SEGMENTS = 64;
 const LAKE_COLOR = 0x6cc3e0;
 const SHORE_COLOR = 0xe9f6fb;
 /** The shore ring is this much wider than the water. */
@@ -71,7 +76,7 @@ export function addWoods(
   });
 
   const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(GROUND_SIZE, GROUND_SIZE),
+    new THREE.PlaneGeometry(GROUND_SIZE, GROUND_SIZE, GROUND_SEGMENTS, GROUND_SEGMENTS),
     flatMaterial(data.scenery.ground),
   );
   ground.rotation.x = -Math.PI / 2;

@@ -142,7 +142,7 @@ export const ENGINES: Readonly<Record<EngineName, EnginePreset>> = {
 
 const ENGINE_BY_MODEL: Readonly<Record<CarModelId, EngineName>> = {
   civic: 'inlineFour',
-  m2: 'straightSix',
+  m3: 'straightSix',
   '911': 'flatSix',
   demo: 'v8',
 };

@@ -6,5 +6,5 @@
   "inGarage": true,
   "stats": { "speed": 10, "acceleration": 9, "handling": 6 },
   "unlock": { "type": "cup", "cup": "Summit Cup", "coins": 5000 },
-  "defaultPaint": { "body": "#e63946", "accent": "#1d2433", "number": 11 }
+  "defaultPaint": { "body": "#ffd23f", "accent": "#1d2433", "number": 11 }
 }

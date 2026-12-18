@@ -24,8 +24,8 @@ const FOV = 55;
  * depth precision high and the track's thin layers from flickering.
  */
 const CAMERA_NEAR = 5;
-/** The two show cars: the M2 in lane 1 (driven by the AI logic) and the 911 in lane 2. */
-const SHOW_CARS = { lane1: 'm2', lane2: '911' } as const;
+/** The two show cars: the M3 in lane 1 (driven by the AI logic) and the 911 in lane 2. */
+const SHOW_CARS = { lane1: 'm3', lane2: '911' } as const;
 /** Lane 1's driver aims for this share of its speed profile, fraction. */
 const LANE_ONE_SKILL = 0.9;
 /** Any fixed seed: the show race only needs to look alive. */

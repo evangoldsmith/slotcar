@@ -20,12 +20,12 @@ describe('stat mapping', () => {
     });
   });
 
-  // Rebalanced after playtesting (docs/m1-notes.md): the Civic is slower and the M2 and 911
+  // Rebalanced after playtesting (docs/m1-notes.md): the Civic is slower and the M3 and 911
   // grip better than the spec's first roster, so the 911 is now the fastest car around a lap.
   it('matches the roster: top speed and safe speed through a radius-10 corner', () => {
     const table = {
       'civic-type-r': { topSpeedMph: 117, safeMph: 62 },
-      m2: { topSpeedMph: 130, safeMph: 60 },
+      m3: { topSpeedMph: 130, safeMph: 60 },
       '911': { topSpeedMph: 148, safeMph: 58.5 },
     };
     for (const [id, expected] of Object.entries(table)) {
@@ -39,8 +39,8 @@ describe('stat mapping', () => {
 
   it('makes low-handling cars swing their tail out further', () => {
     const tail = (id: string) => getCar(id).physics.tailOutScale;
-    expect(tail('911')).toBeGreaterThan(tail('m2'));
-    expect(tail('m2')).toBeGreaterThan(tail('civic-type-r'));
+    expect(tail('911')).toBeGreaterThan(tail('m3'));
+    expect(tail('m3')).toBeGreaterThan(tail('civic-type-r'));
     expect(tail('civic-type-r')).toBeGreaterThan(0);
   });
 });
@@ -48,7 +48,7 @@ describe('stat mapping', () => {
 describe('car data', () => {
   it('has unique ids and the three garage cars in order', () => {
     expect(new Set(CARS.map((c) => c.id)).size).toBe(CARS.length);
-    expect(GARAGE_CARS.map((c) => c.id)).toEqual(['civic-type-r', 'm2', '911']);
+    expect(GARAGE_CARS.map((c) => c.id)).toEqual(['civic-type-r', 'm3', '911']);
     expect(getCar(STARTER_CAR_ID).unlock).toEqual({ type: 'starter' });
     expect(getCar(DEMO_CAR_ID).inGarage).toBe(false);
   });

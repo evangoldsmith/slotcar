@@ -41,7 +41,7 @@ describe('cars on the demo circuit', () => {
           ],
         },
         {
-          "car": "M2",
+          "car": "M3",
           "deslots": 0,
           "laps": [
             12.2667,

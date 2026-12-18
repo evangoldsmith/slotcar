@@ -1,5 +1,7 @@
 # Flat Out Slot Racing
 
+<img width="1600" height="900" alt="image" src="https://github.com/user-attachments/assets/34f84e01-6204-4829-b355-6fa351a5ab7d" />
+
 A one-button 3D slot-car racer for browser and mobile, built with TypeScript, Vite and three.js.
 Hold to accelerate, let go before corners. Carry too much speed and the car flies off the track.
 

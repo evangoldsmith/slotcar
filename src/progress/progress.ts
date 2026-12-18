@@ -43,6 +43,10 @@ export interface TrialLapReward {
 
 export interface Progress {
   readonly coins: number;
+  /** Testing only (temporary): adds coins without racing. */
+  addTestCoins(coins: number): void;
+  /** Testing only (temporary): owns every car and opens every track. */
+  unlockAll(carIds: readonly string[], trackIds: readonly string[]): void;
   ownsCar(car: CarDefinition): boolean;
   /** Coins to buy the car, or null if it can't be bought (the starter). */
   price(car: CarDefinition): number | null;
@@ -94,6 +98,15 @@ export function createProgress(
   return {
     get coins() {
       return save.coins;
+    },
+    addTestCoins(coins) {
+      save.coins += coins;
+      changed();
+    },
+    unlockAll(carIds, trackIds) {
+      save.ownedCars = [...new Set([...save.ownedCars, ...carIds])];
+      save.openedTracks = [...new Set([...save.openedTracks, ...trackIds])];
+      changed();
     },
     ownsCar: (car) => car.unlock.type === 'starter' || save.ownedCars.includes(car.id),
     price: (car) => (car.unlock.type === 'starter' ? null : car.unlock.coins),

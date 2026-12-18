@@ -381,7 +381,7 @@ test('a new player has locked tracks and cars, and a won class B stage opens the
   await page.keyboard.press('KeyG');
   const garage = page.locator('#garage');
   await page.getByRole('tab', { name: /M3/ }).click();
-  await expect(garage.getByRole('button', { name: 'Win class B first' })).toBeDisabled();
+  await expect(garage.getByRole('button', { name: 'Win class B' })).toBeDisabled();
   await expect(garage.locator('.garage-stage-note')).toContainText('0 of 3 won');
   await page.keyboard.press('Escape');
 

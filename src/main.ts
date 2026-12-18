@@ -10,7 +10,8 @@
 import type { Difficulty } from './sim/ai';
 import { startLoop } from './loop';
 import { DEMO_CAR_ID, GARAGE_CARS, getCar, STARTER_CAR_ID } from './sim/cars';
-import type { CarDefinition } from './sim/carStats';
+import type { Build, CarDefinition } from './sim/carStats';
+import { carWithBuild, sameBuild } from './sim/parts';
 import { createLapRecords, type LapRecords } from './sim/lapRecords';
 import type { RacerId } from './sim/timing';
 import type { Race } from './sim/race';
@@ -101,6 +102,15 @@ let session: Session | null = null;
 /** The last quick race, so the garage's Race button and restarts can repeat it. */
 let lastQuickRace: QuickRaceChoice | null = null;
 
+/**
+ * The pick with its car's parts fitted: the saved build, or `build` (the
+ * garage's preview on the test track).
+ */
+function fitted(pick: Pick, build: Build = progress.build(pick.car)): Pick {
+  const stock = GARAGE_CARS.find((car) => car.id === pick.car.id);
+  return stock ? { car: carWithBuild(stock, build), paint: pick.paint } : pick;
+}
+
 /** Starts a session, keeping the current camera choice. */
 function startSession(setup: Omit<SessionSetup, 'cameraName'>): void {
   const cameraName = session?.cameraName ?? settings.camera;
@@ -110,7 +120,8 @@ function startSession(setup: Omit<SessionSetup, 'cameraName'>): void {
   session = createSession({ ...setup, cameraName }, deps);
 }
 
-function startTestDrive(player: Pick): void {
+function startTestDrive(pick: Pick, build?: Build): void {
+  const player = fitted(pick, build);
   if (lastTestCarId && lastTestCarId !== player.car.id) previousTestCarId = lastTestCarId;
   lastTestCarId = player.car.id;
   startSession({
@@ -141,7 +152,8 @@ function payRace(
 
 function startQuickRace(choice: QuickRaceChoice): void {
   lastQuickRace = choice;
-  const [first, second] = choice.players;
+  const first = fitted(choice.players[0]);
+  const second = choice.players[1] && fitted(choice.players[1]);
   const track = raceTrackFor(choice.track);
   startSession({
     kind: 'race',
@@ -172,6 +184,7 @@ let lastTrialTrack: TrackDefinition | null = null;
 
 function startTimeTrial(choice: TimeTrialChoice): void {
   const track = choice.track;
+  const player = fitted(choice.player);
   lastTrialTrack = track;
   const times = track.kind === 'path' ? track.data.timeTrial : null;
   let records = trialRecords.get(track.id);
@@ -182,9 +195,9 @@ function startTimeTrial(choice: TimeTrialChoice): void {
   startSession({
     kind: 'timeTrial',
     track: centreSlotTrack(track),
-    player: choice.player,
+    player,
     rival: null,
-    ghost: createTestDriveGhost(choice.player.car, null, records, paints, GARAGE_CARS),
+    ghost: createTestDriveGhost(player.car, null, records, paints, GARAGE_CARS),
     timeTrial: {
       targets: times ? targetsLine(times) : '',
       info() {
@@ -198,7 +211,13 @@ function startTimeTrial(choice: TimeTrialChoice): void {
       best: () => progress.trialBest(track.id),
       lap(lapTime) {
         if (!times) return null;
-        const reward = progress.recordTrialLap(track.id, choice.player.car.id, lapTime, times);
+        const reward = progress.recordTrialLap(
+          track.id,
+          player.car.id,
+          lapTime,
+          times,
+          player.car.build,
+        );
         const top = reward.medals[reward.medals.length - 1];
         if (!top) return null;
         return `${MEDAL_ICONS[top]} ${MEDAL_NAMES[top]}! +${formatCoins(reward.coins)}`;
@@ -277,7 +296,9 @@ function closeGarage(): void {
   }
   const car = garage.selected;
   const unchanged =
-    car.id === session.player.car.id && samePaint(paints.get(car), session.player.paint);
+    car.id === session.player.car.id &&
+    samePaint(paints.get(car), session.player.paint) &&
+    sameBuild(progress.build(car), session.player.car.build ?? {});
   if (unchanged) return;
   if (session.kind === 'race' && progress.ownsCar(car) && !session.twoPlayer) raceWith(car);
   else if (session.kind === 'timeTrial' && progress.ownsCar(car) && lastTrialTrack) {
@@ -286,11 +307,12 @@ function closeGarage(): void {
 }
 
 const garage = createGarage(GARAGE_CARS, paints, progress, {
-  preview: (car, paint) => garageScene.showCar(car, paint),
-  testDrive(car) {
+  preview: (car, paint, build) => garageScene.showCar(car, paint, build),
+  turn: (radians) => garageScene.turnBy(radians),
+  testDrive(car, build) {
     garage.close();
     input.clear();
-    startTestDrive({ car, paint: paints.get(car) });
+    startTestDrive({ car, paint: paints.get(car) }, build);
   },
   race(car) {
     garage.close();

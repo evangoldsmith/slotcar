@@ -20,6 +20,8 @@ import { formatCoins } from './unlocks';
 
 /** Player 2's color when both players pick the same car and color. */
 const CONTRAST_COLORS = ['#3a7bff', '#ff4d4d'];
+/** Coins the temporary testing button adds. */
+const TEST_COINS = 100;
 
 export interface Pick {
   car: CarDefinition;
@@ -277,6 +279,20 @@ export function createMenus(
         'menu-note',
         'Performance lowers the resolution when the frame rate drops. Easier on laptops.',
       ),
+      // Temporary testing tools, so parts and cars can be tried without racing for coins.
+      element('span', 'menu-label', 'Testing'),
+      element('p', 'menu-note', `You have ${formatCoins(progress.coins)}.`),
+      button(`+${TEST_COINS} coins`, 'big-btn', () => {
+        progress.addTestCoins(TEST_COINS);
+        redraw(build);
+      }),
+      button('Unlock all cars and tracks', 'big-btn', () => {
+        progress.unlockAll(
+          cars.map((car) => car.id),
+          raceTracks.map((track) => track.id),
+        );
+        redraw(build);
+      }),
       element('span', 'menu-label', 'Saved data'),
       element(
         'p',

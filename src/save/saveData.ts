@@ -1,18 +1,28 @@
 // What the game remembers between visits: coins, the cars owned, the tracks
-// open, time-trial medals and best laps per track, and each car's paint. A
+// open, time-trial medals and best laps per track, and each car's paint and
+// parts. A
 // plain JSON object with a `version`, so older saves can be upgraded (see
 // migrations.ts). Reading is forgiving: a bad field falls back to its default
 // instead of losing the whole save.
 
-import type { CarPaint } from '../sim/carStats';
+import type { Build, CarPaint } from '../sim/carStats';
 import { MEDALS, type Medal } from '../progress/progression';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export interface TrialBest {
   carId: string;
   /** Best lap, seconds. */
   lapTime: number;
+  /** The parts fitted for the lap (kept for later; not shown yet). */
+  build: Build;
+}
+
+/** One car's parts: every part bought for it, and the one fitted in each slot. */
+export interface CarParts {
+  /** Part ids. */
+  owned: string[];
+  fitted: Record<string, string>;
 }
 
 export interface SaveData {
@@ -28,6 +38,8 @@ export interface SaveData {
   trialBests: Record<string, TrialBest>;
   /** Chosen paint per car id. */
   paints: Record<string, CarPaint>;
+  /** Parts per car id. */
+  parts: Record<string, CarParts>;
 }
 
 /** A fresh save: the starter car and the starting coins. */
@@ -40,6 +52,7 @@ export function newSave(starterCarId: string, startingCoins: number): SaveData {
     medals: {},
     trialBests: {},
     paints: {},
+    parts: {},
   };
 }
 
@@ -74,11 +87,21 @@ function paint(value: unknown): CarPaint | null {
   return { body, accent, number };
 }
 
+/** A slot-to-part record, keeping only text entries. */
+function build(value: unknown): Record<string, string> {
+  return record(value, (part) => (typeof part === 'string' ? part : null));
+}
+
 function trialBest(value: unknown): TrialBest | null {
   if (!isObject(value)) return null;
   const { carId, lapTime } = value;
   if (typeof carId !== 'string' || typeof lapTime !== 'number' || !(lapTime > 0)) return null;
-  return { carId, lapTime };
+  return { carId, lapTime, build: build(value.build) };
+}
+
+function carParts(value: unknown): CarParts | null {
+  if (!isObject(value)) return null;
+  return { owned: [...new Set(strings(value.owned))], fitted: build(value.fitted) };
 }
 
 /**
@@ -99,5 +122,6 @@ export function readSave(json: Json, starterCarId: string, startingCoins: number
     medals: record(json.medals, (m) => MEDALS.find((medal) => medal === m) ?? null),
     trialBests: record(json.trialBests, trialBest),
     paints: record(json.paints, paint),
+    parts: record(json.parts, carParts),
   };
 }

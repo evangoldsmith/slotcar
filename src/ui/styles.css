@@ -540,112 +540,6 @@ body.in-garage .hud,
 body.in-garage .intro {
   display: none;
 }
-.garage {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: min(380px, 100vw);
-  overflow: hidden;
-  background: var(--card);
-  box-shadow: -6px 0 0 rgba(29, 36, 51, 0.18);
-  display: flex;
-  flex-direction: column;
-}
-.garage[hidden] {
-  display: none;
-}
-.garage-scroll {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  padding: calc(env(safe-area-inset-top) + 14px) calc(env(safe-area-inset-right) + 16px)
-    calc(env(safe-area-inset-bottom) + 16px) 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  touch-action: pan-y;
-}
-@media (max-aspect-ratio: 1/1) {
-  .garage {
-    top: auto;
-    left: 0;
-    width: auto;
-    max-height: 58vh;
-    border-radius: 20px 20px 0 0;
-    box-shadow: 0 -6px 0 rgba(29, 36, 51, 0.18);
-  }
-  .garage-scroll {
-    padding-left: calc(env(safe-area-inset-left) + 16px);
-  }
-}
-.garage-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.garage h2 {
-  margin: 0;
-  font-size: 26px;
-  color: var(--red);
-}
-.garage h3 {
-  margin: 0;
-  font-size: 20px;
-}
-.car-tabs {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-}
-.car-tab {
-  border: 0;
-  border-radius: 12px;
-  padding: 10px 6px;
-  background: #e5e1d6;
-  color: var(--ink);
-  font:
-    700 16px Fredoka,
-    sans-serif;
-  cursor: pointer;
-  box-shadow: 0 3px 0 rgba(29, 36, 51, 0.18);
-}
-.car-tab[aria-selected='true'] {
-  background: var(--ink);
-  color: #fff;
-}
-.car-tab.locked {
-  opacity: 0.7;
-}
-.car-tab .lock {
-  margin-left: 4px;
-  font-size: 12px;
-}
-.car-tab:focus-visible,
-.swatch:focus-visible,
-.big-btn:focus-visible {
-  outline: 3px solid var(--red);
-  outline-offset: 2px;
-}
-.car-info {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.car-info.locked h3,
-.car-info.locked .stat-bar {
-  filter: grayscale(1);
-  opacity: 0.7;
-}
-.unlock {
-  margin: 0 0 4px;
-  font-size: 13px;
-  opacity: 0.8;
-}
-.paint-label {
-  font-weight: 600;
-  font-size: 13px;
-}
 .swatches {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
@@ -680,13 +574,6 @@ body.in-garage .intro {
   font-variant-numeric: tabular-nums;
   min-width: 2.2em;
   text-align: center;
-}
-.garage-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-top: auto;
-  padding-top: 6px;
 }
 .big-btn {
   border: 0;
@@ -736,24 +623,10 @@ body.in-garage .intro {
     inset 0 0 0 2px #ffe08a,
     0 1px 0 rgba(29, 36, 51, 0.25);
 }
-.garage-head .coin-badge {
-  margin-left: auto;
-  margin-right: 12px;
-  font-size: 15px;
-}
 .results-notes .reward {
   flex-basis: 100%;
   text-align: center;
   font-weight: 700;
   font-size: 16px;
   color: var(--ink);
-}
-.garage-actions .buy {
-  grid-column: 1 / -1;
-  background: #ffd23f;
-  color: var(--ink);
-}
-.garage-actions .buy:disabled {
-  opacity: 0.6;
-  cursor: default;
 }

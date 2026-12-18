@@ -84,11 +84,11 @@ function viewOf(scene: THREE.Scene, model: CarModel): CarView {
 }
 
 export function createCarView(scene: THREE.Scene, car: CarState, paint: CarPaint): CarView {
-  const view = viewOf(scene, createCarModel(car.definition.model, paint));
+  const view = viewOf(scene, createCarModel(car.definition.model, paint, car.definition.build));
   view.update(car);
   return view;
 }
 
 export function createGhostView(scene: THREE.Scene, car: CarState, paint: CarPaint): CarView {
-  return viewOf(scene, createGhostModel(car.definition.model, paint));
+  return viewOf(scene, createGhostModel(car.definition.model, paint, car.definition.build));
 }

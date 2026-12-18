@@ -1,6 +1,6 @@
 /* The menu screens over the title backdrop: the title with its mode tiles,
    the quick-race and time-trial setup (track list, preview, cars, ticket)
-   and Settings. The garage, HUD and results are in styles.css. */
+   and Settings. The garage is in garage.css; the HUD and results are in styles.css. */
 
 body.in-menu .hud,
 body.in-menu .intro {

@@ -1,9 +1,10 @@
-// The garage's 3D view: the chosen car turning slowly on a turntable under
-// studio lights. The view is shifted so the car sits in the space the garage
-// panel leaves free (left of it on wide screens, above it on tall ones).
+// The garage's 3D view: the chosen car, with the look of its parts, turning
+// slowly on a turntable under studio lights. Dragging turns the table by hand.
+// The view is shifted so the car sits in the stage the garage layout leaves
+// free between its panels.
 
 import * as THREE from 'three';
-import type { CarDefinition, CarPaint } from '../sim/carStats';
+import type { Build, CarDefinition, CarPaint } from '../sim/carStats';
 import { createCarModel, type CarModel } from './carModels';
 import { disposeObject } from './dispose';
 import { flatMaterial } from './materials';
@@ -15,12 +16,18 @@ const PLATFORM_RIM_COLOR = 0xff5a4e;
 const PLATFORM_RADIUS = 2.4;
 /** Turntable speed, radians per second. */
 const SPIN_RATE = 0.5;
+/** After a drag, how long before the table turns on its own again, seconds. */
+const SPIN_RESUME_DELAY = 1.5;
 const CAMERA_FOV = 32;
+/** How much to zoom in for the share of the window the stage takes. */
+const STAGE_ZOOM = 1.35;
 const CAMERA_POSITION = new THREE.Vector3(0, 2.6, 7.4);
 const LOOK_AT = new THREE.Vector3(0, 0.45, 0);
 
 export interface GarageScene {
-  showCar(car: CarDefinition, paint: CarPaint): void;
+  showCar(car: CarDefinition, paint: CarPaint, build: Build): void;
+  /** Turns the table by hand, radians; it rests a moment before turning on its own again. */
+  turnBy(radians: number): void;
   /**
    * Turns the table and draws. `freeArea` is the part of the window not
    * covered by the garage panel, in CSS pixels.
@@ -60,14 +67,15 @@ export function createGarageScene(): GarageScene {
   scene.add(table);
 
   let model: CarModel | null = null;
+  let restFor = 0;
 
   return {
-    showCar(car, paint) {
+    showCar(car, paint, build) {
       if (model) {
         table.remove(model.root);
         disposeObject(model.root);
       }
-      model = createCarModel(car.model, paint);
+      model = createCarModel(car.model, paint, build);
       // The model's origin is its front pin; center it on the turntable.
       model.root.position.z = -model.centerZ;
       const holder = new THREE.Group();
@@ -75,8 +83,13 @@ export function createGarageScene(): GarageScene {
       table.add(holder);
       model = { ...model, root: holder };
     },
+    turnBy(radians) {
+      table.rotation.y += radians;
+      restFor = SPIN_RESUME_DELAY;
+    },
     render(renderer, dt, freeArea) {
-      table.rotation.y += SPIN_RATE * dt;
+      if (restFor > 0) restFor -= dt;
+      else table.rotation.y += SPIN_RATE * dt;
       const width = innerWidth;
       const height = innerHeight;
       camera.aspect = width / height;
@@ -84,9 +97,10 @@ export function createGarageScene(): GarageScene {
       const offsetX = width / 2 - (freeArea.left + freeArea.width / 2);
       const offsetY = height / 2 - (freeArea.top + freeArea.height / 2);
       camera.setViewOffset(width, height, offsetX, offsetY, width, height);
-      // Zoom out a little when the free area is small.
+      // Zoom to fit the free area: the stage is about two thirds of a
+      // turntable wide, so the rim can tuck under the panels beside it.
       const share = Math.min(freeArea.width / width, freeArea.height / height);
-      camera.zoom = THREE.MathUtils.clamp(share * 1.15, 0.45, 1);
+      camera.zoom = THREE.MathUtils.clamp(share * STAGE_ZOOM, 0.45, 1);
       camera.updateProjectionMatrix();
       renderer.render(scene, camera);
     },

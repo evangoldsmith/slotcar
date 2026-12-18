@@ -42,6 +42,26 @@ describe('tumble body box', () => {
     expect(crashes).toBeGreaterThan(3);
   });
 
+  it('keeps a finite heading when the 911 flies off the bridge crest flat out', () => {
+    const race = createRace({
+      seed: 1,
+      track: pinewoodPark,
+      playerCar: getCar('911'),
+      rivalCar: null,
+    });
+    let crestLaunches = 0;
+    let wasSlotted = true;
+    for (let i = 0; i < 120 * 30; i++) {
+      race.step({ playerThrottle: true });
+      const { player } = race;
+      if (player.mode === 'tumbling' && wasSlotted && player.velocity.y > 10) crestLaunches++;
+      wasSlotted = player.mode === 'slotted';
+      expect(Number.isFinite(player.rotation.y)).toBe(true);
+      expect(Number.isFinite(player.tailYaw)).toBe(true);
+    }
+    expect(crestLaunches).toBeGreaterThan(0);
+  });
+
   it('lands on the bridge deck instead of falling through it', () => {
     const track = buildTrack(pinewoodPark);
     const lane = track.lanes[PLAYER_LANE];

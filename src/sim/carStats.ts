@@ -47,6 +47,12 @@ export interface CarPaint {
   number: number;
 }
 
+/**
+ * The parts fitted to a car: a part id per slot id (see parts.ts). A slot
+ * left out has its stock part.
+ */
+export type Build = Readonly<Record<string, string>>;
+
 /** Which code-built model draws the car. */
 export type CarModelId = 'civic' | 'm3' | '911' | 'demo';
 
@@ -63,6 +69,8 @@ export interface CarDefinition {
   defaultPaint: CarPaint;
   /** Derived from `stats`. */
   physics: CarPhysics;
+  /** The parts fitted, if any (see parts.ts). `stats` and `physics` already include them. */
+  build?: Build;
 }
 
 export function carPhysics(stats: CarStats): CarPhysics {

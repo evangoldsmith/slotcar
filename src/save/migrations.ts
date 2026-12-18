@@ -38,7 +38,10 @@ function renameCars(save: Json): Json {
 }
 
 /** Step from each version to the next, keyed by the version it upgrades. */
-const STEPS: Record<number, (save: Json) => Json> = { 1: renameCars };
+/** Version 2 to 3: parts arrive; nobody owns any yet. */
+const addParts = (save: Json): Json => ({ ...save, version: 3, parts: {} });
+
+const STEPS: Record<number, (save: Json) => Json> = { 1: renameCars, 2: addParts };
 
 /**
  * Turns whatever was stored into a current save. Nothing stored, or something

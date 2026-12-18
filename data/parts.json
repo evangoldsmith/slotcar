@@ -16,7 +16,7 @@
           "id": "race-engine",
           "name": "Race engine",
           "blurb": "A big jump in power and a handful in the corners.",
-          "effect": { "speed": 2, "acceleration": 2, "handling": -2 },
+          "effect": { "speed": 2, "acceleration": 2, "handling": -1 },
           "price": 1400
         }
       ]
@@ -36,7 +36,7 @@
           "id": "long-gears",
           "name": "Long gears",
           "blurb": "Slow to wind up, with a higher top speed.",
-          "effect": { "speed": 2, "acceleration": -2, "handling": 0 },
+          "effect": { "speed": 2, "acceleration": -1, "handling": 0 },
           "price": 500
         }
       ]
@@ -56,14 +56,14 @@
           "id": "racing-slicks",
           "name": "Racing slicks",
           "blurb": "Huge grip, sticky and slow to roll.",
-          "effect": { "speed": -1, "acceleration": -1, "handling": 2 },
+          "effect": { "speed": -1, "acceleration": 0, "handling": 2 },
           "price": 1000
         },
         {
           "id": "low-drag-tires",
           "name": "Low-drag tires",
           "blurb": "A hard compound for long straights.",
-          "effect": { "speed": 1, "acceleration": 0, "handling": -1 },
+          "effect": { "speed": 2, "acceleration": 0, "handling": -1 },
           "price": 400
         }
       ]
@@ -83,7 +83,7 @@
           "id": "soft-raised",
           "name": "Soft and raised",
           "blurb": "Squats and launches, rolls in the corners.",
-          "effect": { "speed": 0, "acceleration": 1, "handling": -1 },
+          "effect": { "speed": 0, "acceleration": 2, "handling": -1 },
           "price": 500
         }
       ]
@@ -123,7 +123,7 @@
           "id": "low-drag-kit",
           "name": "Low-drag kit",
           "blurb": "A smooth underbody and a small lip.",
-          "effect": { "speed": 1, "acceleration": 0, "handling": -1 },
+          "effect": { "speed": 2, "acceleration": 0, "handling": -1 },
           "price": 700
         }
       ]

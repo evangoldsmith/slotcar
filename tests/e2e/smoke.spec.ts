@@ -199,6 +199,7 @@ test('a one-lap race on the demo circuit ends on the results card', async ({ pag
 });
 
 test('two players drive with W and the arrow keys on a split screen', async ({ page }) => {
+  test.setTimeout(60_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(String(error)));
 
@@ -227,8 +228,16 @@ test('two players drive with W and the arrow keys on a split screen', async ({ p
   await page.keyboard.press('KeyC');
   await expect(page.locator('#toast')).toHaveText('Split screen');
 
-  // Esc goes back to the title.
+  // Esc pauses: the clock stands still until Resume; Menu goes back to the title.
   await page.keyboard.press('Escape');
+  await expect(page.locator('#pause')).toBeVisible();
+  const frozen = await page.locator('.duo-time').first().textContent();
+  await page.waitForTimeout(500);
+  await expect(page.locator('.duo-time').first()).toHaveText(frozen ?? '');
+  await page.getByRole('button', { name: 'Resume' }).click();
+  await expect(page.locator('#pause')).toBeHidden();
+  await page.keyboard.press('Escape');
+  await page.locator('#pause').getByRole('button', { name: 'Menu' }).click();
   await expect(page.getByRole('button', { name: 'Quick race' })).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -357,7 +366,13 @@ test('a time trial runs on the centre slot and shows the medal times', async ({ 
     .toBeGreaterThan(10);
   await page.keyboard.up('Space');
 
+  // Esc pauses, and Esc again resumes; Menu on the pause card leaves.
   await page.keyboard.press('Escape');
+  await expect(page.locator('#pause')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pause')).toBeHidden();
+  await page.keyboard.press('Escape');
+  await page.locator('#pause').getByRole('button', { name: 'Menu' }).click();
   await expect(page.getByRole('button', { name: 'Time trial' })).toBeVisible();
   expect(errors).toEqual([]);
 });

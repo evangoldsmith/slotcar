@@ -398,6 +398,12 @@ body.mode-duo .lights {
   padding: 20px;
   background: rgba(29, 36, 51, 0.25);
 }
+.pause .card {
+  width: min(340px, 100%);
+}
+.pause h2 {
+  margin: 0 0 14px;
+}
 .results[hidden] {
   display: none;
 }

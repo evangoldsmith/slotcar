@@ -1,26 +1,25 @@
-// The menu screens over the title backdrop: the title (Quick race, Time
-// trial, Garage, Settings, and the coin balance), the quick-race setup (one
-// or two players, track, laps, lane, rival, and a car and color for each
-// player), the time-trial setup (track with its medal targets, car and
-// color) and Settings (sound, starting camera, graphics, reset). Locked
-// tracks and cars show what opens them.
+// The menu screens over the title backdrop: the title (see titleScreen.ts),
+// the quick-race and time-trial setup (see raceSetup.ts) and Settings
+// (sound, starting camera, graphics, reset). This file keeps the choices
+// between screens (players, track, laps, lane, rival, each player's car and
+// color) and moves between the screens.
 
 import type { Difficulty } from '../sim/ai';
 import { CAMERA_NAMES, type CameraName } from '../render/camera';
 import type { CarDefinition, CarPaint } from '../sim/carStats';
 import type { TrackDefinition } from '../sim/track';
-import { MEDALS } from '../progress/progression';
+import { MEDALS, type Medal } from '../progress/progression';
 import type { Progress } from '../progress/progress';
 import { byId } from './dom';
-import { formatLapTime } from './format';
-import { PALETTE, type PaintStore } from './paints';
+import { button, element, group, screenHeader, segmented } from './menuKit';
+import type { PaintStore } from './paints';
+import { buildRaceSetup, type SetupState } from './raceSetup';
 import type { GraphicsMode, Settings } from './settings';
-import { coinBadge, formatCoins, MEDAL_ICONS, MEDAL_NAMES, trackUnlockText } from './unlocks';
+import { buildTitle, type TitleInfo } from './titleScreen';
+import { formatCoins } from './unlocks';
 
 /** Player 2's color when both players pick the same car and color. */
 const CONTRAST_COLORS = ['#3a7bff', '#ff4d4d'];
-/** Race lengths offered in a quick race. */
-const LAP_CHOICES = [3, 5, 10];
 
 export interface Pick {
   car: CarDefinition;
@@ -49,6 +48,7 @@ export interface MenuActions {
   timeTrial(choice: TimeTrialChoice): void;
   openGarage(): void;
   openSettings(): void;
+  isMuted(): boolean;
   setMuted(muted: boolean): void;
   setCamera(camera: CameraName): void;
   setGraphics(mode: GraphicsMode): void;
@@ -66,49 +66,7 @@ export interface Menus {
   back(): boolean;
 }
 
-function element<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className = '',
-  text = '',
-): HTMLElementTagNameMap[K] {
-  const el = document.createElement(tag);
-  if (className) el.className = className;
-  if (text) el.textContent = text;
-  return el;
-}
-
-function button(text: string, className: string, onClick: () => void): HTMLButtonElement {
-  const el = element('button', className, text);
-  el.type = 'button';
-  el.onclick = onClick;
-  return el;
-}
-
-/** A row of toggle buttons where exactly one is chosen. */
-function choiceRow<T>(
-  label: string,
-  options: readonly { value: T; text: string; disabled?: boolean; note?: string }[],
-  chosen: T,
-  choose: (value: T) => void,
-  className = 'choice-row',
-): HTMLElement {
-  const row = element('div', className);
-  row.setAttribute('role', 'radiogroup');
-  row.setAttribute('aria-label', label);
-  for (const option of options) {
-    const el = button(option.text, 'car-tab', () => choose(option.value));
-    el.setAttribute('role', 'radio');
-    el.setAttribute('aria-checked', String(option.value === chosen));
-    el.setAttribute('aria-selected', String(option.value === chosen));
-    if (option.disabled) {
-      el.disabled = true;
-      el.classList.add('locked');
-    }
-    if (option.note) el.append(element('small', 'note', option.note));
-    row.append(el);
-  }
-  return row;
-}
+type Screen = 'title' | 'quickRace' | 'timeTrial' | 'settings';
 
 export function createMenus(
   cars: readonly CarDefinition[],
@@ -119,17 +77,20 @@ export function createMenus(
 ): Menus {
   const root = byId('menu');
   const panel = byId('menuPanel');
-  let screen: 'title' | 'quickRace' | 'timeTrial' | 'settings' | null = null;
-  let twoPlayer = false;
-  let difficulty: Difficulty = 'normal';
-  let laps = raceTracks[0].laps;
-  let lane = 0;
-  let track = raceTracks[0];
+  let screen: Screen | null = null;
   const starter = cars.find((car) => progress.ownsCar(car)) ?? cars[0];
-  const picks: [Pick, Pick] = [
-    { car: starter, paint: paints.get(starter) },
-    { car: starter, paint: { ...starter.defaultPaint } },
-  ];
+  const state: SetupState = {
+    twoPlayer: false,
+    difficulty: 'normal',
+    laps: raceTracks[0].laps,
+    lane: 0,
+    track: raceTracks[0],
+    picks: [
+      { car: starter, paint: paints.get(starter) },
+      { car: starter, paint: { ...starter.defaultPaint } },
+    ],
+    choosing: 0,
+  };
 
   // Clicks on menu buttons must not count as throttle presses or keep focus.
   root.addEventListener('click', (e) => {
@@ -139,306 +100,184 @@ export function createMenus(
 
   /** Gives player 2 a different color if both would look the same. */
   function keepPlayersApart(): void {
-    const [one, two] = picks;
+    const [one, two] = state.picks;
     if (one.car.id === two.car.id && one.paint.body === two.paint.body) {
       const body = CONTRAST_COLORS.find((c) => c !== one.paint.body) ?? CONTRAST_COLORS[0];
-      picks[1] = { ...two, paint: { ...two.paint, body } };
+      state.picks[1] = { ...two, paint: { ...two.paint, body } };
     }
   }
 
-  /** Player 1's paint may have changed in the garage, and a car bought or a save reset. */
+  /** Player 1's paint may have changed in the garage, and a save may have been reset. */
   function refreshPicks(): void {
     for (const index of [0, 1] as const) {
-      if (!progress.ownsCar(picks[index].car)) {
-        picks[index] = { car: starter, paint: { ...starter.defaultPaint } };
+      if (!progress.ownsCar(state.picks[index].car)) {
+        state.picks[index] = { car: starter, paint: { ...starter.defaultPaint } };
       }
     }
-    picks[0] = { car: picks[0].car, paint: paints.get(picks[0].car) };
+    state.picks[0] = { car: state.picks[0].car, paint: paints.get(state.picks[0].car) };
+    keepPlayersApart();
   }
 
-  function show(next: typeof screen, build: () => HTMLElement[]): void {
+  function show(next: Screen, build: () => HTMLElement[]): void {
     screen = next;
     root.hidden = false;
+    root.dataset.screen = next;
     document.body.classList.add('in-menu');
     panel.replaceChildren(...build());
-    panel.scrollTop = 0;
+    root.scrollTop = 0;
+  }
+
+  /** Redraws the current screen in place, keeping the scroll position. */
+  function redraw(build: () => HTMLElement[]): void {
+    const scroll = root.scrollTop;
+    panel.replaceChildren(...build());
+    root.scrollTop = scroll;
+  }
+
+  function titleInfo(): TitleInfo {
+    const medalCounts: Record<Medal, number> = { bronze: 0, silver: 0, gold: 0 };
+    for (const track of raceTracks) {
+      const held = progress.medal(track.id);
+      if (!held) continue;
+      for (const medal of MEDALS.slice(0, MEDALS.indexOf(held) + 1)) medalCounts[medal]++;
+    }
+    const earned = medalCounts.bronze + medalCounts.silver + medalCounts.gold;
+    const nextCar = cars
+      .filter((car) => !progress.ownsCar(car))
+      .map((car) => ({ car, price: progress.price(car) ?? 0 }))
+      .sort((a, b) => a.price - b.price)[0];
+    const garageNote = !nextCar
+      ? 'Every car is yours'
+      : nextCar.price <= progress.coins
+        ? `You can buy the ${nextCar.car.name}`
+        : `${formatCoins(nextCar.price - progress.coins)} more for the ${nextCar.car.name}`;
+    const track = progress.isTrackOpen(state.track.id) ? state.track : raceTracks[0];
+    return {
+      coins: progress.coins,
+      medalCounts,
+      carsOwned: cars.filter((car) => progress.ownsCar(car)).length,
+      carsTotal: cars.length,
+      tracksOpen: raceTracks.filter((t) => progress.isTrackOpen(t.id)).length,
+      tracksTotal: raceTracks.length,
+      quickRaceNote: `${track.name} · ${state.laps} laps`,
+      timeTrialNote: `Medals ${earned} of ${raceTracks.length * MEDALS.length}`,
+      garageNote,
+      muted: actions.isMuted(),
+    };
   }
 
   function title(): HTMLElement[] {
-    const heading = element('h1');
-    heading.append('Flat Out', element('small', '', 'Slot Racing'));
-    const list = element('div', 'menu-buttons');
-    list.append(
-      button('Quick race', 'big-btn primary', () => menus.showQuickRace()),
-      button('Time trial', 'big-btn', () => menus.showTimeTrial()),
-      button('Garage', 'big-btn', () => actions.openGarage()),
-      button('Settings', 'big-btn', () => actions.openSettings()),
-    );
-    return [heading, coinBadge('p', progress.coins), list];
+    return buildTitle(titleInfo(), {
+      quickRace: () => menus.showQuickRace(),
+      timeTrial: () => menus.showTimeTrial(),
+      garage: actions.openGarage,
+      settings: actions.openSettings,
+      toggleSound: () => {
+        actions.setMuted(!actions.isMuted());
+        redraw(title);
+      },
+    });
   }
 
-  /** Keeps the picked track to an open one. */
-  function openTrack(): TrackDefinition {
-    if (!progress.isTrackOpen(track.id)) track = raceTracks[0];
-    return track;
-  }
-
-  /** The track list, locked tracks greyed out with what opens them. */
-  function trackPicker(
-    redraw: () => void,
-    note: (t: TrackDefinition) => string = () => '',
-  ): HTMLElement {
-    return choiceRow(
-      'Track',
-      raceTracks.map((t) => {
-        const open = progress.isTrackOpen(t.id);
-        return {
-          value: t.id,
-          text: t.name,
-          disabled: !open,
-          note: open ? note(t) : '🔒 ' + trackUnlockText(t, raceTracks),
-        };
-      }),
-      openTrack().id,
-      (id) => {
-        track = raceTracks.find((t) => t.id === id) ?? track;
-        laps = track.laps;
-        redraw();
-      },
-      'track-list',
-    );
-  }
-
-  function playerPicker(index: 0 | 1, redraw: () => void): HTMLElement {
-    const pick = picks[index];
-    const box = element('div', 'menu-player');
-    box.append(element('h3', '', twoPlayer ? `Player ${index + 1}` : 'Your car'));
-    box.append(
-      choiceRow(
-        `Player ${index + 1} car`,
-        cars.map((car) => ({
-          value: car,
-          text: car.name.replace(/^(Honda|BMW|Porsche) /, ''),
-          disabled: !progress.ownsCar(car),
-          note: progress.ownsCar(car) ? '' : '🔒 ' + formatCoins(progress.price(car) ?? 0),
-        })),
-        pick.car,
-        (car) => {
-          picks[index] = { car, paint: index === 0 ? paints.get(car) : { ...car.defaultPaint } };
-          keepPlayersApart();
-          redraw();
-        },
-        'car-tabs',
-      ),
-    );
-    const swatches = element('div', 'swatches');
-    swatches.setAttribute('role', 'radiogroup');
-    swatches.setAttribute('aria-label', `Player ${index + 1} color`);
-    for (const { name, color } of PALETTE) {
-      const swatch = button('', 'swatch', () => {
-        const paint = { ...pick.paint, body: color };
-        picks[index] = { ...pick, paint };
-        if (index === 0) paints.set(pick.car, paint);
-        redraw();
-      });
-      swatch.style.background = color;
-      swatch.title = name;
-      swatch.setAttribute('role', 'radio');
-      swatch.setAttribute('aria-label', name);
-      swatch.setAttribute('aria-checked', String(pick.paint.body === color));
-      swatches.append(swatch);
-    }
-    box.append(swatches);
-    return box;
-  }
-
-  function quickRace(): HTMLElement[] {
-    const heading = element('h2', '', 'Quick race');
-    const players = choiceRow(
-      'Players',
-      [
-        { value: false, text: '1 player' },
-        { value: true, text: '2 players' },
-      ],
-      twoPlayer,
-      (value) => {
-        twoPlayer = value;
-        keepPlayersApart();
-        menus.showQuickRace();
-      },
-    );
-    const redraw = () => menus.showQuickRace();
-    const tracks = trackPicker(redraw);
-    const lapCount = choiceRow(
-      'Laps',
-      LAP_CHOICES.map((n) => ({ value: n, text: `${n} laps` })),
-      laps,
-      (value) => {
-        laps = value;
-        redraw();
-      },
-    );
-    const laneRow = choiceRow(
-      twoPlayer ? 'Player 1 lane' : 'Lane',
-      [
-        { value: 0, text: 'Lane 1' },
-        { value: 1, text: 'Lane 2' },
-      ],
-      lane,
-      (value) => {
-        lane = value;
-        redraw();
-      },
-    );
-    const rivalLevel = choiceRow(
-      'Rival',
-      [
-        { value: 'easy' as const, text: 'Easy' },
-        { value: 'normal' as const, text: 'Normal' },
-        { value: 'hard' as const, text: 'Hard' },
-      ],
-      difficulty,
-      (value) => {
-        difficulty = value;
-        menus.showQuickRace();
-      },
-    );
-    const pickers = element('div', 'menu-players');
-    pickers.append(playerPicker(0, redraw));
-    if (twoPlayer) pickers.append(playerPicker(1, redraw));
-    const go = element('div', 'menu-buttons row');
-    go.append(
-      button('Back', 'big-btn', () => menus.showTitle()),
-      button('Start race', 'big-btn primary', () =>
+  function raceSetup(mode: 'quickRace' | 'timeTrial'): HTMLElement[] {
+    const build = () => raceSetup(mode);
+    return buildRaceSetup({
+      mode,
+      state,
+      cars,
+      tracks: raceTracks,
+      progress,
+      paints,
+      redraw: () => redraw(build),
+      back: () => menus.showTitle(),
+      start: () => {
+        const [one, two] = state.picks;
+        if (mode === 'timeTrial') {
+          actions.timeTrial({ track: state.track, player: one });
+          return;
+        }
         actions.quickRace({
-          twoPlayer,
-          track: openTrack(),
-          players: twoPlayer ? [...picks] : [picks[0]],
-          difficulty,
-          laps,
-          lane,
-        }),
-      ),
-    );
-    return [
-      heading,
-      ...(twoPlayer ? [] : [coinBadge('p', progress.coins)]),
-      element('h3', '', 'Players'),
-      players,
-      element('h3', '', 'Track'),
-      tracks,
-      element('h3', '', 'Laps'),
-      lapCount,
-      element('h3', '', twoPlayer ? 'Player 1 lane' : 'Lane'),
-      laneRow,
-      ...(twoPlayer ? [] : [element('h3', '', 'Rival'), rivalLevel]),
-      pickers,
-      ...(twoPlayer ? [element('p', 'menu-note', 'Two-player races pay no coins.')] : []),
-      go,
-    ];
-  }
-
-  /** The track's medal targets, with the medal held and the best lap so far. */
-  function medalTargets(t: TrackDefinition): HTMLElement {
-    const box = element('div', 'medal-targets');
-    const times = t.kind === 'path' ? t.data.timeTrial : null;
-    if (!times) return box;
-    const held = progress.medal(t.id);
-    for (const medal of [...MEDALS].reverse()) {
-      const earned = held !== null && MEDALS.indexOf(held) >= MEDALS.indexOf(medal);
-      const row = element('div', 'medal-row' + (earned ? ' earned' : ''));
-      row.append(
-        element('span', 'medal-icon', MEDAL_ICONS[medal]),
-        element('span', '', MEDAL_NAMES[medal]),
-        element('span', 'medal-time', formatLapTime(times[medal])),
-        element('span', 'medal-done', earned ? '✓' : ''),
-      );
-      box.append(row);
-    }
-    const best = progress.trialBest(t.id);
-    box.append(element('p', 'menu-note', 'Your best lap ' + formatLapTime(best)));
-    return box;
-  }
-
-  function timeTrial(): HTMLElement[] {
-    const redraw = () => menus.showTimeTrial();
-    const medalNote = (t: TrackDefinition) => {
-      const held = progress.medal(t.id);
-      return held ? MEDAL_ICONS[held] : '';
-    };
-    const go = element('div', 'menu-buttons row');
-    go.append(
-      button('Back', 'big-btn', () => menus.showTitle()),
-      button('Start time trial', 'big-btn primary', () =>
-        actions.timeTrial({ track: openTrack(), player: picks[0] }),
-      ),
-    );
-    return [
-      element('h2', '', 'Time trial'),
-      element(
-        'p',
-        'menu-note',
-        'Solo laps on one slot down the middle of the track, against your best-lap ghost. ' +
-          'Each new medal pays coins once.',
-      ),
-      coinBadge('p', progress.coins),
-      element('h3', '', 'Track'),
-      trackPicker(redraw, medalNote),
-      medalTargets(openTrack()),
-      playerPicker(0, redraw),
-      go,
-    ];
+          twoPlayer: state.twoPlayer,
+          track: state.track,
+          players: state.twoPlayer ? [one, two] : [one],
+          difficulty: state.difficulty,
+          laps: state.laps,
+          lane: state.lane,
+        });
+      },
+      pickCar(index, car) {
+        state.picks[index] = {
+          car,
+          paint: index === 0 ? paints.get(car) : { ...car.defaultPaint },
+        };
+        keepPlayersApart();
+        redraw(build);
+      },
+      pickColor(index, color) {
+        const pick = state.picks[index];
+        const paint = { ...pick.paint, body: color };
+        state.picks[index] = { ...pick, paint };
+        if (index === 0 && progress.ownsCar(pick.car)) paints.set(pick.car, paint);
+        redraw(build);
+      },
+    });
   }
 
   function settingsScreen(settings: Settings): HTMLElement[] {
-    const redraw = () => menus.showSettings(settings);
-    return [
-      element('h2', '', 'Settings'),
-      element('h3', '', 'Sound'),
-      choiceRow(
+    const build = () => settingsScreen(settings);
+    const card = element('div', 'settings-card');
+    card.append(
+      group(
         'Sound',
-        [
-          { value: false, text: 'On' },
-          { value: true, text: 'Off' },
-        ],
-        settings.muted,
-        (muted) => {
-          settings.muted = muted;
-          actions.setMuted(muted);
-          redraw();
-        },
+        segmented(
+          'Sound',
+          [
+            { value: false, text: 'On' },
+            { value: true, text: 'Off' },
+          ],
+          settings.muted,
+          (muted) => {
+            settings.muted = muted;
+            actions.setMuted(muted);
+            redraw(build);
+          },
+        ),
       ),
-      element('h3', '', 'Starting camera'),
-      choiceRow(
+      group(
         'Starting camera',
-        CAMERA_NAMES.map((name) => ({ value: name, text: name.replace(' cam', '') })),
-        settings.camera,
-        (camera) => {
-          settings.camera = camera;
-          actions.setCamera(camera);
-          redraw();
-        },
+        segmented(
+          'Starting camera',
+          CAMERA_NAMES.map((name) => ({ value: name, text: name.replace(' cam', '') })),
+          settings.camera,
+          (camera) => {
+            settings.camera = camera;
+            actions.setCamera(camera);
+            redraw(build);
+          },
+        ),
       ),
-      element('h3', '', 'Graphics'),
-      choiceRow(
+      group(
         'Graphics',
-        [
-          { value: 'quality' as const, text: 'Quality' },
-          { value: 'performance' as const, text: 'Performance' },
-        ],
-        settings.graphics,
-        (mode) => {
-          settings.graphics = mode;
-          actions.setGraphics(mode);
-          redraw();
-        },
+        segmented(
+          'Graphics',
+          [
+            { value: 'quality' as const, text: 'Quality' },
+            { value: 'performance' as const, text: 'Performance' },
+          ],
+          settings.graphics,
+          (mode) => {
+            settings.graphics = mode;
+            actions.setGraphics(mode);
+            redraw(build);
+          },
+        ),
       ),
       element(
         'p',
         'menu-note',
         'Performance lowers the resolution when the frame rate drops. Easier on laptops.',
       ),
-      element('h3', '', 'Saved data'),
+      element('span', 'menu-label', 'Saved data'),
       element(
         'p',
         'menu-note',
@@ -449,24 +288,20 @@ export function createMenus(
           actions.resetSavedData();
         }
       }),
-      (() => {
-        const row = element('div', 'menu-buttons row');
-        row.append(button('Back', 'big-btn', () => menus.showTitle()));
-        return row;
-      })(),
-    ];
+    );
+    return [screenHeader('Settings', null, () => menus.showTitle()), card];
   }
 
   const menus: Menus = {
     showTitle: () => show('title', title),
     showQuickRace: () => {
       refreshPicks();
-      keepPlayersApart();
-      show('quickRace', quickRace);
+      show('quickRace', () => raceSetup('quickRace'));
     },
     showTimeTrial: () => {
       refreshPicks();
-      show('timeTrial', timeTrial);
+      state.choosing = 0;
+      show('timeTrial', () => raceSetup('timeTrial'));
     },
     showSettings: (settings) => show('settings', () => settingsScreen(settings)),
     hide() {

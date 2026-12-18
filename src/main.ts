@@ -235,6 +235,7 @@ const menus = createMenus(GARAGE_CARS, RACE_TRACKS, paints, progress, {
   timeTrial: startTimeTrial,
   openGarage,
   openSettings: () => menus.showSettings(settings),
+  isMuted: () => sound.muted,
   setMuted(muted) {
     if (sound.muted !== muted) buttons.showMuted(sound.toggleMute());
     settings.muted = muted;

@@ -227,6 +227,7 @@ export function createGarage(
           now: classBadge(ratingNow),
           next: ratingNext.rating === ratingNow.rating ? null : classBadge(ratingNext),
         },
+        ratingNext.rating - ratingNow.rating,
       ),
     );
 

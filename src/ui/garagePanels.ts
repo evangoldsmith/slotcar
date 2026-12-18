@@ -64,12 +64,22 @@ export function statsCard(
   nextCar: CarDefinition,
   points: { now: number; next: number; limit: number },
   badges: { now: HTMLElement; next: HTMLElement | null },
+  ratingChange = 0,
 ): HTMLElement {
   const card = element('div', 'garage-stats');
   const classRow = element('div', 'g-class-row');
   const classes = element('span', 'g-class');
   classes.append(badges.now);
   if (badges.next) classes.append(' → ', badges.next);
+  if (ratingChange !== 0) {
+    classes.append(
+      element(
+        'span',
+        'g-rating-change ' + (ratingChange > 0 ? 'up' : 'down'),
+        (ratingChange > 0 ? '+' : '−') + Math.abs(ratingChange),
+      ),
+    );
+  }
   classRow.append(element('span', 'g-label', 'Class'), classes);
   card.append(classRow);
   const topSpeed = Math.round(nextCar.physics.topSpeed * MPH_PER_UNIT_SPEED);
@@ -95,7 +105,12 @@ export function statsCard(
             : n <= now[key]
               ? 'loss'
               : '';
-      bar.append(element('i', kind));
+      const pip = element('i', kind);
+      // Gained pips grow in one after another, from the first changed one.
+      if (kind === 'gain' || kind === 'loss') {
+        pip.style.setProperty('--i', String(n - Math.min(now[key], next[key]) - 1));
+      }
+      bar.append(pip);
     }
     const change = next[key] - now[key];
     const value = element(

@@ -251,6 +251,48 @@
 .g-pips i.loss {
   background: var(--loss);
 }
+.g-bar i.gain {
+  animation: pip-gain 0.35s cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+.g-bar i.loss {
+  animation: pip-loss 0.8s ease-in-out infinite alternate;
+}
+.g-value.up,
+.g-value.down,
+.g-rating-change {
+  animation: value-pop 0.35s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+.g-rating-change {
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.g-rating-change.up {
+  background: #dff3e2;
+  color: #2f6b1f;
+}
+.g-rating-change.down {
+  background: #ffe1de;
+  color: #a3271d;
+}
+@keyframes pip-gain {
+  from {
+    transform: scaleY(0.2);
+    opacity: 0;
+  }
+}
+@keyframes pip-loss {
+  to {
+    opacity: 0.35;
+  }
+}
+@keyframes value-pop {
+  from {
+    transform: scale(0.7);
+  }
+}
 .g-value {
   font-weight: 700;
   white-space: nowrap;

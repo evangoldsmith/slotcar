@@ -659,3 +659,39 @@
     font-size: 11px;
   }
 }
+
+/* Phones held sideways: too short to stack, so the car list and turntable
+   with its stats sit on the left and the Paint or Parts panel fills the right. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .garage-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 44%);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas:
+      'top top'
+      'cars panel'
+      'centre panel';
+    gap: 6px 10px;
+  }
+  .garage-panel {
+    max-height: none;
+  }
+  .garage-centre {
+    min-height: 0;
+    gap: 4px;
+  }
+  .garage-stage {
+    min-height: 60px;
+  }
+  .stage-title p,
+  .stage-hint {
+    display: none;
+  }
+  .garage-stats {
+    gap: 1px 8px;
+    padding: 4px 10px;
+  }
+  .g-bar i,
+  .g-pips i {
+    height: 7px;
+  }
+}

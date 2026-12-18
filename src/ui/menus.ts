@@ -21,6 +21,9 @@ import { formatCoins } from './unlocks';
 /** Player 2's color when both players pick the same car and color. */
 const CONTRAST_COLORS = ['#3a7bff', '#ff4d4d'];
 /** Coins the temporary testing button adds. */
+/** Testing tools show in the dev server, or anywhere with ?testing in the address. */
+const SHOW_TESTING_TOOLS =
+  import.meta.env.DEV || new URLSearchParams(location.search).has('testing');
 const TEST_COINS = 100;
 
 export interface Pick {
@@ -228,6 +231,25 @@ export function createMenus(
 
   function settingsScreen(settings: Settings): HTMLElement[] {
     const build = () => settingsScreen(settings);
+
+    /** The Testing section: the coin count, a coin top-up and an unlock-everything button. */
+    function testingTools(): HTMLElement[] {
+      return [
+        element('span', 'menu-label', 'Testing'),
+        element('p', 'menu-note', `You have ${formatCoins(progress.coins)}.`),
+        button(`+${TEST_COINS} coins`, 'big-btn', () => {
+          progress.addTestCoins(TEST_COINS);
+          redraw(build);
+        }),
+        button('Unlock all cars and tracks', 'big-btn', () => {
+          progress.unlockAll(
+            cars.map((car) => car.id),
+            raceTracks.map((track) => track.id),
+          );
+          redraw(build);
+        }),
+      ];
+    }
     const card = element('div', 'settings-card');
     card.append(
       group(
@@ -278,22 +300,11 @@ export function createMenus(
       element(
         'p',
         'menu-note',
-        'Performance lowers the resolution when the frame rate drops. Easier on laptops.',
+        'Performance lowers the resolution when the frame rate drops. Easier on phones and laptops.',
       ),
-      // Temporary testing tools, so parts and cars can be tried without racing for coins.
-      element('span', 'menu-label', 'Testing'),
-      element('p', 'menu-note', `You have ${formatCoins(progress.coins)}.`),
-      button(`+${TEST_COINS} coins`, 'big-btn', () => {
-        progress.addTestCoins(TEST_COINS);
-        redraw(build);
-      }),
-      button('Unlock all cars and tracks', 'big-btn', () => {
-        progress.unlockAll(
-          cars.map((car) => car.id),
-          raceTracks.map((track) => track.id),
-        );
-        redraw(build);
-      }),
+      // Testing tools, so parts and cars can be tried without racing for coins: shown
+      // in the dev server, or on the live site with ?testing in the address.
+      ...(SHOW_TESTING_TOOLS ? testingTools() : []),
       element('span', 'menu-label', 'Saved data'),
       element(
         'p',

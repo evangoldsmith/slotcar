@@ -199,6 +199,7 @@ test('a one-lap race on the demo circuit ends on the results card', async ({ pag
 });
 
 test('two players drive with W and the arrow keys on a split screen', async ({ page }) => {
+  test.setTimeout(60_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(String(error)));
 
@@ -227,8 +228,16 @@ test('two players drive with W and the arrow keys on a split screen', async ({ p
   await page.keyboard.press('KeyC');
   await expect(page.locator('#toast')).toHaveText('Split screen');
 
-  // Esc goes back to the title.
+  // Esc pauses: the clock stands still until Resume; Menu goes back to the title.
   await page.keyboard.press('Escape');
+  await expect(page.locator('#pause')).toBeVisible();
+  const frozen = await page.locator('.duo-time').first().textContent();
+  await page.waitForTimeout(500);
+  await expect(page.locator('.duo-time').first()).toHaveText(frozen ?? '');
+  await page.getByRole('button', { name: 'Resume' }).click();
+  await expect(page.locator('#pause')).toBeHidden();
+  await page.keyboard.press('Escape');
+  await page.locator('#pause').getByRole('button', { name: 'Menu' }).click();
   await expect(page.getByRole('button', { name: 'Quick race' })).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -357,7 +366,13 @@ test('a time trial runs on the centre slot and shows the medal times', async ({ 
     .toBeGreaterThan(10);
   await page.keyboard.up('Space');
 
+  // Esc pauses, and Esc again resumes; Menu on the pause card leaves.
   await page.keyboard.press('Escape');
+  await expect(page.locator('#pause')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pause')).toBeHidden();
+  await page.keyboard.press('Escape');
+  await page.locator('#pause').getByRole('button', { name: 'Menu' }).click();
   await expect(page.getByRole('button', { name: 'Time trial' })).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -406,4 +421,30 @@ test('a new player has locked tracks and cars, and a won class B stage opens the
   await expect(garage).toBeHidden();
   await expect(page.getByRole('radio', { name: /M3/ })).toHaveAttribute('aria-checked', 'true');
   await expect(page.locator('.start-btn')).toBeEnabled();
+});
+
+test('text on screen cannot be selected by a long press or drag', async ({ page }) => {
+  await page.goto('/');
+  await startQuickRace(page);
+  // Triple-click the intro text and drag across the lap card: nothing stays selected.
+  // (The intro lets touches through to the game, so click by position.)
+  const text = await page.locator('#introRace p').first().boundingBox();
+  if (text) await page.mouse.click(text.x + 20, text.y + text.height / 2, { clickCount: 3 });
+  expect(await page.evaluate(() => document.getSelection()?.toString() ?? '')).toBe('');
+  const box = await page.locator('.tl').boundingBox();
+  if (box) {
+    await page.mouse.move(box.x + 4, box.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width - 4, box.y + box.height - 10, { steps: 5 });
+    await page.mouse.up();
+  }
+  expect(await page.evaluate(() => document.getSelection()?.toString() ?? '')).toBe('');
+  // Even a selection made by script is cleared by the next touch.
+  await page.evaluate(() => {
+    const range = document.createRange();
+    range.selectNodeContents(document.querySelector('#introRace h1') as Node);
+    document.getSelection()?.addRange(range);
+  });
+  await page.mouse.click(5, 5);
+  expect(await page.evaluate(() => document.getSelection()?.toString() ?? '')).toBe('');
 });

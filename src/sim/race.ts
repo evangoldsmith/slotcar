@@ -17,6 +17,7 @@ import {
 } from './ai';
 import { createCar, type CarState } from './car';
 import type { CarDefinition } from './carStats';
+import { barrierLine } from './barriers';
 import { placeInSlot, stepCar } from './physics';
 import { laneSlopeAngle, sampleLane } from './lane';
 import { createRng, deriveSeed, type Rng } from './rng';
@@ -149,6 +150,8 @@ export function createRace({
   /** Drive people's cars home after the finish; built when first needed. */
   const coolDownProfiles: Partial<Record<RacerId, SpeedProfile>> = {};
 
+  const barrier = barrierLine(track);
+
   // Put the cars on the grid so they have a position before the first step.
   for (const car of cars) {
     const lane = track.lanes[car.laneIndex];
@@ -170,6 +173,7 @@ export function createRace({
       timing.started,
       crashRngs[id],
       track.terrain.height,
+      barrier,
     )) {
       if (happened === 'lap') {
         const { lapTime, isNewBest } = completeLap(timing, id);

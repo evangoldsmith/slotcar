@@ -1,7 +1,8 @@
 // Standing crowds that follow the track. A crowd runs along the road between
 // two map points, behind a fence that keeps the same distance from the
 // centerline as the first point does, on that point's side of the road. Fans
-// stand in loose rows behind the fence, each one facing the road.
+// stand in loose rows behind the fence, each one facing the road. On a street
+// circuit the fence line can run along the barrier, with no fence of its own.
 
 import type { Track } from './track';
 import type { Vec2 } from './vec';
@@ -27,6 +28,8 @@ export interface CrowdFan {
 export interface CrowdLayout {
   /** The fence's corners, in order. */
   fence: Vec2[];
+  /** False when the fans stand behind the track's barrier and no fence is built. */
+  fenced: boolean;
   fans: CrowdFan[];
 }
 
@@ -55,7 +58,13 @@ function leftNormal(track: Track, index: number): Vec2 {
   return { x: dz / length, z: -dx / length };
 }
 
-export function crowdLayout(track: Track, from: Vec2, to: Vec2, random: () => number): CrowdLayout {
+export function crowdLayout(
+  track: Track,
+  from: Vec2,
+  to: Vec2,
+  random: () => number,
+  fenced = true,
+): CrowdLayout {
   const line = track.centerline;
   const n = line.length;
   const start = nearestSample(track, from);
@@ -109,7 +118,7 @@ export function crowdLayout(track: Track, from: Vec2, to: Vec2, random: () => nu
       travelled += segment;
     }
   }
-  return { fence, fans };
+  return { fence, fenced, fans };
 }
 
 /** Shortest distance from a point to a crowd's fence, units. */

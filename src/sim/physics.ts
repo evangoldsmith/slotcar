@@ -1,9 +1,10 @@
 // Car physics for one fixed step: throttle ramp, acceleration along the slot
 // (with gravity on slopes), cornering load and slip (with less grip over
 // crests and more in dips), lift-off on sharp crests, the deslot launch, the
-// tumble onto the ground and the respawn.
+// tumble onto the ground (and off a street circuit's barriers) and the respawn.
 // The car follows its slot exactly; the only control is the throttle.
 
+import { bounceOffBarrier, type BarrierLine } from './barriers';
 import type { CarState } from './car';
 import type { CarPhysics } from './carStats';
 import { laneSlopeAngle, sampleLane, type Lane, type LaneSample } from './lane';
@@ -265,14 +266,16 @@ const FLAT_GROUND: HeightField = () => 0;
 
 /**
  * One step of flying and bouncing: the body box bounces off the ground or
- * the road instead of passing through, then slides, spins down and tips onto
- * a flat side. Returns true when the marshal puts the car back in its slot.
+ * the road (and the barriers, if the track has them) instead of passing
+ * through, then slides, spins down and tips onto a flat side. Returns true
+ * when the marshal puts the car back in its slot.
  */
 export function stepTumble(
   car: CarState,
   lane: Lane,
   dt: number,
   ground: HeightField = FLAT_GROUND,
+  barrier: BarrierLine | null = null,
 ): boolean {
   const { position, velocity, rotation, spin } = car;
   car.tumbleTime += dt;
@@ -283,6 +286,7 @@ export function stepTumble(
   rotation.x += spin.x * dt;
   rotation.y += spin.y * dt;
   rotation.z += spin.z * dt;
+  if (barrier) bounceOffBarrier(car, lane, barrier);
 
   const bottom = position.y + lowestBodyOffset(rotation);
   const floor = floorUnder(car, lane, bottom, ground);
@@ -325,8 +329,11 @@ export function stepCar(
   raceStarted: boolean,
   rng: Rng,
   ground: HeightField = FLAT_GROUND,
+  barrier: BarrierLine | null = null,
 ): PhysicsEvent[] {
-  if (car.mode === 'tumbling') return stepTumble(car, lane, dt, ground) ? ['respawn'] : [];
+  if (car.mode === 'tumbling') {
+    return stepTumble(car, lane, dt, ground, barrier) ? ['respawn'] : [];
+  }
 
   if (!raceStarted) {
     placeInSlot(car, sampleLane(lane, car.distance), dt, laneSlopeAngle(lane, car.distance));

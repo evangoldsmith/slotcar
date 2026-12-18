@@ -132,6 +132,37 @@ function startIndex(points: readonly Vec2[], bump: Float64Array, start: Vec2): n
   return best;
 }
 
+/**
+ * Which samples run through the tunnel: those whose projection onto the line
+ * between the tunnel's ends falls between them, within its walls and under
+ * its roof (so the overpass above is outside).
+ */
+export function tunnelSamples(
+  data: TrackData,
+  points: readonly Vec2[],
+  elevation: ArrayLike<number>,
+): boolean[] {
+  const tunnel = data.tunnel;
+  if (!tunnel) return points.map(() => false);
+  return points.map(
+    (p, i) => withinTunnel(data, p, tunnel.halfWidth) && elevation[i] < tunnel.wallHeight,
+  );
+}
+
+/** True if a world point lies between the tunnel's ends and within `reach` of its axis. */
+export function withinTunnel(data: TrackData, p: Vec2, reach: number): boolean {
+  const tunnel = data.tunnel;
+  if (!tunnel) return false;
+  const from = mapToWorld(data, tunnel.from);
+  const to = mapToWorld(data, tunnel.to);
+  const dx = to.x - from.x;
+  const dz = to.z - from.z;
+  const length = Math.hypot(dx, dz);
+  const along = ((p.x - from.x) * dx + (p.z - from.z) * dz) / length;
+  const across = Math.abs((p.x - from.x) * dz - (p.z - from.z) * dx) / length;
+  return along >= 0 && along <= length && across <= reach;
+}
+
 function rotate<T>(values: readonly T[], by: number): T[] {
   return values.map((_, i) => values[(i + by) % values.length]);
 }
@@ -181,10 +212,12 @@ export function buildPathTrackGeometry(data: TrackData): TrackGeometry {
   const start = startIndex(points, bump, mapToWorld(data, data.start));
   const centerline = rotate(points, start);
   const rotated = (i: number) => (i - start + n) % n;
+  const startElevation = rotateFloats(elevation, start);
   return {
     centerline,
     normals: loopNormals(centerline),
-    elevation: rotateFloats(elevation, start),
+    elevation: startElevation,
+    inTunnel: tunnelSamples(data, centerline, startElevation),
     bump: rotateFloats(bump, start),
     crossing: crossing && { upper: rotated(crossing.upper), lower: rotated(crossing.lower) },
   };

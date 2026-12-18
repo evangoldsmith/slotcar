@@ -13,7 +13,7 @@ import { PALETTE, type PaintStore } from './paints';
 import type { GraphicsMode, Settings } from './settings';
 
 /** Tracks that are coming later, shown greyed out in the quick-race list. */
-const UPCOMING_TRACKS = ['Harbor Street Circuit'];
+const UPCOMING_TRACKS: string[] = [];
 /** Player 2's color when both players pick the same car and color. */
 const CONTRAST_COLORS = ['#3a7bff', '#ff4d4d'];
 

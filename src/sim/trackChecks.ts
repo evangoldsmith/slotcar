@@ -11,6 +11,7 @@ import { crossingPasses, START_MAX_BUMP } from './pathTrack';
 import { footprintClearance } from './footprint';
 import { buildScenery, distanceToCenterline, lakeClearance, PROP_RADIUS } from './scenery';
 import { buildTrack, pathTrackDefinition, type Track } from './track';
+import { townBuildings } from './town';
 import { mapToWorld, type TrackData } from './trackData';
 import {
   CURVATURE_SMOOTHING_SAMPLES,
@@ -36,6 +37,8 @@ export const TRACK_RULES = {
   propClearance: 3.4,
   /** The lake shore must stay this far from the road's edge, units. */
   lakeShoreGap: 2,
+  /** The overpass deck's underside must clear a tunnel's roof by this much, units. */
+  tunnelRoofGap: 0.05,
 } as const;
 
 /** Room each standing fan takes, units. */
@@ -255,6 +258,16 @@ export function checkTrack(data: TrackData): CheckResult[] {
       clearance >= TRACK_RULES.minBridgeClearance,
       `${fixed(clearance, 2)} under the deck (at least ${TRACK_RULES.minBridgeClearance})`,
     );
+    if (data.tunnel) {
+      const underside = track.elevation[upper] - BRIDGE_DECK_DEPTH;
+      const roofTop = track.elevation[lower] + data.tunnel.wallHeight + data.tunnel.roofThickness;
+      const needed = roofTop + TRACK_RULES.tunnelRoofGap;
+      add(
+        'Overpass over tunnel',
+        underside >= needed,
+        `deck underside ${fixed(underside, 2)} (at least ${fixed(needed, 2)}: roof top ${fixed(roofTop, 2)} + ${TRACK_RULES.tunnelRoofGap})`,
+      );
+    }
   } else {
     const passes = crossingPoint ? crossingPasses(track.centerline, crossingPoint).length : 0;
     add('Crossover', !data.crossover, data.crossover ? `${passes} passes found` : 'none');
@@ -294,6 +307,16 @@ export function checkTrack(data: TrackData): CheckResult[] {
     if (margin < worst.margin) worst = { margin, what };
   }
   add('Props', worst.margin > 0, `closest margin ${fixed(worst.margin)} (${worst.what})`);
+  const town = townBuildings(data);
+  if (town.length > 0) {
+    let closest = Infinity;
+    for (const building of town) closest = Math.min(closest, footprintClearance(track, building));
+    add(
+      'Buildings',
+      closest >= TRACK_RULES.propClearance,
+      `closest ${fixed(closest, 2)} from the centerline (at least ${TRACK_RULES.propClearance})`,
+    );
+  }
   if (scenery.lake) {
     const gap = lakeClearance(track, scenery.lake) - data.width / 2;
     add(

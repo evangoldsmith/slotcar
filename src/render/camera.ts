@@ -3,14 +3,15 @@
 // the table: it drifts toward the car and widens just enough to keep every
 // car it is given in view, up to the whole track). Follow and Chase pitch
 // with the road: they sit at the road's height behind the car and look at its
-// height ahead, and never sink into a hillside. Position and heading are
-// eased so the view never jerks.
+// height ahead, never sink into a hillside and drop under a tunnel's roof.
+// Position and heading are eased so the view never jerks.
 
 import * as THREE from 'three';
 import type { CarState } from '../sim/car';
 import { sampleLane } from '../sim/lane';
 import { wrapAngle } from '../sim/math';
 import type { Track } from '../sim/track';
+import { inTunnelAt } from '../sim/tunnel';
 
 export const CAMERA_NAMES = ['Follow cam', 'Chase cam', 'Table view'] as const;
 export type CameraName = (typeof CAMERA_NAMES)[number];
@@ -46,6 +47,10 @@ const CHASE: FollowSettings = {
 const LOOK_HEIGHT = 0.5;
 /** Follow and Chase keep at least this far above the ground under them, units. */
 const GROUND_CLEARANCE = 1.5;
+/** In a tunnel, Follow and Chase stay this far below the roof, units. */
+const TUNNEL_CEILING_GAP = 0.45;
+/** Spacing of the lane checks for a tunnel between the camera and the car's look-ahead, units. */
+const TUNNEL_CHECK_STEP = 1;
 
 /** Table view: margin added around the track's bounds, units. */
 const TABLE_MARGIN = 12;
@@ -146,6 +151,20 @@ export function createCameraRig(
     return sampleLane(lane, distance + along).elevation;
   }
 
+  const tunnelHeight =
+    track.definition.kind === 'path' ? (track.definition.data.tunnel?.wallHeight ?? null) : null;
+
+  /** True if the road from the camera to the look-ahead point runs through the tunnel. */
+  function nearTunnel(settings: FollowSettings, player: CarState): boolean {
+    const lane = track.lanes[player.laneIndex];
+    if (!lane || tunnelHeight === null) return false;
+    const distance = player.mode === 'tumbling' ? player.respawnDistance : player.distance;
+    for (let along = -settings.back; along <= settings.lookAhead; along += TUNNEL_CHECK_STEP) {
+      if (inTunnelAt(track, lane, distance + along)) return true;
+    }
+    return false;
+  }
+
   function aimBehind(settings: FollowSettings, player: CarState): void {
     const { x, z } = player.position;
     const sin = Math.sin(heading);
@@ -155,7 +174,12 @@ export function createCameraRig(
     const behind = roadHeight(player, -settings.back);
     const ahead = roadHeight(player, settings.lookAhead);
     const floor = track.terrain.height(cameraX, cameraZ) + GROUND_CLEARANCE;
-    targetPosition.set(cameraX, Math.max(behind + settings.height, floor), cameraZ);
+    let height = Math.max(behind + settings.height, floor);
+    // Under a roof the camera drops inside the tunnel instead of watching its roof.
+    if (tunnelHeight !== null && nearTunnel(settings, player)) {
+      height = Math.min(height, behind + tunnelHeight - TUNNEL_CEILING_GAP);
+    }
+    targetPosition.set(cameraX, height, cameraZ);
     targetLookAt.set(
       x + sin * settings.lookAhead,
       ahead + LOOK_HEIGHT,

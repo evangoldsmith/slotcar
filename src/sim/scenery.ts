@@ -1,7 +1,9 @@
 // Where a JSON track's scenery stands in the world, and how much ground each
 // piece covers: trees, rocks and small props, the grandstands, the pit
 // garage, the fenced crowds and the lake. On a mountain track trees only grow
-// below the tree line and rocks only lie above their height. The renderer draws them here, and
+// below the tree line and rocks only lie above their height. On a street
+// circuit palms, lamps and cafés stand where the data puts them, street lamps
+// and trees line the sidewalks, and stands can sit on flat roofs. The renderer draws them here, and
 // validate-track checks that none is too close to the road. Everything random
 // comes from the seeded generator, so every player sees the same park.
 
@@ -10,11 +12,24 @@ import { distanceToFootprint, type Footprint } from './footprint';
 import { createRng } from './rng';
 import type { Track } from './track';
 import type { HeightField } from './terrain';
+import { onLand, poolFootprint, townBuildings } from './town';
 import { mapToWorld, type TrackData } from './trackData';
 import type { Vec2 } from './vec';
 
 export type PropKind =
-  'pine' | 'oak' | 'hayBale' | 'tent' | 'camper' | 'flag' | 'parkedCar' | 'rock' | 'weatherStation';
+  | 'pine'
+  | 'oak'
+  | 'hayBale'
+  | 'tent'
+  | 'camper'
+  | 'flag'
+  | 'parkedCar'
+  | 'rock'
+  | 'weatherStation'
+  | 'palm'
+  | 'lamp'
+  | 'streetTree'
+  | 'cafe';
 
 /** Footprint radius of each prop, units (a tree's canopy, a bale's length). */
 export const PROP_RADIUS: Record<PropKind, number> = {
@@ -27,6 +42,10 @@ export const PROP_RADIUS: Record<PropKind, number> = {
   parkedCar: 1.2,
   rock: 1,
   weatherStation: 3,
+  palm: 1.7,
+  lamp: 0.3,
+  streetTree: 1.1,
+  cafe: 1.5,
 };
 
 export interface Prop {
@@ -43,6 +62,8 @@ export interface Prop {
 /** A seated stand. `at` is the front-center of the first row; seats rise along local +z. */
 export interface GrandstandLayout extends Footprint {
   width: number;
+  /** Height the stand is built on: 0 on the ground, or a roof's height, units. */
+  elevation: number;
 }
 
 /** The pit garage: `at` is the middle of its open front, which faces local −z. */
@@ -118,11 +139,17 @@ export function lakeClearance(track: Track, lake: Lake): number {
 /** Turns a map-degrees turn into radians. */
 const degrees = (turn: number) => (turn * Math.PI) / 180;
 
-function grandstandLayout(at: Vec2, width: number, turn: number): GrandstandLayout {
+function grandstandLayout(
+  at: Vec2,
+  width: number,
+  turn: number,
+  elevation: number,
+): GrandstandLayout {
   return {
     at,
     turn,
     width,
+    elevation,
     minX: -(width + GRANDSTAND_ROOF_EXTRA_WIDTH) / 2,
     maxX: (width + GRANDSTAND_ROOF_EXTRA_WIDTH) / 2,
     // The roof is centered over the middle row.
@@ -160,6 +187,12 @@ const RANDOM_TREE_DEPTH_SHARE = 0.87;
 const RANDOM_TREE_TRIES = 8;
 /** Tries per rock: most of the field is below the rock line, so it needs many. */
 const ROCK_TRIES = 20;
+/** Street lamps and trees keep this much room from buildings, fans and other props, units. */
+const STREET_FURNITURE_GAP = 0.3;
+/** A spot this much closer to the road than the furniture's offset is crowding another stretch of road, units. */
+const STREET_FURNITURE_FOLD = 0.1;
+/** No street furniture beside road raised more than this (the overpass), units. */
+const STREET_FURNITURE_MAX_BUMP = 0.3;
 /** Rocks are scaled between these sizes. */
 const ROCK_MIN_SCALE = 0.7;
 const ROCK_SCALE_RANGE = 1.4;
@@ -176,15 +209,27 @@ export function buildScenery(data: TrackData, track: Track): Scenery {
       }
     : null;
 
+  const town = townBuildings(data);
   const grandstands = s.grandstands.map((stand) =>
-    grandstandLayout(world(stand.center), stand.width, degrees(stand.turn)),
+    grandstandLayout(
+      world(stand.center),
+      stand.width,
+      degrees(stand.turn),
+      stand.roof === null ? 0 : (town[stand.roof]?.height ?? 0),
+    ),
   );
   const pits = s.pits ? pitLayout(world(s.pits.center), s.pits.width, degrees(s.pits.turn)) : null;
   const crowdRandom = createRng(CROWD_SEED);
   const crowds = s.crowds.map((line) =>
-    crowdLayout(track, world(line.from), world(line.to), crowdRandom),
+    crowdLayout(track, world(line.from), world(line.to), crowdRandom, line.fence),
   );
-  const buildings: Footprint[] = [...grandstands, ...(pits ? [pits] : [])];
+  const pool = poolFootprint(data);
+  const buildings: Footprint[] = [
+    ...grandstands,
+    ...(pits ? [pits] : []),
+    ...town,
+    ...(pool ? [pool] : []),
+  ];
 
   const props: Prop[] = [];
   const fixed = (kind: PropKind, at: Vec2, scale = 1, color?: string) =>
@@ -196,6 +241,11 @@ export function buildScenery(data: TrackData, track: Track): Scenery {
   if (s.camper) fixed('camper', world(s.camper.at));
   if (s.weatherStation) fixed('weatherStation', world(s.weatherStation.at));
   for (const p of s.flags) fixed('flag', world(p));
+  if (s.town) {
+    for (const p of s.town.palms) fixed('palm', world(p));
+    for (const p of s.town.lamps) fixed('lamp', world(p));
+    for (const p of s.town.cafes) fixed('cafe', world(p));
+  }
   for (const row of s.parkedCars) {
     const start = world(row.at);
     const turn = degrees(row.turn);
@@ -259,6 +309,37 @@ export function buildScenery(data: TrackData, track: Track): Scenery {
       if (!free(at) || !clearOfProps(at, PROP_RADIUS.rock * scale)) continue;
       props.push({ kind: 'rock', at, scale, turn });
       placed++;
+    }
+  }
+  const furniture = s.town?.streetFurniture;
+  if (furniture) {
+    const rng = createRng(furniture.seed);
+    const lane = track.centerLane;
+    const spotFree = (at: Vec2, radius: number) =>
+      onLand(data, { x: at.x, z: at.z }) &&
+      buildings.every((b) => distanceToFootprint(b, at) >= radius + STREET_FURNITURE_GAP) &&
+      crowds.every(
+        (crowd) => distanceToFence(crowd, at) >= radius + FAN_ROWS + STREET_FURNITURE_GAP,
+      ) &&
+      clearOfProps(at, radius + STREET_FURNITURE_GAP) &&
+      // Not where the spot crowds another stretch of road (inside a hairpin).
+      distanceToCenterline(track, at) >= furniture.offset - STREET_FURNITURE_FOLD;
+    for (const side of [1, -1]) {
+      let index = 0;
+      for (let along = furniture.spacing / 2; along < lane.length; along += furniture.spacing) {
+        while (lane.cumulative[index + 1] < along) index++;
+        const kind: PropKind = rng() < furniture.treeShare ? 'streetTree' : 'lamp';
+        const turn = rng() * Math.PI * 2;
+        if (track.bump[index] > STREET_FURNITURE_MAX_BUMP || track.inTunnel[index]) continue;
+        const p = track.centerline[index];
+        const normal = track.normals[index];
+        const at = {
+          x: p.x + normal.x * side * furniture.offset,
+          z: p.z + normal.z * side * furniture.offset,
+        };
+        if (!spotFree(at, PROP_RADIUS[kind])) continue;
+        props.push({ kind, at, scale: 1, turn });
+      }
     }
   }
   return { props, grandstands, pits, crowds, lake };

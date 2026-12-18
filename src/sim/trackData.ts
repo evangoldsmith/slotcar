@@ -1,11 +1,11 @@
 // The track JSON format (data/tracks/*.json) and its loader. A track is drawn
 // on a 720 x 720 map in map units and converted to world units with
-// world = (map - size / 2) * scale. See docs/handoff-pinewood.md and
-// docs/handoff-summit.md.
+// world = (map - size / 2) * scale. See docs/handoff-pinewood.md,
+// docs/handoff-summit.md and docs/handoff-harbor.md.
 
 import type { MapPoint } from './path';
 
-export type TrackTheme = 'park' | 'woods' | 'mountain';
+export type TrackTheme = 'park' | 'woods' | 'mountain' | 'city';
 export type BridgeStyle = 'wood' | 'stone' | 'concrete';
 
 export interface CrossoverData {
@@ -64,6 +64,87 @@ export interface TerrainData {
   };
 }
 
+/** Walls along both edges of a street circuit (not on a raised overpass, which has parapets). */
+export interface BarrierData {
+  /** Distance of each wall from the centerline, units. */
+  offset: number;
+  /** Wall height above the road, units. */
+  height: number;
+  /** Length of each red or white stripe, units. */
+  stripe: number;
+}
+
+/** Paved ribbons beside the road on both sides (not on a raised overpass). */
+export interface SidewalkData {
+  /** Inner and outer distance from the centerline, units. */
+  from: number;
+  to: number;
+  color: string;
+}
+
+/** A covered stretch of the lower road under the crossover. */
+export interface TunnelData {
+  /** Map points at the tunnel's two ends, on the lower road. */
+  from: MapPoint;
+  to: MapPoint;
+  /** Distance of each wall from the tunnel's axis, units. */
+  halfWidth: number;
+  wallHeight: number;
+  roofThickness: number;
+  /** Echo the player's motor while inside. */
+  echo: boolean;
+}
+
+/** A map-units rectangle: [x, y, width, height], y growing down the map. */
+export type MapRect = [number, number, number, number];
+
+export interface BuildingData {
+  rect: MapRect;
+  color: string;
+  floors: number;
+  roof: 'flat' | 'pitched';
+}
+
+/** A street circuit's town: land and sea, buildings and the waterfront. */
+export interface TownData {
+  /** Land polygon, map units; the rest is water. */
+  land: { polygon: MapPoint[]; paving: string; quay: string };
+  water: { color: string; level: number };
+  buildings: BuildingData[];
+  /** Height of one floor, units. */
+  floorHeight: number;
+  awningColors: string[];
+  hotel: { rect: MapRect; color: string; floors: number; sign: string; signColor: string } | null;
+  pool: { rect: MapRect } | null;
+  palms: MapPoint[];
+  lamps: MapPoint[];
+  yachts: { at: MapPoint; rotation: number }[];
+  /** Café tables with umbrellas. */
+  cafes: MapPoint[];
+  /** Fans standing on flat roofs, along the edge nearest the road: building indices. */
+  rooftopFans: number[];
+  /** Lamps and small trees placed along the sidewalks, every `spacing` units, `offset` from the centerline. */
+  streetFurniture: { spacing: number; offset: number; treeShare: number; seed: number } | null;
+  /** Small boats moored along the quay. */
+  boats: { count: number; seed: number } | null;
+  /** Plain city blocks filling the land around the map. */
+  outskirts: OutskirtsData | null;
+}
+
+/**
+ * Plain city blocks filling the land outside the map, map units: a grid of
+ * `block`-wide blocks with `street` between them, out to `reach` past the map's
+ * edge. Floors rise from `floors[0]` beside the map to `floors[1]` at the reach.
+ */
+export interface OutskirtsData {
+  reach: number;
+  block: number;
+  street: number;
+  floors: MapPoint;
+  colors: string[];
+  seed: number;
+}
+
 /** Validation limits that differ per track. */
 export interface TrackRules {
   /** Tightest raw lane radius allowed, units. */
@@ -73,6 +154,11 @@ export interface TrackRules {
   /** Lowest speed at which a crest may lift a car off the road, units/s (default 30). */
   minCrestLiftSpeed: number;
 }
+
+/** The track's border runs this far past the road's edge; barriers stand on its outer edge, units. */
+const DEFAULT_BORDER_WIDTH = 1;
+/** A tunnel's walls stand this far past the road's edge unless the track says, units. */
+const DEFAULT_TUNNEL_SIDE_ROOM = 1.3;
 
 /** Share of random trees that are pines when a track does not say. */
 const DEFAULT_PINE_SHARE = 0.6;
@@ -87,15 +173,20 @@ export interface SceneryData {
   /** Scattered rocks, only where the ground is at least minHeight. */
   rocks?: { count: number; seed: number; span: number; minHeight: number; clearance: number };
   lake?: { center: MapPoint; radii: MapPoint };
-  /** Seated stands. `turn` is degrees, counterclockwise seen from above; at 0 the fans face map up. */
-  grandstands: { center: MapPoint; width: number; turn: number }[];
+  /**
+   * Seated stands. `turn` is degrees, counterclockwise seen from above; at 0
+   * the fans face map up. `roof` puts the stand on a town building's flat
+   * roof (its index), else it stands on the ground.
+   */
+  grandstands: { center: MapPoint; width: number; turn: number; roof: number | null }[];
   /** The pit garage and lane, anchored at the garage front; `turn` as for grandstands. */
   pits?: { center: MapPoint; width: number; turn: number };
   /**
    * Standing fans behind a fence that follows the road from near one map
-   * point to near another, at the first point's distance and side.
+   * point to near another, at the first point's distance and side. With
+   * `fence` false they stand behind the track's own barrier instead.
    */
-  crowds: { from: MapPoint; to: MapPoint }[];
+  crowds: { from: MapPoint; to: MapPoint; fence: boolean }[];
   flags: MapPoint[];
   /** A row of parked cars starting at `at`, `turn` degrees as above. */
   parkedCars: { at: MapPoint; count: number; turn: number }[];
@@ -115,7 +206,9 @@ export interface SceneryData {
     /** Share of the trees that are pines; the rest are oaks (default 0.6). */
     pineShare: number;
   }[];
-  horizon: 'woods' | 'mountain';
+  horizon: 'woods' | 'mountain' | 'city';
+  /** Street circuits only. */
+  town: TownData | null;
 }
 
 export interface TrackData {
@@ -136,7 +229,9 @@ export interface TrackData {
   terrain: TerrainData | null;
   rules: TrackRules;
   curbs: boolean;
-  barriers: boolean;
+  barriers: BarrierData | null;
+  sidewalks: SidewalkData | null;
+  tunnel: TunnelData | null;
   scenery: SceneryData;
   /**
    * Rival difficulty. Easy and normal: share of the rival's safe speed it aims
@@ -256,8 +351,8 @@ export function parseTrackData(json: unknown): TrackData {
 
   string(json.id, 'id');
   const theme = json.theme;
-  if (theme !== 'park' && theme !== 'woods' && theme !== 'mountain') {
-    fail(id, 'theme', 'must be "park", "woods" or "mountain"');
+  if (theme !== 'park' && theme !== 'woods' && theme !== 'mountain' && theme !== 'city') {
+    fail(id, 'theme', 'must be "park", "woods", "mountain" or "city"');
   }
   const map = object(json.map, 'map');
   const lanes = json.lanes;
@@ -295,6 +390,7 @@ export function parseTrackData(json: unknown): TrackData {
     list(value, field).map((line, i) => ({
       from: point(line.from, `${field}[${i}].from`),
       to: point(line.to, `${field}[${i}].to`),
+      fence: line.fence !== false,
     }));
   const camper = optionalObject(s.camper, 'scenery.camper');
   // One field of random trees or a list of them (say a sparse wide one and a dense belt).
@@ -302,8 +398,8 @@ export function parseTrackData(json: unknown): TrackData {
     ? list(s.randomTrees, 'scenery.randomTrees')
     : [optionalObject(s.randomTrees, 'scenery.randomTrees')].filter((f) => f !== undefined);
   const horizon = s.horizon;
-  if (horizon !== 'woods' && horizon !== 'mountain') {
-    fail(id, 'scenery.horizon', 'must be "woods" or "mountain"');
+  if (horizon !== 'woods' && horizon !== 'mountain' && horizon !== 'city') {
+    fail(id, 'scenery.horizon', 'must be "woods", "mountain" or "city"');
   }
   const weatherStation = optionalObject(s.weatherStation, 'scenery.weatherStation');
   const rocks = optionalObject(s.rocks, 'scenery.rocks');
@@ -320,6 +416,113 @@ export function parseTrackData(json: unknown): TrackData {
   const tents = s.tents === undefined ? [] : s.tents;
   if (!Array.isArray(tents)) fail(id, 'scenery.tents', 'must be a list');
   const skill = object(json.aiSkill, 'aiSkill');
+  const width = number(json.width, 'width', 1);
+
+  const rect = (value: unknown, field: string): MapRect => {
+    if (!Array.isArray(value) || value.length !== 4)
+      fail(id, field, 'must be [x, y, width, height]');
+    return [
+      number(value[0], `${field}[0]`),
+      number(value[1], `${field}[1]`),
+      number(value[2], `${field}[2]`, 0.001),
+      number(value[3], `${field}[3]`, 0.001),
+    ];
+  };
+  const colors = (value: unknown, field: string): string[] => {
+    if (!Array.isArray(value) || value.length === 0) fail(id, field, 'must list colors');
+    return value.map((c: unknown, i) => color(c, `${field}[${i}]`));
+  };
+  // `false` (or no field) means no barriers.
+  const barriersJson =
+    json.barriers === false ? undefined : optionalObject(json.barriers, 'barriers');
+  const sidewalksJson = optionalObject(json.sidewalks, 'sidewalks');
+  const tunnelJson = optionalObject(json.tunnel, 'tunnel');
+  const landJson = optionalObject(s.land, 'scenery.land');
+  const parseTown = (land: Json): TownData => {
+    const water = object(s.water, 'scenery.water');
+    const hotel = optionalObject(s.hotel, 'scenery.hotel');
+    const pool = optionalObject(s.pool, 'scenery.pool');
+    const furniture = optionalObject(s.streetFurniture, 'scenery.streetFurniture');
+    const boats = optionalObject(s.boats, 'scenery.boats');
+    const outskirts = optionalObject(s.outskirts, 'scenery.outskirts');
+    const rooftopFans = s.rooftopFans === undefined ? [] : s.rooftopFans;
+    if (!Array.isArray(rooftopFans)) fail(id, 'scenery.rooftopFans', 'must be a list');
+    const buildings = list(s.buildings, 'scenery.buildings').map((b, i): BuildingData => {
+      const field = `scenery.buildings[${i}]`;
+      const roof = b.roof ?? 'flat';
+      if (roof !== 'flat' && roof !== 'pitched')
+        fail(id, `${field}.roof`, 'must be "flat" or "pitched"');
+      return {
+        rect: rect(b.rect, `${field}.rect`),
+        color: color(b.color, `${field}.color`),
+        floors: number(b.floors, `${field}.floors`, 1),
+        roof,
+      };
+    });
+    return {
+      land: {
+        polygon: points(land.polygon, 'scenery.land.polygon'),
+        paving: color(land.paving, 'scenery.land.paving'),
+        quay: color(land.quay, 'scenery.land.quay'),
+      },
+      water: {
+        color: color(water.color, 'scenery.water.color'),
+        level: number(water.level, 'scenery.water.level'),
+      },
+      buildings,
+      floorHeight: number(s.floorHeight, 'scenery.floorHeight', 0.1),
+      awningColors: colors(s.awningColors, 'scenery.awningColors'),
+      hotel: hotel
+        ? {
+            rect: rect(hotel.rect, 'scenery.hotel.rect'),
+            color: color(hotel.color, 'scenery.hotel.color'),
+            floors: number(hotel.floors, 'scenery.hotel.floors', 1),
+            sign: string(hotel.sign, 'scenery.hotel.sign'),
+            signColor: color(hotel.signColor, 'scenery.hotel.signColor'),
+          }
+        : null,
+      pool: pool ? { rect: rect(pool.rect, 'scenery.pool.rect') } : null,
+      palms: points(s.palms, 'scenery.palms'),
+      lamps: points(s.lamps, 'scenery.lamps'),
+      yachts: list(s.yachts, 'scenery.yachts').map((y, i) => ({
+        at: point(y.at, `scenery.yachts[${i}].at`),
+        rotation:
+          y.rotation === undefined ? 0 : number(y.rotation, `scenery.yachts[${i}].rotation`),
+      })),
+      cafes: points(s.cafes, 'scenery.cafes'),
+      rooftopFans: rooftopFans.map((index: unknown, i) => {
+        const value = number(index, `scenery.rooftopFans[${i}]`, 0);
+        if (!Number.isInteger(value) || value >= buildings.length) {
+          fail(id, `scenery.rooftopFans[${i}]`, 'must be a building index');
+        }
+        return value;
+      }),
+      streetFurniture: furniture
+        ? {
+            spacing: number(furniture.spacing, 'scenery.streetFurniture.spacing', 1),
+            offset: number(furniture.offset, 'scenery.streetFurniture.offset', 0),
+            treeShare: number(furniture.treeShare ?? 0, 'scenery.streetFurniture.treeShare', 0),
+            seed: number(furniture.seed ?? 1, 'scenery.streetFurniture.seed'),
+          }
+        : null,
+      boats: boats
+        ? {
+            count: number(boats.count, 'scenery.boats.count', 0),
+            seed: number(boats.seed ?? 1, 'scenery.boats.seed'),
+          }
+        : null,
+      outskirts: outskirts
+        ? {
+            reach: number(outskirts.reach, 'scenery.outskirts.reach', 0),
+            block: number(outskirts.block, 'scenery.outskirts.block', 1),
+            street: number(outskirts.street, 'scenery.outskirts.street', 0),
+            floors: point(outskirts.floors, 'scenery.outskirts.floors'),
+            colors: colors(outskirts.colors, 'scenery.outskirts.colors'),
+            seed: number(outskirts.seed ?? 1, 'scenery.outskirts.seed'),
+          }
+        : null,
+    };
+  };
 
   return {
     id,
@@ -327,7 +530,7 @@ export function parseTrackData(json: unknown): TrackData {
     theme,
     map: { size: number(map.size, 'map.size', 1), scale: number(map.scale, 'map.scale', 0.001) },
     path: string(json.path, 'path'),
-    width: number(json.width, 'width', 1),
+    width,
     lanes: lanes.map((offset, i) => number(offset, `lanes[${i}]`)),
     start: point(json.start, 'start'),
     laps: number(json.laps, 'laps', 1),
@@ -353,7 +556,36 @@ export function parseTrackData(json: unknown): TrackData {
           : number(rules.minCrestLiftSpeed, 'rules.minCrestLiftSpeed', 0),
     },
     curbs: json.curbs === true,
-    barriers: json.barriers === true,
+    barriers: barriersJson
+      ? {
+          offset:
+            barriersJson.offset === undefined
+              ? width / 2 + DEFAULT_BORDER_WIDTH
+              : number(barriersJson.offset, 'barriers.offset', 0),
+          height: number(barriersJson.height, 'barriers.height', 0.01),
+          stripe: number(barriersJson.stripe, 'barriers.stripe', 0.01),
+        }
+      : null,
+    sidewalks: sidewalksJson
+      ? {
+          from: number(sidewalksJson.from, 'sidewalks.from', 0),
+          to: number(sidewalksJson.to, 'sidewalks.to', 0),
+          color: color(sidewalksJson.color, 'sidewalks.color'),
+        }
+      : null,
+    tunnel: tunnelJson
+      ? {
+          from: point(tunnelJson.from, 'tunnel.from'),
+          to: point(tunnelJson.to, 'tunnel.to'),
+          halfWidth:
+            tunnelJson.halfWidth === undefined
+              ? width / 2 + DEFAULT_TUNNEL_SIDE_ROOM
+              : number(tunnelJson.halfWidth, 'tunnel.halfWidth', 0),
+          wallHeight: number(tunnelJson.wallHeight, 'tunnel.wallHeight', 0.1),
+          roofThickness: number(tunnelJson.roofThickness, 'tunnel.roofThickness', 0.01),
+          echo: tunnelJson.echo === true,
+        }
+      : null,
     scenery: {
       ground:
         s.ground === undefined
@@ -377,6 +609,8 @@ export function parseTrackData(json: unknown): TrackData {
         center: point(stand.center, `scenery.grandstands[${i}].center`),
         width: number(stand.width, `scenery.grandstands[${i}].width`, 1),
         turn: stand.turn === undefined ? 0 : number(stand.turn, `scenery.grandstands[${i}].turn`),
+        roof:
+          stand.roof === undefined ? null : number(stand.roof, `scenery.grandstands[${i}].roof`, 0),
       })),
       pits: pits && {
         center: point(pits.center, 'scenery.pits.center'),
@@ -417,6 +651,7 @@ export function parseTrackData(json: unknown): TrackData {
         };
       }),
       horizon,
+      town: landJson ? parseTown(landJson) : null,
     },
     aiSkill: {
       easy: number(skill.easy, 'aiSkill.easy', 0),

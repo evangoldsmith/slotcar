@@ -22,10 +22,10 @@ const CLOUD_COLOR = 0xffffff;
 /** Glow so the clouds' shaded sides stay light, not grey. */
 const CLOUD_GLOW = 0x8796a4;
 
-function addDome(scene: THREE.Scene, horizonColor: number): void {
+function addDome(scene: THREE.Scene, horizonColor: number, zenithColor: number): void {
   const geometry = new THREE.SphereGeometry(DOME_RADIUS, 32, 16);
   const position = geometry.getAttribute('position') as THREE.BufferAttribute;
-  const zenith = new THREE.Color(ZENITH_COLOR);
+  const zenith = new THREE.Color(zenithColor);
   const horizon = new THREE.Color(horizonColor);
   const color = new THREE.Color();
   const colors: number[] = [];
@@ -73,7 +73,11 @@ function addClouds(scene: THREE.Scene): void {
   }
 }
 
-export function addSky(scene: THREE.Scene, horizonColor: number): void {
-  addDome(scene, horizonColor);
+export function addSky(
+  scene: THREE.Scene,
+  horizonColor: number,
+  zenithColor: number = ZENITH_COLOR,
+): void {
+  addDome(scene, horizonColor, zenithColor);
   addClouds(scene);
 }

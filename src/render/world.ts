@@ -9,6 +9,7 @@ import type { Track } from '../sim/track';
 import { addBridge } from './bridge';
 import { disposeObject } from './dispose';
 import { addCity, CITY_CAMERA_FAR } from './environments/city';
+import { addDesert, DESERT_CAMERA_FAR } from './environments/desert';
 import { addMountain, MOUNTAIN_CAMERA_FAR } from './environments/mountain';
 import { addParkScenery, addSkyAndLights, PARK_CAMERA_FAR } from './environments/park';
 import { addWoods, WOODS_CAMERA_FAR } from './environments/woods';
@@ -48,6 +49,12 @@ export function buildWorld(track: Track): World {
     addTunnel(scene, data);
     addBridge(scene, track);
     cameraFar = CITY_CAMERA_FAR;
+  } else if (definition.kind === 'path' && definition.theme === 'desert') {
+    const data = definition.data;
+    animate = addDesert(scene, track, data);
+    addTrackMesh(scene, track);
+    addBridge(scene, track);
+    cameraFar = DESERT_CAMERA_FAR;
   } else {
     // Same build order as the demo.
     addSkyAndLights(scene);

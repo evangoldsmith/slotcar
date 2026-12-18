@@ -5,6 +5,6 @@
   "model": "m3",
   "inGarage": true,
   "stats": { "speed": 6, "acceleration": 6, "handling": 7 },
-  "unlock": { "type": "cup", "cup": "Pinewood Cup", "coins": 2000 },
+  "unlock": { "type": "buy", "coins": 2000 },
   "defaultPaint": { "body": "#e63946", "accent": "#1d2433", "number": 3 }
 }

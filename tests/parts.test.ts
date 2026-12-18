@@ -6,9 +6,9 @@ import { createProgress } from '../src/progress/progress';
 import { migrateSave } from '../src/save/migrations';
 import { newSave, type SaveData } from '../src/save/saveData';
 import { carPhysics } from '../src/sim/carStats';
-import { GARAGE_CARS, getCar, STARTER_CAR_ID } from '../src/sim/cars';
+import { getCar, STARTER_CAR_ID } from '../src/sim/cars';
 import {
-  buildPoints,
+  upgradeCount,
   buildStats,
   carWithBuild,
   isBuildAllowed,
@@ -36,12 +36,11 @@ describe('parts catalog', () => {
     expect(PARTS.slots.map((s) => s.id)).toEqual([...SLOT_IDS]);
     const ids = PARTS.slots.flatMap((s) => s.parts.map((p) => p.id));
     expect(new Set(ids).size).toBe(ids.length);
-    expect(PARTS.buildPointLimit).toBe(3);
+    expect(PARTS.upgradeLimit).toBe(3);
     for (const part of PARTS.slots.flatMap((s) => s.parts)) {
       const { speed, acceleration, handling } = part.effect;
-      // Every part trades: something goes down, and it adds at most 2 points net.
+      // Every part trades: something goes down.
       expect(Math.min(speed, acceleration, handling)).toBeLessThan(0);
-      expect(speed + acceleration + handling).toBeLessThanOrEqual(2);
       expect(part.price).toBeGreaterThan(0);
     }
   });
@@ -61,30 +60,33 @@ describe('parts catalog', () => {
 describe('builds', () => {
   it('adds each part to the stats and keeps them within 1 to 10', () => {
     const hotHatch = { engine: 'street-tune', gearbox: 'short-gears', weight: 'stripped-interior' };
-    expect(buildStats(civic.stats, hotHatch)).toEqual({ speed: 3, acceleration: 9, handling: 6 });
-    expect(buildPoints(hotHatch)).toBe(3);
+    expect(buildStats(civic.stats, hotHatch)).toEqual({ speed: 3, acceleration: 9, handling: 3 });
+    expect(upgradeCount(hotHatch)).toBe(3);
     const tamed = { aero: 'big-wing', tires: 'racing-slicks' };
-    expect(buildStats(porsche.stats, tamed)).toEqual({ speed: 8, acceleration: 8, handling: 10 });
+    expect(buildStats(porsche.stats, tamed)).toEqual({ speed: 7, acceleration: 8, handling: 10 });
     // The 911's speed is already 10: more is wasted, not over the top.
     expect(buildStats(porsche.stats, { engine: 'race-engine' }).speed).toBe(10);
   });
 
-  it('allows at most +3 points, so a built car never passes the next stock car', () => {
-    expect(isBuildAllowed({ engine: 'race-engine', suspension: 'coilovers' })).toBe(true);
+  it('allows at most 3 upgrades, whatever their trade', () => {
     expect(
       isBuildAllowed({ engine: 'race-engine', suspension: 'coilovers', aero: 'big-wing' }),
+    ).toBe(true);
+    expect(
+      isBuildAllowed({
+        engine: 'race-engine',
+        suspension: 'coilovers',
+        aero: 'big-wing',
+        tires: 'racing-slicks',
+      }),
     ).toBe(false);
-    const total = (s: { speed: number; acceleration: number; handling: number }) =>
-      s.speed + s.acceleration + s.handling;
-    const [first, second, third] = GARAGE_CARS;
-    expect(total(first.stats) + PARTS.buildPointLimit).toBeLessThan(total(second.stats));
-    expect(total(second.stats) + PARTS.buildPointLimit).toBeLessThan(total(third.stats));
+    expect(PARTS.upgradeLimit).toBe(3);
   });
 
   it('gives a built car new physics and leaves an empty build alone', () => {
     expect(carWithBuild(m3, {})).toBe(m3);
     const built = carWithBuild(m3, { gearbox: 'long-gears', nonsense: 'x' });
-    expect(built.stats).toEqual({ speed: 8, acceleration: 4, handling: 7 });
+    expect(built.stats).toEqual({ speed: 8, acceleration: 5, handling: 7 });
     expect(built.physics).toEqual(carPhysics(built.stats));
     expect(built.physics.topSpeed).toBeGreaterThan(m3.physics.topSpeed);
     expect(built.build).toEqual({ gearbox: 'long-gears' });
@@ -124,10 +126,11 @@ describe('buying and fitting parts', () => {
     expect(progress.fitPart(civic, 'engine', null)).toBe(true);
     expect(progress.build(civic)).toEqual({});
     expect(progress.coins).toBe(coins);
-    // Race engine (+2) and coilovers (+1) are fine; the wing (+1) would make +4.
+    // Three upgrades are fine; a fourth is one too many.
     progress.fitPart(civic, 'engine', 'race-engine');
     expect(progress.buyPart(civic, 'suspension', 'coilovers')).toBe(true);
-    expect(progress.buyPart(civic, 'aero', 'big-wing')).toBe(false);
+    expect(progress.buyPart(civic, 'aero', 'big-wing')).toBe(true);
+    expect(progress.buyPart(civic, 'tires', 'racing-slicks')).toBe(false);
     expect(progress.fitPart(civic, 'gearbox', 'long-gears')).toBe(false); // not bought
   });
 

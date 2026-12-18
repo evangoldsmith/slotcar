@@ -21,12 +21,12 @@ describe('stat mapping', () => {
   });
 
   // Rebalanced after playtesting (docs/m1-notes.md): the Civic is slower and the M3 and 911
-  // grip better than the spec's first roster, so the 911 is now the fastest car around a lap.
+  // grip better than the spec's first roster, so the 911 is quick around a lap; its top speed is 144 mph since the later stat tweaks.
   it('matches the roster: top speed and safe speed through a radius-10 corner', () => {
     const table = {
-      'civic-type-r': { topSpeedMph: 117, safeMph: 62 },
+      'civic-type-r': { topSpeedMph: 117, safeMph: 57 },
       m3: { topSpeedMph: 130, safeMph: 60 },
-      '911': { topSpeedMph: 148, safeMph: 58.5 },
+      '911': { topSpeedMph: 144, safeMph: 60 },
     };
     for (const [id, expected] of Object.entries(table)) {
       const { physics } = getCar(id);
@@ -39,16 +39,25 @@ describe('stat mapping', () => {
 
   it('makes low-handling cars swing their tail out further', () => {
     const tail = (id: string) => getCar(id).physics.tailOutScale;
-    expect(tail('911')).toBeGreaterThan(tail('m3'));
-    expect(tail('m3')).toBeGreaterThan(tail('civic-type-r'));
-    expect(tail('civic-type-r')).toBeGreaterThan(0);
+    // Civic handling 5, GT-R 6, M3 and 911 both 7.
+    expect(tail('civic-type-r')).toBeGreaterThan(tail('gtr'));
+    expect(tail('gtr')).toBeGreaterThan(tail('m3'));
+    expect(tail('911')).toBe(tail('m3'));
+    expect(tail('m3')).toBeGreaterThan(0);
   });
 });
 
 describe('car data', () => {
-  it('has unique ids and the three garage cars in order', () => {
+  it('has unique ids and the six garage cars in order', () => {
     expect(new Set(CARS.map((c) => c.id)).size).toBe(CARS.length);
-    expect(GARAGE_CARS.map((c) => c.id)).toEqual(['civic-type-r', 'm3', '911']);
+    expect(GARAGE_CARS.map((c) => c.id)).toEqual([
+      'civic-type-r',
+      'mx5',
+      'm3',
+      'gtr',
+      '911',
+      'f40',
+    ]);
     expect(getCar(STARTER_CAR_ID).unlock).toEqual({ type: 'starter' });
     expect(getCar(DEMO_CAR_ID).inGarage).toBe(false);
   });
@@ -75,6 +84,7 @@ describe('car data', () => {
     expect(() =>
       parseCarDefinition({ ...good, defaultPaint: { ...good.defaultPaint, body: 'red' } }),
     ).toThrow(/body/);
-    expect(() => parseCarDefinition({ ...good, unlock: { type: 'cup' } })).toThrow(/cup/);
+    expect(() => parseCarDefinition({ ...good, unlock: { type: 'buy' } })).toThrow(/coins/);
+    expect(() => parseCarDefinition({ ...good, unlock: { type: 'cup' } })).toThrow(/buy/);
   });
 });

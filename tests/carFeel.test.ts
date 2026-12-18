@@ -1,16 +1,16 @@
-// The three garage cars must drive clearly differently on the demo circuit,
+// The garage cars must drive clearly differently on the demo circuit,
 // where test drives happen. The lap times are pinned, so a change to cars or
 // track shows up in review.
 
 import { describe, expect, it } from 'vitest';
 import { aiWantsThrottle, buildSpeedProfile } from '../src/sim/ai';
-import { GARAGE_CARS } from '../src/sim/cars';
+import { getCar } from '../src/sim/cars';
 import { createRace, PLAYER_LANE } from '../src/sim/race';
 import { demoTrack } from '../src/sim/tracks/demoTrack';
 
 /** Three laps with AI logic at `skill`; returns lap times and deslots. */
-function drive(carIndex: number, skill: number) {
-  const car = GARAGE_CARS[carIndex];
+function drive(carId: string, skill: number) {
+  const car = getCar(carId);
   const race = createRace({ seed: 3, track: demoTrack, playerCar: car, rivalCar: null });
   const lane = race.track.lanes[PLAYER_LANE];
   const profile = buildSpeedProfile(lane, car.physics);
@@ -29,49 +29,82 @@ function drive(carIndex: number, skill: number) {
 
 describe('cars on the demo circuit', () => {
   it('pins lap times for each car at the same driving skill', () => {
-    expect([0, 1, 2].map((i) => drive(i, 0.97))).toMatchInlineSnapshot(`
-      [
-        {
-          "car": "Civic",
-          "deslots": 0,
-          "laps": [
-            12.575,
-            11.8167,
-            11.825,
-          ],
-        },
-        {
-          "car": "M3",
-          "deslots": 0,
-          "laps": [
-            12.2667,
-            11.6583,
-            11.6583,
-          ],
-        },
-        {
-          "car": "911",
-          "deslots": 0,
-          "laps": [
-            11.9417,
-            11.4333,
-            11.4417,
-          ],
-        },
-      ]
-    `);
+    expect(['civic-type-r', 'mx5', 'm3', 'gtr', '911', 'f40'].map((id) => drive(id, 0.97)))
+      .toMatchInlineSnapshot(`
+        [
+          {
+            "car": "Civic",
+            "deslots": 0,
+            "laps": [
+              13.1417,
+              12.4833,
+              12.4833,
+            ],
+          },
+          {
+            "car": "MX-5",
+            "deslots": 0,
+            "laps": [
+              13.1667,
+              12.3,
+              12.3083,
+            ],
+          },
+          {
+            "car": "M3",
+            "deslots": 0,
+            "laps": [
+              12.2667,
+              11.6583,
+              11.6583,
+            ],
+          },
+          {
+            "car": "GT-R",
+            "deslots": 0,
+            "laps": [
+              12.2833,
+              11.7167,
+              11.7083,
+            ],
+          },
+          {
+            "car": "911",
+            "deslots": 0,
+            "laps": [
+              11.8833,
+              11.3333,
+              11.35,
+            ],
+          },
+          {
+            "car": "F40",
+            "deslots": 0,
+            "laps": [
+              11.625,
+              11.0917,
+              11.075,
+            ],
+          },
+        ]
+      `);
   });
 
-  it('ranks the 911 fastest and the Civic slowest at the same skill, 3% or more apart', () => {
-    const [civic, m3, porsche] = [0, 1, 2].map((i) => Math.min(...drive(i, 0.97).laps));
-    expect(porsche).toBeLessThan(m3);
-    expect(m3).toBeLessThan(civic);
-    expect(civic / porsche).toBeGreaterThan(1.03);
+  it('ranks the classes at the same skill: S beats A beats B, the F40 3% or more clear of B', () => {
+    const best = (id: string) => Math.min(...drive(id, 0.97).laps);
+    const [b, a, s] = [
+      ['civic-type-r', 'mx5'],
+      ['m3', 'gtr'],
+      ['911', 'f40'],
+    ].map((ids) => ids.map(best));
+    expect(Math.max(...s)).toBeLessThan(Math.min(...a));
+    expect(Math.max(...a)).toBeLessThan(Math.min(...b));
+    expect(Math.max(...b) / best('f40')).toBeGreaterThan(1.03);
   });
 
-  it('punishes overdriving the 911 far more than the Civic', () => {
-    expect(drive(0, 1.1).deslots).toBe(0);
-    expect(drive(2, 1.1).deslots).toBeGreaterThanOrEqual(2);
-    expect(drive(2, 1.14).deslots).toBeGreaterThan(drive(0, 1.14).deslots);
+  it('punishes overdriving the low-handling GT-R far more than the MX-5', () => {
+    expect(drive('mx5', 1.1).deslots).toBe(0);
+    expect(drive('gtr', 1.1).deslots).toBeGreaterThanOrEqual(1);
+    expect(drive('gtr', 1.14).deslots).toBeGreaterThan(drive('mx5', 1.14).deslots);
   });
 });

@@ -96,9 +96,9 @@
 }
 .garage-car {
   display: grid;
-  grid-template-columns: 64px 1fr;
+  grid-template-columns: 54px 1fr;
   grid-template-rows: auto auto;
-  column-gap: 8px;
+  column-gap: 6px;
   align-items: center;
   text-align: left;
   border: 3px solid transparent;
@@ -121,10 +121,15 @@
   place-items: center;
 }
 .garage-car .car-art img {
-  width: 64px;
+  width: 54px;
   height: auto;
 }
 .garage-car-name {
+  display: flex;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  align-items: center;
+  gap: 6px;
   font-weight: 700;
   font-size: 15px;
   line-height: 1.1;
@@ -204,8 +209,16 @@
   font-size: 14px;
 }
 .g-stat,
-.g-points {
+.g-points,
+.g-class-row {
   display: contents;
+}
+.g-class {
+  grid-column: span 3;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
 }
 .g-label,
 .g-points-label {
@@ -285,6 +298,12 @@
   gap: 8px;
   padding: 12px 14px 14px;
   border-top: 3px dashed #d8cfbd;
+}
+.garage-stage-note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--muted-ink);
 }
 .garage-drive {
   display: grid;
@@ -547,6 +566,9 @@
   .g-note {
     display: none;
   }
+  .g-class {
+    grid-column: span 2;
+  }
   .g-points-text {
     grid-column: span 1;
     font-size: 11px;
@@ -590,5 +612,8 @@
   .garage-actions .big-btn {
     min-height: 40px;
     font-size: 14px;
+  }
+  .garage-stage-note {
+    font-size: 11px;
   }
 }

@@ -10,6 +10,8 @@ import type { TrackDefinition } from '../sim/track';
 import { MEDALS, PROGRESSION, raceCoins } from '../progress/progression';
 import type { Progress } from '../progress/progress';
 import { carIcon } from './carArt';
+import { classBadge, classLockText, fittedRating } from './classBadge';
+import { classMedalTimes } from '../sim/carClass';
 import { formatLapTime } from './format';
 import { LOCK_ICON } from './menuArt';
 import {
@@ -177,12 +179,15 @@ function carPanel(ctx: SetupContext): HTMLElement {
     card.setAttribute('aria-checked', String(chosen));
     card.onclick = () => ctx.pickCar(index, car);
     const owned = progress.ownsCar(car);
+    card.classList.toggle('locked', !owned);
+    const name = element('span', 'car-name', car.shortName);
+    name.append(' ', classBadge(fittedRating(car, progress)));
     card.append(
       carIcon(car),
-      element('span', 'car-name', car.name.replace(/^Honda /, '')),
+      name,
       owned
         ? element('span', 'car-note', 'Owned')
-        : lockedLine(formatCoins(progress.price(car) ?? 0)),
+        : lockedLine(classLockText(car, progress) ?? formatCoins(progress.price(car) ?? 0)),
     );
     cards.append(card);
   }
@@ -277,11 +282,17 @@ function quickRaceTicket(ctx: SetupContext): HTMLElement[] {
     state.difficulty = value;
     ctx.redraw();
   });
+  const playerClass = fittedRating(state.picks[0].car, ctx.progress).carClass.id;
   const parts = [
     group('Players', players),
     group('Laps', laps),
     group(laneLabel, lane),
-    ...(state.twoPlayer ? [] : [group('Rival', rival)]),
+    ...(state.twoPlayer
+      ? []
+      : [
+          group('Rival', rival),
+          element('p', 'ticket-note', `Your rival drives a class ${playerClass} car.`),
+        ]),
     element('div', 'ticket-tear'),
   ];
   if (state.twoPlayer) {
@@ -311,8 +322,11 @@ function quickRaceTicket(ctx: SetupContext): HTMLElement[] {
 function medalTargets(ctx: SetupContext): HTMLElement {
   const { track } = ctx.state;
   const box = element('div', 'medal-targets');
-  const times = track.kind === 'path' ? track.data.timeTrial : null;
-  if (!times) return box;
+  const base = track.kind === 'path' ? track.data.timeTrial : null;
+  if (!base) return box;
+  // The times scale to the class of the chosen car, with its parts.
+  const carClass = fittedRating(ctx.state.picks[0].car, ctx.progress).carClass;
+  const times = classMedalTimes(base, track.id, carClass);
   const held = ctx.progress.medal(track.id);
   for (const medal of [...MEDALS].reverse()) {
     const earned = held !== null && MEDALS.indexOf(held) >= MEDALS.indexOf(medal);
@@ -337,7 +351,10 @@ function timeTrialTicket(ctx: SetupContext): HTMLElement[] {
       'ticket-note',
       'Solo laps on one slot down the middle, against your best-lap ghost.',
     ),
-    group('Medal times', medalTargets(ctx)),
+    group(
+      `Medal times · class ${fittedRating(ctx.state.picks[0].car, ctx.progress).carClass.id}`,
+      medalTargets(ctx),
+    ),
     element('p', 'ticket-best', 'Your best lap ' + formatLapTime(best)),
     element('div', 'ticket-tear'),
     element('p', 'ticket-note', 'Each new medal pays coins once.'),

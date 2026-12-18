@@ -8,7 +8,7 @@
 
 import type { Build, CarDefinition, CarPaint } from '../sim/carStats';
 import {
-  buildPoints,
+  upgradeCount,
   buildStats,
   carWithBuild,
   findPart,
@@ -19,6 +19,7 @@ import {
 } from '../sim/parts';
 import type { Progress } from '../progress/progress';
 import { byId } from './dom';
+import { classBadge, classLockText, fittedRating, rated, stageText } from './classBadge';
 import { carCard, partsPanel, paintPanel, statsCard } from './garagePanels';
 import { BACK_ICON } from './menuArt';
 import { button, element, iconButton } from './menuKit';
@@ -138,7 +139,7 @@ export function createGarage(
     };
     if (target === fitted) return disable(part ? `${part.name} fitted` : 'Stock part fitted');
     if (!progress.ownsCar(selected)) return disable('Buy the car first');
-    if (!allowed) return disable(`Over the +${PARTS.buildPointLimit} limit`);
+    if (!allowed) return disable(`${PARTS.upgradeLimit} upgrades at most`);
     if (owned) {
       action.textContent = target === null ? 'Fit the stock part' : `Fit ${name}`;
       return action;
@@ -185,9 +186,15 @@ export function createGarage(
     list.setAttribute('role', 'tablist');
     list.setAttribute('aria-label', 'Cars');
     for (const car of cars) {
-      const points = buildPoints(progress.build(car));
-      const note = progress.ownsCar(car) ? (points ? `Owned · +${points}` : 'Owned') : null;
-      list.append(carCard(car, note, progress.price(car), car === selected, () => select(car)));
+      const points = upgradeCount(progress.build(car));
+      const note = progress.ownsCar(car)
+        ? points
+          ? `Owned · ${points} upgrade${points === 1 ? '' : 's'}`
+          : 'Owned'
+        : null;
+      const lock = classLockText(car, progress) ?? formatCoins(progress.price(car) ?? 0);
+      const badge = classBadge(fittedRating(car, progress));
+      list.append(carCard(car, badge, note, lock, car === selected, () => select(car)));
     }
 
     const names = Object.entries(preview)
@@ -198,16 +205,23 @@ export function createGarage(
       element('p', '', names.length ? names.join(' · ') : 'Stock build'),
     );
     const centre = element('div', 'garage-centre');
+    const previewCar = carWithBuild(selected, preview);
+    const ratingNow = rated(carWithBuild(selected, fitted));
+    const ratingNext = rated(previewCar);
     centre.append(
       stage,
       statsCard(
         buildStats(selected.stats, fitted),
         buildStats(selected.stats, preview),
-        carWithBuild(selected, preview),
+        previewCar,
         {
-          now: buildPoints(fitted),
-          next: buildPoints(preview),
-          limit: PARTS.buildPointLimit,
+          now: upgradeCount(fitted),
+          next: upgradeCount(preview),
+          limit: PARTS.upgradeLimit,
+        },
+        {
+          now: classBadge(ratingNow),
+          next: ratingNext.rating === ratingNow.rating ? null : classBadge(ratingNext),
         },
       ),
     );
@@ -251,14 +265,18 @@ export function createGarage(
     const price = progress.price(selected);
     if (!owned && price !== null) {
       const short = price - progress.coins;
+      const classLock = classLockText(selected, progress);
       const buy = button(
-        short > 0 ? `Need ${formatCoins(short)} more` : `Buy for ${formatCoins(price)}`,
+        classLock ??
+          (short > 0 ? `Need ${formatCoins(short)} more` : `Buy for ${formatCoins(price)}`),
         'big-btn buy',
         () => {
           if (progress.buyCar(selected)) render();
         },
       );
-      buy.disabled = short > 0;
+      buy.disabled = short > 0 || classLock !== null;
+      const stage = stageText(selected, progress);
+      if (stage) bottom.append(element('p', 'garage-stage-note', stage));
       bottom.append(buy);
     }
     panel.append(scroll, bottom);

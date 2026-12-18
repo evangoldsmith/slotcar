@@ -574,11 +574,29 @@ body.in-menu .intro {
   height: 13px;
 }
 .car-panel .swatches {
-  grid-template-columns: repeat(auto-fill, minmax(30px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   margin: 0;
 }
 .car-panel .swatch {
-  min-height: 28px;
+  width: 32px;
+  min-height: 0;
+}
+.car-card .car-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+/* A car that isn't owned yet: greyed out, still pickable to look at. */
+.car-card.locked {
+  background: #eeeae2;
+}
+.car-card.locked .car-art,
+.car-card.locked .car-name {
+  filter: grayscale(1);
+  opacity: 0.55;
 }
 .ticket {
   display: flex;

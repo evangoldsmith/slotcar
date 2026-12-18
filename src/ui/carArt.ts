@@ -9,6 +9,12 @@ import m3 from './images/cars/car-m3.png';
 import m3x3 from './images/cars/car-m3@3x.png';
 import porsche911 from './images/cars/car-911.png';
 import porsche911x3 from './images/cars/car-911@3x.png';
+import f40 from './images/cars/car-f40.png';
+import f40x3 from './images/cars/car-f40@3x.png';
+import miata from './images/cars/car-miata.png';
+import miata3x from './images/cars/car-miata@3x.png';
+import skyline from './images/cars/car-skyline.png';
+import skyline3x from './images/cars/car-skyline@3x.png';
 
 /** The icons' size at 1x, pixels. */
 const ICON_WIDTH = 320;
@@ -18,6 +24,9 @@ const ICONS: Partial<Record<CarModelId, { src: string; src3x: string }>> = {
   civic: { src: civic, src3x: civic3x },
   m3: { src: m3, src3x: m3x3 },
   '911': { src: porsche911, src3x: porsche911x3 },
+  miata: { src: miata, src3x: miata3x },
+  skyline: { src: skyline, src3x: skyline3x },
+  f40: { src: f40, src3x: f40x3 },
 };
 
 /** The car's icon as an image, or an empty box for a car without one. */

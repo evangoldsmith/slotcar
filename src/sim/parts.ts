@@ -1,7 +1,6 @@
 // Car parts: the catalog in data/parts.json, and how a build (the part fitted
 // in each slot) changes a car's stats. Every part trades stat points, and a
-// build may add at most `buildPointLimit` points in total, so a tuned car
-// keeps its place in the roster. A built car is an ordinary CarDefinition with
+// build may fit at most `upgradeLimit` parts, whatever their trade. A built car is an ordinary CarDefinition with
 // new stats and physics, so the sim, ghosts and AI need nothing else.
 
 import partsJson from '../../data/parts.json';
@@ -33,7 +32,7 @@ export interface PartSlot {
 
 export interface PartsCatalog {
   /** Most stat points a whole build may add, after its trade-offs. */
-  buildPointLimit: number;
+  upgradeLimit: number;
   slots: readonly PartSlot[];
 }
 
@@ -47,10 +46,10 @@ export function parsePartsCatalog(json: unknown): PartsCatalog {
   const fail = (message: string): never => {
     throw new Error(`Parts: ${message}`);
   };
-  const raw = json as { buildPointLimit?: unknown; slots?: unknown } | null;
-  const limit = raw?.buildPointLimit;
+  const raw = json as { upgradeLimit?: unknown; slots?: unknown } | null;
+  const limit = raw?.upgradeLimit;
   if (typeof limit !== 'number' || !Number.isInteger(limit) || limit < 0) {
-    fail('buildPointLimit must be a whole number, 0 or more');
+    fail('upgradeLimit must be a whole number, 0 or more');
   }
   if (!Array.isArray(raw?.slots)) fail('slots must be a list');
   const slots = raw?.slots as unknown[];
@@ -122,13 +121,13 @@ export function buildEffect(build: Build, catalog = PARTS): CarStats {
 }
 
 /** Net stat points the build adds: gains minus losses, before any stat hits its limit. */
-export function buildPoints(build: Build, catalog = PARTS): number {
-  const effect = buildEffect(build, catalog);
-  return effect.speed + effect.acceleration + effect.handling;
+/** How many upgrades the build fits (stock parts don't count). */
+export function upgradeCount(build: Build, catalog = PARTS): number {
+  return Object.keys(cleanBuild(build, catalog)).length;
 }
 
 export function isBuildAllowed(build: Build, catalog = PARTS): boolean {
-  return buildPoints(build, catalog) <= catalog.buildPointLimit;
+  return upgradeCount(build, catalog) <= catalog.upgradeLimit;
 }
 
 /** The car's stats with the build fitted, each kept within 1 to 10. */

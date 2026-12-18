@@ -37,6 +37,7 @@ import { createSound } from './audio/sound';
 import { createSession, type Session, type SessionSetup } from './modes/session';
 import { createTestDriveGhost } from './modes/testDriveGhost';
 import { createProgress } from './progress/progress';
+import { classMedalTimes, classOf, classRival, type CarClassId } from './sim/carClass';
 import { MEDALS, PROGRESSION, type MedalTimes } from './progress/progression';
 import { loadSave, writeSave } from './save/storage';
 import { formatLapTime } from './ui/format';
@@ -137,16 +138,22 @@ function startTestDrive(pick: Pick, build?: Build): void {
 function payRace(
   trackId: string,
   difficulty: Difficulty,
+  carClass: CarClassId,
   race: Race,
   order: readonly RacerId[],
 ): string[] {
   const won = order[0] === 'player';
   const cleanLaps = race.standings.player.cleanLaps;
-  const reward = progress.recordRace(trackId, { won, cleanLaps, difficulty });
+  const reward = progress.recordRace(trackId, { won, cleanLaps, difficulty, carClass });
   const lines = [`+${formatCoins(reward.coins)} · you have ${formatCoins(progress.coins)}`];
   for (const id of reward.openedTracks) {
     lines.push(`New track open: ${RACE_TRACKS.find((t) => t.id === id)?.name ?? id}!`);
   }
+  if (reward.stageWin) {
+    const stage = progress.stage(carClass);
+    lines.push(`Class ${carClass} stage: ${stage.won.length} of ${stage.tracks.length} tracks won`);
+  }
+  for (const id of reward.openedClasses) lines.push(`Class ${id} cars can now be bought!`);
   return lines;
 }
 
@@ -155,11 +162,14 @@ function startQuickRace(choice: QuickRaceChoice): void {
   const first = fitted(choice.players[0]);
   const second = choice.players[1] && fitted(choice.players[1]);
   const track = raceTrackFor(choice.track);
+  // The rival drives the pace car of the player's class.
+  const carClass = classOf(first.car);
+  const rival = classRival(rivalCar, carClass, track.id);
   startSession({
     kind: 'race',
     track,
     player: first,
-    rival: choice.twoPlayer && second ? second : { car: rivalCar, paint: rivalCar.defaultPaint },
+    rival: choice.twoPlayer && second ? second : { car: rival, paint: rival.defaultPaint },
     twoPlayer: choice.twoPlayer,
     difficulty: choice.difficulty,
     laps: raceLaps(choice.laps),
@@ -167,7 +177,7 @@ function startQuickRace(choice: QuickRaceChoice): void {
     // Two-player races pay nothing.
     onRaceOver: choice.twoPlayer
       ? undefined
-      : (race, order) => payRace(track.id, choice.difficulty, race, order),
+      : (race, order) => payRace(track.id, choice.difficulty, carClass.id, race, order),
   });
 }
 
@@ -186,7 +196,11 @@ function startTimeTrial(choice: TimeTrialChoice): void {
   const track = choice.track;
   const player = fitted(choice.player);
   lastTrialTrack = track;
-  const times = track.kind === 'path' ? track.data.timeTrial : null;
+  // Medal times scale to the class of the player's car.
+  const times =
+    track.kind === 'path' && track.data.timeTrial
+      ? classMedalTimes(track.data.timeTrial, track.id, classOf(player.car))
+      : null;
   let records = trialRecords.get(track.id);
   if (!records) {
     records = createLapRecords();

@@ -5,7 +5,7 @@ What was built for car parts and the Workshop garage, and the choices made on th
 ## Rules
 
 - Six slots: engine, gearbox, tires, suspension, weight, aero. Parts are in `data/parts.json`, checked by `parsePartsCatalog` in `src/sim/parts.ts`.
-- Every part trades stat points (speed, acceleration, handling). A build may add at most **+3 net** (`buildPointLimit`). The limit uses the raw sum, so a gain that is clamped at 10 still counts.
+- Every part trades stat points (speed, acceleration, handling). A build may fit at most **3 upgrades** (`upgradeLimit`), whatever each one's trade.
 - Parts belong to one car. Buying a part fits it at once. Owned parts can be swapped back and forth for free; Stock is always available.
 - Parts can be bought only for an owned car. Any build, even an unbought one, can be tried on the test track.
 

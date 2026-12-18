@@ -41,7 +41,14 @@ function renameCars(save: Json): Json {
 /** Version 2 to 3: parts arrive; nobody owns any yet. */
 const addParts = (save: Json): Json => ({ ...save, version: 3, parts: {} });
 
-const STEPS: Record<number, (save: Json) => Json> = { 1: renameCars, 2: addParts };
+/** Version 3 to 4: car classes arrive; no class stage is won yet. */
+const addClassWins = (save: Json): Json => ({ ...save, version: 4, classWins: {} });
+
+const STEPS: Record<number, (save: Json) => Json> = {
+  1: renameCars,
+  2: addParts,
+  3: addClassWins,
+};
 
 /**
  * Turns whatever was stored into a current save. Nothing stored, or something

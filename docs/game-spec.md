@@ -149,6 +149,16 @@ The Harbor Street Circuit is the final exam. It winds through a seaside city, wi
 - Barriers line the track. A deslot bounces off the wall instead of flying across a field, and the respawn is shorter (1.2 s) because the car never goes far.
 - Scenery: pastel buildings with balconies, yachts in the harbor, flags and crowds on the barriers. The tunnel darkens the scene and adds echo to the motor.
 
+### Tracks after Harbor
+
+Three more tracks follow Harbor. For now each opens with a win at the track before it on Normal or Hard, the same rule as the first three; later they will join the cup system.
+
+- **Desert Canyon Run** (after Harbor): a fast canyon run with two blind crests, a natural rock arch, a tunnel through a rock outcrop and a trestle crossover.
+- **The Living Room** (after Desert): the twistiest track, laid on a rug among the furniture, with a crossover ramp resting on stacks of books.
+- **Theme Park** (after the Living Room): a long loop round the carousel, under the roller coaster, past the Ferris wheel and drop tower, inside a fairground fence.
+
+Car ratings and classes are still measured on the first three tracks only, so adding tracks does not shift them.
+
 ### Lane balance
 
 Cars keep their lane for the whole race, so every track is built so a lap takes the same time in either lane. A plain loop can't do that: its outside lane is always one full circle longer, about 15 units a lap at the current lane spacing (the demo's lanes are 257 and 272 units).

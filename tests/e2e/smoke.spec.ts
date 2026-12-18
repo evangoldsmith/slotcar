@@ -11,7 +11,13 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /** The tracks that open by winning races, for tests that drive them. */
-const ALL_TRACKS_OPEN = ['summit-hill-climb', 'harbor-street-circuit'];
+const ALL_TRACKS_OPEN = [
+  'summit-hill-climb',
+  'harbor-street-circuit',
+  'desert-canyon-run',
+  'the-living-room',
+  'theme-park',
+];
 
 /** Starts every page load in this test with this save (see src/save/saveData.ts). */
 async function seedSave(
@@ -165,6 +171,36 @@ test('Harbor Street Circuit can be picked in the quick race and driven', async (
   await page.keyboard.up('Space');
   expect(errors).toEqual([]);
 });
+
+for (const name of ['Desert Canyon Run', 'The Living Room', 'Theme Park']) {
+  test(`${name} can be picked in the quick race and driven`, async ({ page }) => {
+    // Software WebGL draws the scenery slowly, so the sim runs well behind real time.
+    test.setTimeout(120_000);
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(String(error)));
+    page.on('console', (message) => {
+      if (message.type() === 'error') errors.push(message.text());
+    });
+    await seedSave(page, { openedTracks: ALL_TRACKS_OPEN });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Quick race' }).click();
+    const radio = page.getByRole('radio', { name: new RegExp(`^${name}`) });
+    await radio.click();
+    await expect(radio).toHaveAttribute('aria-checked', 'true');
+    await page.getByRole('button', { name: 'Start race' }).click();
+    await expect(page.locator('#menu')).toBeHidden();
+    await expect(page.locator('#lapN')).toHaveText('LAP 1/5');
+    await startFromLights(page, 45_000);
+    await page.keyboard.down('Space');
+    await expect
+      .poll(async () => parseInt((await page.locator('#spd').textContent()) ?? '0', 10), {
+        timeout: 60_000,
+      })
+      .toBeGreaterThan(10);
+    await page.keyboard.up('Space');
+    expect(errors).toEqual([]);
+  });
+}
 
 test('a one-lap race on the demo circuit ends on the results card', async ({ page }) => {
   test.setTimeout(90_000);

@@ -10,6 +10,8 @@ import { parsePath } from './path';
 import { crossingPasses, START_MAX_BUMP } from './pathTrack';
 import { footprintClearance } from './footprint';
 import { buildScenery, distanceToCenterline, lakeClearance, PROP_RADIUS } from './scenery';
+import { CACTUS_RADIUS, desertLayout } from './themes/desertLayout';
+import { fairgroundLayout } from './themes/fairgroundLayout';
 import { buildTrack, pathTrackDefinition, type Track } from './track';
 import { townBuildings } from './town';
 import { mapToWorld, type TrackData } from './trackData';
@@ -298,6 +300,38 @@ export function checkTrack(data: TrackData): CheckResult[] {
     for (const fan of crowd.fans) {
       const margin = distanceToCenterline(track, fan.at) - TRACK_RULES.propClearance - FAN_RADIUS;
       if (margin < worst.margin) worst = { margin, what: 'crowd' };
+    }
+  }
+  // Desert Canyon Run's seeded cacti and boulders.
+  const desert = data.scenery.desert;
+  if (desert) {
+    const layout = desertLayout(data, track, desert);
+    const pieces = [
+      ...layout.cacti.map((c) => ({ at: c.at, radius: CACTUS_RADIUS * c.scale, what: 'cactus' })),
+      ...layout.boulders.map((b) => ({ at: b.at, radius: b.radius, what: 'boulder' })),
+    ];
+    for (const piece of pieces) {
+      const margin =
+        distanceToCenterline(track, piece.at) - TRACK_RULES.propClearance - piece.radius;
+      if (margin < worst.margin) worst = { margin, what: piece.what };
+    }
+  }
+  // Theme Park's trees and standing fans.
+  const park = data.scenery.fairground;
+  if (park) {
+    const layout = fairgroundLayout(data, track, park);
+    const pieces = [
+      ...layout.trees.map((t) => ({
+        at: t.at,
+        radius: PROP_RADIUS[t.pine ? 'pine' : 'oak'] * t.scale,
+        what: 'tree',
+      })),
+      ...layout.fans.map((f) => ({ at: f.at, radius: FAN_RADIUS, what: 'crowd' })),
+    ];
+    for (const piece of pieces) {
+      const margin =
+        distanceToCenterline(track, piece.at) - TRACK_RULES.propClearance - piece.radius;
+      if (margin < worst.margin) worst = { margin, what: piece.what };
     }
   }
   const buildings = [

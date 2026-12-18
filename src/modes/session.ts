@@ -4,7 +4,9 @@
 // results card (with the coins it earned); a test-drive session is solo,
 // starts on the first press and shows a ghost lap (see testDriveGhost.ts); a
 // time trial is the same on a race track's single centre slot, with medal
-// targets and coins for new medals. In a two-player race
+// targets and coins for new medals. A cup race is a race that can't be
+// restarted and hands its finish to the cup instead of the results card,
+// against a rival whose skill the cup sets. In a two-player race
 // the rival's car is driven by a second person, and the view is either split
 // (a follow camera per player) or the table view. Pausing is simply not
 // calling step().
@@ -84,6 +86,10 @@ export interface SessionSetup {
   twoPlayer?: boolean;
   /** How hard the AI rival drives (default normal). */
   difficulty?: Difficulty;
+  /** Race only: the AI rival's base skill, in place of the track's for the difficulty. */
+  rivalSkill?: number;
+  /** Race only: a cup race. No restarts, and its finish goes to `onCupFinish`, not the results card. */
+  onCupFinish?(race: Race, order: readonly RacerId[]): void;
 }
 
 export interface Session {
@@ -91,6 +97,8 @@ export interface Session {
   readonly player: Entrant;
   readonly cameraName: CameraName;
   readonly twoPlayer: boolean;
+  /** False for a cup race, which has to be raced to the end. */
+  readonly canRestart: boolean;
   /** One fixed simulation step with each player's throttle. */
   step(throttles: Throttles): void;
   /** Positions models, updates HUD and sound, and draws. */
@@ -114,6 +122,7 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
   const twoPlayer = racing && !!setup.twoPlayer && setup.rival !== null;
   /** The track's rival settings for the chosen difficulty; hard is the expert driver. */
   const rivalLevel = () => {
+    if (setup.rivalSkill !== undefined) return { rivalSkill: setup.rivalSkill };
     if (setup.track.kind !== 'path') return {};
     const skill = setup.track.data.aiSkill;
     const difficulty = setup.difficulty ?? 'normal';
@@ -168,6 +177,7 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
         ? 'timeTrial'
         : 'testDrive';
   document.body.classList.toggle('mode-test', setup.kind === 'testDrive');
+  document.body.classList.toggle('mode-cup', !!setup.onCupFinish);
   hud.setCameraName(cameraRig.name);
   duoHud.show(
     twoPlayer && setup.rival
@@ -238,6 +248,10 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
       case 'raceOver':
         // Two players always have a winner to cheer; alone, only a win does.
         sound.ui(twoPlayer || event.order[0] === 'player' ? 'win' : 'lose');
+        if (setup.onCupFinish) {
+          setup.onCupFinish(race, event.order);
+          break;
+        }
         results.show(
           race,
           event.order,
@@ -257,6 +271,7 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
       return cameraRig.name;
     },
     twoPlayer,
+    canRestart: !setup.onCupFinish,
     step([throttle, secondThrottle]) {
       const events = race.step({ playerThrottle: throttle, rivalThrottle: secondThrottle });
       ghost?.afterStep(throttle, race.player, events);

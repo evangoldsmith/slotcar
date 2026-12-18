@@ -1,5 +1,5 @@
 // Drawings and icons for the menus, as SVG markup: the title's mode tiles
-// (crossed checkered flags, a stopwatch with medals, the garage) and the
+// (crossed checkered flags, a cup on a plinth, a stopwatch with medals, the garage) and the
 // small line icons (back, settings, sound, lock).
 
 const INK = '#1d2433';
@@ -16,6 +16,19 @@ export const FLAGS_ART =
   '<rect width="14" height="14" fill="#fffdf7"/><rect width="7" height="7" fill="#1d2433"/>' +
   '<rect x="7" y="7" width="7" height="7" fill="#1d2433"/></pattern></defs>' +
   `<g>${FLAG}</g><g transform="translate(200 0) scale(-1 1)">${FLAG}</g></svg>`;
+
+/** A gold cup on a plinth with a star either side, for Cups. */
+export const CUP_ART =
+  '<svg viewBox="0 0 200 140" aria-hidden="true">' +
+  `<g fill="#ffc93c" stroke="${INK}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">` +
+  '<path d="M66 16h68v36a34 34 0 0 1-68 0z"/>' +
+  '<path d="M66 26H46a18 18 0 0 0 24 26M134 26h20a18 18 0 0 1-24 26" fill="none"/>' +
+  '<path d="M92 86h16l4 18H88z"/></g>' +
+  `<rect x="70" y="104" width="60" height="18" rx="5" fill="#fffdf7" stroke="${INK}" stroke-width="4"/>` +
+  '<path d="M80 26v24a20 20 0 0 0 9 17" fill="none" stroke="#fff3b0" stroke-width="5" stroke-linecap="round"/>' +
+  `<g fill="#fffdf7" stroke="${INK}" stroke-width="3" stroke-linejoin="round">` +
+  '<path d="M28 58l5 10 11 1-8 7 3 11-11-6-10 6 3-11-8-7 11-1z"/>' +
+  '<path d="M172 58l5 10 11 1-8 7 3 11-11-6-10 6 3-11-8-7 11-1z"/></g></svg>';
 
 /** A stopwatch beside gold, silver and bronze medals, for Time trial. */
 export const STOPWATCH_ART =

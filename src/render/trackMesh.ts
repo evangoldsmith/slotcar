@@ -11,8 +11,9 @@ import { flatMaterial } from './materials';
 import { ribbon } from './ribbons';
 
 const BORDER_COLOR = 0xefe6d2;
-/** A street circuit's border is pale concrete. */
+/** A street circuit's border is pale concrete; the desert's is sandy. */
 const CITY_BORDER_COLOR = 0xcfd3da;
+const DESERT_BORDER_COLOR = 0xf4e2c2;
 /** How far the plastic border extends past each edge of the racing surface, units. */
 const BORDER_OVERHANG = 1.0;
 const CURB_RED = 0xff5a4e;
@@ -140,7 +141,12 @@ export function addTrackMesh(scene: THREE.Scene, track: Track): void {
       -halfWidth - BORDER_OVERHANG,
       halfWidth + BORDER_OVERHANG,
       HEIGHT.border,
-      () => (definition.theme === 'city' ? CITY_BORDER_COLOR : BORDER_COLOR),
+      () =>
+        definition.theme === 'city'
+          ? CITY_BORDER_COLOR
+          : definition.theme === 'desert'
+            ? DESERT_BORDER_COLOR
+            : BORDER_COLOR,
       flat(LAYER.border),
     ),
   );

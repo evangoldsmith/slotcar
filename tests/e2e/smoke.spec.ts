@@ -5,13 +5,20 @@
 // raced, a one-lap race on the demo circuit ends on the results card, a
 // two-player race splits the throttle between W and the arrow keys, settings
 // survive a reload, the garage opens, recolors a car and starts a test drive
-// against your ghost, a time trial runs on one centre slot, and saved coins
-// buy a car and locked tracks stay locked.
+// against your ghost, a time trial runs on one centre slot, saved coins
+// buy a car and locked tracks stay locked, and a cup's quarter-final is
+// raced from the draw to the bracket or the knocked-out screen.
 
 import { expect, test, type Page } from '@playwright/test';
 
 /** The tracks that open by winning races, for tests that drive them. */
-const ALL_TRACKS_OPEN = ['summit-hill-climb', 'harbor-street-circuit'];
+const ALL_TRACKS_OPEN = [
+  'summit-hill-climb',
+  'harbor-street-circuit',
+  'desert-canyon-run',
+  'the-living-room',
+  'theme-park',
+];
 
 /** Starts every page load in this test with this save (see src/save/saveData.ts). */
 async function seedSave(
@@ -165,6 +172,36 @@ test('Harbor Street Circuit can be picked in the quick race and driven', async (
   await page.keyboard.up('Space');
   expect(errors).toEqual([]);
 });
+
+for (const name of ['Desert Canyon Run', 'The Living Room', 'Theme Park']) {
+  test(`${name} can be picked in the quick race and driven`, async ({ page }) => {
+    // Software WebGL draws the scenery slowly, so the sim runs well behind real time.
+    test.setTimeout(120_000);
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(String(error)));
+    page.on('console', (message) => {
+      if (message.type() === 'error') errors.push(message.text());
+    });
+    await seedSave(page, { openedTracks: ALL_TRACKS_OPEN });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Quick race' }).click();
+    const radio = page.getByRole('radio', { name: new RegExp(`^${name}`) });
+    await radio.click();
+    await expect(radio).toHaveAttribute('aria-checked', 'true');
+    await page.getByRole('button', { name: 'Start race' }).click();
+    await expect(page.locator('#menu')).toBeHidden();
+    await expect(page.locator('#lapN')).toHaveText('LAP 1/5');
+    await startFromLights(page, 45_000);
+    await page.keyboard.down('Space');
+    await expect
+      .poll(async () => parseInt((await page.locator('#spd').textContent()) ?? '0', 10), {
+        timeout: 60_000,
+      })
+      .toBeGreaterThan(10);
+    await page.keyboard.up('Space');
+    expect(errors).toEqual([]);
+  });
+}
 
 test('a one-lap race on the demo circuit ends on the results card', async ({ page }) => {
   test.setTimeout(90_000);
@@ -447,4 +484,41 @@ test('text on screen cannot be selected by a long press or drag', async ({ page 
   });
   await page.mouse.click(5, 5);
   expect(await page.evaluate(() => document.getSelection()?.toString() ?? '')).toBe('');
+});
+
+test('a cup is entered from the title, its quarter-final raced and the cup moves on', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(String(error)));
+
+  // One lap of the short demo circuit keeps the race quick.
+  await page.goto('/?track=demo-circuit&laps=1');
+  await page.getByRole('button', { name: /^Cups/ }).click();
+  // Only Pinecone Cup class B is open to a new player in the class B starter.
+  await expect(page.getByRole('button', { name: /Carousel Cup, class B/ })).toHaveCount(0);
+  await page.getByRole('button', { name: /Pinecone Cup, class B/ }).click();
+  await expect(page.locator('.cup-driver')).toHaveCount(8);
+  await page.getByRole('button', { name: 'Race the quarter-final' }).click();
+  await expect(page.locator('.cup-shout')).toHaveText('Quarter-final');
+  await page.getByRole('button', { name: 'Race' }).click();
+  await expect(page.locator('#menu')).toBeHidden();
+  // A cup race has to be raced to the end.
+  await expect(page.locator('#bReset')).toBeHidden();
+  await startFromLights(page);
+  const menu = page.locator('#menu');
+  for (let i = 0; i < 90 && !(await menu.isVisible()); i++) {
+    await page.keyboard.down('Space');
+    await page.waitForTimeout(600);
+    await page.keyboard.up('Space');
+    await page.waitForTimeout(200);
+  }
+  await expect(menu).toBeVisible({ timeout: 20_000 });
+  // Through to the semis, or out with a place and a retry.
+  await expect(page.getByRole('button', { name: /Race the semi-final|Retry cup/ })).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect(page.locator('#results')).toBeHidden();
+  expect(errors).toEqual([]);
 });

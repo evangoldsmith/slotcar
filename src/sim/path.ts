@@ -17,13 +17,15 @@ const CLOSE_TOLERANCE = 0.01;
 /**
  * Turns a path string into a closed polyline. The path must start with M and
  * end with Z; the closing point is dropped so the loop has no duplicate.
+ * With `closed` false (scenery such as a riverbed) the path may stay open.
  */
-export function parsePath(path: string): MapPoint[] {
+export function parsePath(path: string, closed = true): MapPoint[] {
   const unknown = path.match(/[^MLCQZ\d\s.,-]/);
   if (unknown) throw new Error(`Path command "${unknown[0]}" is not supported (use M L C Q Z)`);
   const tokens = path.match(/[MLCQZ]|-?\d*\.?\d+/g) ?? [];
   if (tokens[0] !== 'M') throw new Error('Path must start with M');
-  if (tokens[tokens.length - 1] !== 'Z') throw new Error('Path must end with Z to close the loop');
+  if (closed && tokens[tokens.length - 1] !== 'Z')
+    throw new Error('Path must end with Z to close the loop');
 
   const points: MapPoint[] = [];
   let i = 0;
@@ -90,6 +92,7 @@ export function parsePath(path: string): MapPoint[] {
     }
   }
 
+  if (!closed) return points;
   const first = points[0];
   const last = points[points.length - 1];
   if (Math.hypot(first[0] - last[0], first[1] - last[1]) < CLOSE_TOLERANCE) points.pop();

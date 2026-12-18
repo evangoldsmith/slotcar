@@ -1,0 +1,48 @@
+{
+  "_comment": "Cups: each runs its three tracks as quarter-final, semi-final and final, at class B, A and S. A cup with opensAfter opens when that cup's class B is won; a cup's class A and S open by winning the class below in the same cup.",
+  "cups": [
+    {
+      "id": "pinecone",
+      "name": "Pinecone Cup",
+      "tagline": "Woods, mountains and the city",
+      "tracks": ["pinewood-park", "summit-hill-climb", "harbor-street-circuit"],
+      "opensAfter": null
+    },
+    {
+      "id": "carousel",
+      "name": "Carousel Cup",
+      "tagline": "Sand, sofas and rollercoasters",
+      "tracks": ["desert-canyon-run", "the-living-room", "theme-park"],
+      "opensAfter": "pinecone"
+    }
+  ],
+  "laps": 3,
+  "points": [10, 7, 5, 5, 2, 2, 2, 2],
+  "coins": [1600, 1000, 600, 600, 300, 300, 300, 300],
+  "classCoinScale": { "B": 1, "A": 1.5, "S": 2 },
+  "seedStars": [5, 4, 4, 3, 2, 2, 1],
+  "starSkill": [0.1, 0.4, 0.7, 0.95, 1.1],
+  "rivals": [
+    { "name": "Max Firstappen" },
+    { "name": "Lewis Hammerton" },
+    { "name": "Michael Shoemaker" },
+    { "name": "Ayrton Sennett", "nickname": "Magic" },
+    { "name": "Niki Lowder" },
+    { "name": "Alain Frost", "nickname": "The Professor" },
+    { "name": "Juan Fandango" },
+    { "name": "Jackie Stewpot" },
+    { "name": "Nigel Mainsail" },
+    { "name": "Kimi Icemann", "nickname": "Iceman" },
+    { "name": "Seb Fettle" },
+    { "name": "Jim Clerk" },
+    { "name": "Stirling Mossy" },
+    { "name": "Graham Hillclimb" }
+  ],
+  "builds": [
+    { "name": "Stock", "tweak": {} },
+    { "name": "Short gears", "tweak": { "acceleration": 1, "speed": -1 } },
+    { "name": "Long gears", "tweak": { "speed": 1, "acceleration": -1 } },
+    { "name": "Grip tyres", "tweak": { "handling": 1, "acceleration": -1 } },
+    { "name": "Low drag", "tweak": { "speed": 1, "handling": -1 } }
+  ]
+}

@@ -25,6 +25,21 @@
       "track": "harbor-street-circuit",
       "winOn": "summit-hill-climb",
       "minDifficulty": "normal"
+    },
+    {
+      "track": "desert-canyon-run",
+      "winOn": "harbor-street-circuit",
+      "minDifficulty": "normal"
+    },
+    {
+      "track": "the-living-room",
+      "winOn": "desert-canyon-run",
+      "minDifficulty": "normal"
+    },
+    {
+      "track": "theme-park",
+      "winOn": "the-living-room",
+      "minDifficulty": "normal"
     }
   ],
   "classStage": {

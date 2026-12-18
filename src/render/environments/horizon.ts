@@ -2,7 +2,8 @@
 // and, around the woods, low green hills closer in. Around a mountain track
 // the ring is taller, almost all snow-capped, with no hills. Behind the town
 // there are only low green-blue hills, on the land side. Not fogged, so they
-// read as distant shapes rather than vanishing.
+// read as distant shapes rather than vanishing. Around the desert, a ring of
+// flat-topped mesas.
 
 import * as THREE from 'three';
 import { createRng } from '../../sim/rng';
@@ -132,6 +133,41 @@ export function addMountainHorizon(scene: THREE.Scene): void {
 /** Low hills behind the town, none over the sea. */
 export function addCityHorizon(scene: THREE.Scene): void {
   addMountainRing(scene, CITY_HILLS, createRng(HORIZON_SEED));
+}
+
+/** The desert's horizon: flat-topped mesas, 7-sided and tapered, in three rock colors. */
+const DESERT_MESAS = {
+  count: 34,
+  colors: [0xd9946a, 0xc98261, 0xe3a77a],
+  minDistance: 900,
+  distanceRange: 320,
+  minHeight: 60,
+  heightRange: 150,
+  minWidth: 90,
+  widthRange: 220,
+  /** The top is this share of the base's width. */
+  taper: 0.72,
+  sink: 10,
+};
+
+export function addDesertHorizon(scene: THREE.Scene): void {
+  const random = createRng(HORIZON_SEED);
+  const m = DESERT_MESAS;
+  const materials = m.colors.map((c) => flatMaterial(c, { fog: false }));
+  for (let i = 0; i < m.count; i++) {
+    const angle = random() * Math.PI * 2;
+    const distance = m.minDistance + random() * m.distanceRange;
+    const height = m.minHeight + random() * m.heightRange;
+    const width = m.minWidth + random() * m.widthRange;
+    const mesa = new THREE.Mesh(
+      new THREE.CylinderGeometry(width * m.taper, width, height, 7),
+      materials[i % materials.length],
+    );
+    mesa.position.set(Math.cos(angle) * distance, height / 2 - m.sink, Math.sin(angle) * distance);
+    mesa.rotation.y = random();
+    mesa.scale.z = 0.6 + random() * 0.6;
+    scene.add(mesa);
+  }
 }
 
 export function addWoodsHorizon(scene: THREE.Scene): void {

@@ -1,0 +1,236 @@
+{
+  "id": "the-living-room",
+  "name": "The Living Room",
+  "theme": "living",
+  "map": {
+    "size": 720,
+    "scale": 0.16
+  },
+  "width": 4.8,
+  "lanes": [
+    1.2,
+    -1.2
+  ],
+  "laps": 5,
+  "path": "M 670 480 L 670 560 Q 670 620 610 620 L 560 620 Q 515 620 480 590 L 180 340 Q 150 315 115 315 Q 70 315 70 360 L 70 560 Q 70 630 135 630 Q 160 628 180 600 L 480 340 Q 520 305 520 255 L 520 200 Q 520 160 560 160 L 620 160 Q 670 160 670 210 L 670 270 C 670 310 610 310 610 345 C 610 380 670 380 670 420 Z",
+  "start": [
+    670,
+    500
+  ],
+  "crossover": {
+    "at": [
+      333,
+      467
+    ],
+    "upperHeading": [
+      0.756,
+      -0.655
+    ],
+    "height": 3.0,
+    "ramp": 150,
+    "lowerRaise": 0,
+    "style": "books"
+  },
+  "curbs": true,
+  "barriers": false,
+  "scenery": {
+    "room": {
+      "wallHeight": 44,
+      "wallColor": "#f4ead8",
+      "skirting": "#ffffff",
+      "floorTones": [
+        "#c99a6b",
+        "#c2915f",
+        "#cfa274",
+        "#bd8b5a",
+        "#c6976a"
+      ],
+      "floorLevel": -0.25,
+      "hideWallsFacingCamera": true
+    },
+    "rug": {
+      "rect": [
+        28,
+        136,
+        664,
+        526
+      ],
+      "color": "#7fb3a8",
+      "border": "#f6efe0",
+      "pattern": "#4e8a80",
+      "fringe": true
+    },
+    "roomWindow": {
+      "wall": "north",
+      "width": 30,
+      "height": 20,
+      "sill": 19.4,
+      "curtains": "#e8b04a"
+    },
+    "poster": {
+      "wall": "west",
+      "offset": -14,
+      "height": 27,
+      "text": "FLAT OUT"
+    },
+    "door": {
+      "wall": "east",
+      "offset": 24
+    },
+    "sofa": {
+      "rect": [
+        130,
+        16,
+        460,
+        98
+      ],
+      "fabric": "#6f83c9",
+      "cushions": "#8a9ddb",
+      "pillows": [
+        "#f2b84b",
+        "#f6efe0"
+      ],
+      "facing": "south",
+      "cat": {
+        "cushion": 0,
+        "fur": "#f0a24e",
+        "stripes": "#cf7a2e"
+      }
+    },
+    "coffeeTable": {
+      "rect": [
+        232,
+        186,
+        220,
+        104
+      ],
+      "height": 7.6,
+      "wood": "#8b5a2b",
+      "mug": [
+        282,
+        226
+      ],
+      "magazine": [
+        371,
+        236
+      ],
+      "remote": [
+        422,
+        261
+      ]
+    },
+    "armchair": {
+      "rect": [
+        560,
+        452,
+        72,
+        120
+      ],
+      "fabric": "#d0694f",
+      "facing": "west"
+    },
+    "tv": {
+      "cabinet": [
+        220,
+        664,
+        250,
+        40
+      ],
+      "cabinetColor": "#4a3b33",
+      "screenWidth": 30,
+      "screen": "title",
+      "facing": "north"
+    },
+    "floorLamp": {
+      "at": [
+        664,
+        62
+      ],
+      "glow": "#ffd9a0"
+    },
+    "plant": {
+      "at": [
+        52,
+        62
+      ]
+    },
+    "toyBox": {
+      "rect": [
+        104,
+        380,
+        70,
+        60
+      ],
+      "color": "#ffd23f",
+      "trim": "#e63946"
+    },
+    "teddyBear": {
+      "at": [
+        335,
+        568
+      ],
+      "facing": "north",
+      "fur": "#b07a45",
+      "bow": "#e63946"
+    },
+    "bricks": [
+      {
+        "at": [
+          92,
+          200
+        ],
+        "color": "#e63946",
+        "turn": 6
+      },
+      {
+        "at": [
+          136,
+          252
+        ],
+        "color": "#3a7bff",
+        "turn": 24
+      },
+      {
+        "at": [
+          582,
+          214
+        ],
+        "color": "#4f9a5a",
+        "turn": -17
+      },
+      {
+        "at": [
+          602,
+          242
+        ],
+        "color": "#ffd23f",
+        "turn": 69
+      }
+    ],
+    "bookColors": [
+      "#3b6ea5",
+      "#e63946",
+      "#ffd23f",
+      "#2f8f6a",
+      "#7a4fa0",
+      "#f08c3a",
+      "#1d2433"
+    ],
+    "horizon": "none",
+    "ground": "#c99a6b"
+  },
+  "rules": {
+    "minRadius": 3.5,
+    "maxGradePct": 21
+  },
+  "aiSkill": {
+    "easy": 0.94,
+    "normal": 0.985,
+    "hard": 0.85
+  },
+  "timeTrial": {
+    "bronze": 19.8,
+    "silver": 18.5,
+    "gold": 17.8
+  }
+}

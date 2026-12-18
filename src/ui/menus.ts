@@ -1,10 +1,13 @@
 // The menu screens over the title backdrop: the title (see titleScreen.ts),
-// the quick-race and time-trial setup (see raceSetup.ts) and Settings
-// (sound, starting camera, graphics, reset). This file keeps the choices
+// the quick-race and time-trial setup (see raceSetup.ts), Settings
+// (sound, starting camera, graphics, reset), and any screen another part of
+// the game builds, like the cup screens (see cup/cupFlow.ts). This file keeps the choices
 // between screens (players, track, laps, lane, rival, each player's car and
 // color) and moves between the screens.
 
 import type { Difficulty } from '../sim/ai';
+import { CAR_CLASSES } from '../sim/carClass';
+import { CUPS } from '../sim/cup/cups';
 import { CAMERA_NAMES, type CameraName } from '../render/camera';
 import type { CarDefinition, CarPaint } from '../sim/carStats';
 import type { TrackDefinition } from '../sim/track';
@@ -51,6 +54,7 @@ export interface TimeTrialChoice {
 export interface MenuActions {
   quickRace(choice: QuickRaceChoice): void;
   timeTrial(choice: TimeTrialChoice): void;
+  openCups(): void;
   openGarage(): void;
   openSettings(): void;
   isMuted(): boolean;
@@ -66,13 +70,15 @@ export interface Menus {
   showQuickRace(car?: CarDefinition): void;
   showTimeTrial(): void;
   showSettings(settings: Settings): void;
+  /** Shows a screen built elsewhere; `back` is what Esc does there. */
+  showScreen(build: () => HTMLElement[], back: () => void): void;
   hide(): void;
   readonly isOpen: boolean;
   /** Esc: from a sub-screen back to the title. Returns false on the title itself. */
   back(): boolean;
 }
 
-type Screen = 'title' | 'quickRace' | 'timeTrial' | 'settings';
+type Screen = 'title' | 'quickRace' | 'timeTrial' | 'settings' | 'other';
 
 export function createMenus(
   cars: readonly CarDefinition[],
@@ -84,6 +90,8 @@ export function createMenus(
   const root = byId('menu');
   const panel = byId('menuPanel');
   let screen: Screen | null = null;
+  /** What Esc does on a screen built elsewhere. */
+  let otherBack: () => void = () => menus.showTitle();
   const starter = cars.find((car) => progress.ownsCar(car)) ?? cars[0];
   const state: SetupState = {
     twoPlayer: false,
@@ -140,6 +148,13 @@ export function createMenus(
     root.scrollTop = scroll;
   }
 
+  /** Cup levels won, each a trophy. */
+  const cupTrophies = () =>
+    CUPS.reduce(
+      (sum, cup) => sum + CAR_CLASSES.filter(({ id }) => progress.cupBest(cup.id, id) === 1).length,
+      0,
+    );
+
   function titleInfo(): TitleInfo {
     const medalCounts: Record<Medal, number> = { bronze: 0, silver: 0, gold: 0 };
     for (const track of raceTracks) {
@@ -166,6 +181,7 @@ export function createMenus(
       tracksOpen: raceTracks.filter((t) => progress.isTrackOpen(t.id)).length,
       tracksTotal: raceTracks.length,
       quickRaceNote: `${track.name} · ${state.laps} laps`,
+      cupsNote: `Trophies ${cupTrophies()} of ${CUPS.length * CAR_CLASSES.length}`,
       timeTrialNote: `Medals ${earned} of ${raceTracks.length * MEDALS.length}`,
       garageNote,
       muted: actions.isMuted(),
@@ -175,6 +191,7 @@ export function createMenus(
   function title(): HTMLElement[] {
     return buildTitle(titleInfo(), {
       quickRace: () => menus.showQuickRace(),
+      cups: actions.openCups,
       timeTrial: () => menus.showTimeTrial(),
       garage: actions.openGarage,
       settings: actions.openSettings,
@@ -333,6 +350,10 @@ export function createMenus(
       show('timeTrial', () => raceSetup('timeTrial'));
     },
     showSettings: (settings) => show('settings', () => settingsScreen(settings)),
+    showScreen(build, back) {
+      otherBack = back;
+      show('other', build);
+    },
     hide() {
       screen = null;
       root.hidden = true;
@@ -344,6 +365,10 @@ export function createMenus(
     back() {
       if (screen === 'quickRace' || screen === 'timeTrial' || screen === 'settings') {
         menus.showTitle();
+        return true;
+      }
+      if (screen === 'other') {
+        otherBack();
         return true;
       }
       return false;

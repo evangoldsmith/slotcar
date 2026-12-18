@@ -3,7 +3,8 @@
 // garage and a drive session: a quick race (one player against the AI, or
 // two players on one screen) on the track picked in the menu unless
 // `?track=` names another, a time trial on a race track's centre slot, or a
-// test drive on the demo circuit against your ghost. Race results and
+// test drive on the demo circuit against your ghost, or a cup (see
+// ui/cup/cupFlow.ts), whose races hand their finish back to the cup. Race results and
 // time-trial laps are handed to the progress store, which pays coins and
 // opens tracks. It holds no game logic itself.
 
@@ -36,6 +37,7 @@ import { createPaintStore, samePaint } from './ui/paints';
 import { clearSavedData, loadSettings, saveSettings } from './ui/settings';
 import { createSound } from './audio/sound';
 import { createSession, type Session, type SessionSetup } from './modes/session';
+import { createCupFlow } from './ui/cup/cupFlow';
 import { createTestDriveGhost } from './modes/testDriveGhost';
 import { createProgress } from './progress/progress';
 import { classMedalTimes, classOf, classRival, type CarClassId } from './sim/carClass';
@@ -249,6 +251,7 @@ function showTitle(): void {
 const menus = createMenus(GARAGE_CARS, RACE_TRACKS, paints, progress, {
   quickRace: startQuickRace,
   timeTrial: startTimeTrial,
+  openCups: () => cupFlow.show(),
   openGarage,
   openSettings: () => menus.showSettings(settings),
   isMuted: () => sound.muted,
@@ -269,6 +272,31 @@ const menus = createMenus(GARAGE_CARS, RACE_TRACKS, paints, progress, {
   resetSavedData() {
     clearSavedData();
     location.reload();
+  },
+});
+
+const cupFlow = createCupFlow({
+  cars: GARAGE_CARS,
+  progress,
+  fitted: (car) => fitted({ car, paint: paints.get(car) }),
+  showScreen: (build, back) => menus.showScreen(build, back),
+  showTitle,
+  startRace(race) {
+    startSession({
+      kind: 'race',
+      track: raceTrackFor(race.track),
+      player: race.player,
+      rival: race.rival,
+      laps: raceLaps(race.laps),
+      lane: 0,
+      rivalSkill: race.rivalSkill,
+      onCupFinish: race.finish,
+    });
+  },
+  leaveRace() {
+    pause.hide();
+    session?.dispose();
+    session = null;
   },
 });
 
@@ -363,8 +391,9 @@ function toggleSound(): void {
   saveSettings(settings);
 }
 
+/** Restarts the race or drive; a cup race has to be raced to the end. */
 function restart(): void {
-  if (!driving()) return;
+  if (!driving() || !session?.canRestart) return;
   session?.restart();
   input.clear();
 }

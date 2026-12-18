@@ -3,7 +3,7 @@
 // hills and crests), averaged as laps per second and placed on a scale from
 // an all-1s car (100) to an all-10s car (999). So the rating follows the
 // physics, parts included: handling counts for more than top speed on
-// twisty tracks. Ratings fall into classes (data/classes.json); each class
+// twisty tracks. Only the rating tracks count, so new tracks never move a car's class. Ratings fall into classes (data/classes.json); each class
 // has a pace car whose stats the AI rival drives with and whose pace scales
 // the time-trial medal times; a track can swap in its own pace car per class.
 
@@ -12,7 +12,7 @@ import { carPhysics, type CarDefinition, type CarStats } from './carStats';
 import type { Lane } from './lane';
 import { buildTrack } from './track';
 import { idealLapTime } from './trackChecks';
-import { RACE_TRACKS } from './tracks';
+import { RACE_TRACKS, RATING_TRACKS } from './tracks';
 import { CLASS_MEDAL_STEP, RATING_CEILING, RATING_FLOOR, STAT_MAX, STAT_MIN } from './tuning';
 
 export type CarClassId = 'B' | 'A' | 'S';
@@ -130,7 +130,7 @@ export function idealTrackLap(stats: CarStats, trackId: string): number {
 
 /** Mean laps per second over the race tracks: higher is faster. */
 function pace(stats: CarStats): number {
-  const tracks = lanesByTrack();
+  const tracks = lanesByTrack().filter((t) => RATING_TRACKS.some((r) => r.id === t.trackId));
   return tracks.reduce((sum, t) => sum + 1 / idealTrackLap(stats, t.trackId), 0) / tracks.length;
 }
 

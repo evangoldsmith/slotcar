@@ -69,3 +69,20 @@ export function finishOrder(standings: Standings, racers: readonly RacerId[]): R
     .filter((id) => standings[id].finishTime !== null)
     .sort((a, b) => (standings[a].finishTime ?? 0) - (standings[b].finishTime ?? 0));
 }
+
+/**
+ * The player's place, 1 or 2: by finish time once either car has finished,
+ * otherwise by the gap at the last shared split; null before the first split.
+ */
+export function playerPlace(standings: Standings): 1 | 2 | null {
+  const mine = standings.player.finishTime;
+  const theirs = standings.rival.finishTime;
+  if (mine !== null || theirs !== null) {
+    if (mine === null) return 2;
+    if (theirs === null) return 1;
+    return mine <= theirs ? 1 : 2;
+  }
+  const gap = gapToRival(standings);
+  if (gap === null) return null;
+  return gap <= 0 ? 1 : 2;
+}

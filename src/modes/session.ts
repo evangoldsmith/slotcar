@@ -24,7 +24,8 @@ import { buildWorld } from '../render/world';
 import type { Hud } from '../ui/hud';
 import type { Intro, IntroKind } from '../ui/intro';
 import type { DuoHud } from '../ui/duoHud';
-import type { Results } from '../ui/results';
+import type { RaceRewardSummary, Results } from '../ui/results';
+import type { Medal } from '../progress/progression';
 import type { StartLightsView } from '../ui/startLights';
 import { formatLapTime } from '../ui/format';
 import type { Sound } from '../audio/sound';
@@ -59,8 +60,8 @@ export interface TimeTrialHooks {
   info(): string;
   /** Best lap on the track so far, seconds. */
   best(): number | null;
-  /** Records a finished lap; returns a toast for any new medal, or null. */
-  lap(lapTime: number): string | null;
+  /** Records a finished lap; returns the best new medal and its toast, or null. */
+  lap(lapTime: number): { medal: Medal; toast: string } | null;
 }
 
 export interface SessionSetup {
@@ -78,7 +79,7 @@ export interface SessionSetup {
   /** Race only: the player's lane, 0 (default) or 1. */
   lane?: number;
   /** Race only: pays out the finished race and returns lines for the results card. */
-  onRaceOver?(race: Race, order: readonly RacerId[]): string[];
+  onRaceOver?(race: Race, order: readonly RacerId[]): RaceRewardSummary;
   /** A race where a second person drives the rival's car. */
   twoPlayer?: boolean;
   /** How hard the AI rival drives (default normal). */
@@ -208,8 +209,14 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
         break;
       case 'lapComplete': {
         const medal = trial && event.car === 'player' ? trial.lap(event.lapTime) : null;
-        if (medal) hud.showToast(medal);
-        else if (isHuman(event.car)) {
+        if (medal) {
+          hud.showToast(medal.toast);
+          sound.ui(medal.medal);
+        } else if (isHuman(event.car) && race.laps !== null && event.lap === race.laps - 1) {
+          // The lap just done leaves one to go.
+          hud.showToast(toastFor(event.car, 'Final lap!'));
+          sound.ui('finalLap');
+        } else if (isHuman(event.car)) {
           const label = event.isNewBest && event.lap > 1 ? 'New best ' : 'Lap ';
           hud.showToast(toastFor(event.car, label + formatLapTime(event.lapTime)), true);
         }
@@ -228,12 +235,14 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
         if (isHuman(event.car) && !race.over) hud.showToast(toastFor(event.car, 'Finish!'));
         break;
       case 'raceOver':
+        // Two players always have a winner to cheer; alone, only a win does.
+        sound.ui(twoPlayer || event.order[0] === 'player' ? 'win' : 'lose');
         results.show(
           race,
           event.order,
           names,
           twoPlayer,
-          setup.onRaceOver?.(race, event.order) ?? [],
+          setup.onRaceOver?.(race, event.order) ?? null,
         );
         break;
     }

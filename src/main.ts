@@ -10,7 +10,7 @@
 import type { Difficulty } from './sim/ai';
 import { startLoop } from './loop';
 import { DEMO_CAR_ID, GARAGE_CARS, getCar, STARTER_CAR_ID } from './sim/cars';
-import type { Build, CarDefinition } from './sim/carStats';
+import type { Build } from './sim/carStats';
 import { carWithBuild, sameBuild } from './sim/parts';
 import { createLapRecords, type LapRecords } from './sim/lapRecords';
 import type { RacerId } from './sim/timing';
@@ -18,14 +18,13 @@ import type { Race } from './sim/race';
 import type { TrackDefinition } from './sim/track';
 import { demoTrack } from './sim/tracks/demoTrack';
 import { findTrack, RACE_TRACKS } from './sim/tracks';
-import { pinewoodPark } from './sim/tracks/pinewoodPark';
 import { createGarageScene } from './render/garageScene';
 import { createView } from './render/renderer';
 import { createTitleScene } from './render/titleScene';
 import { createHud } from './ui/hud';
 import { createDuoHud } from './ui/duoHud';
 import { createIntro } from './ui/intro';
-import { createResults } from './ui/results';
+import { createResults, type RaceRewardSummary } from './ui/results';
 import { createStartLightsView } from './ui/startLights';
 import { createButtons } from './ui/buttons';
 import { createGarage } from './ui/garage';
@@ -58,12 +57,8 @@ const settings = loadSettings();
 view.setAdaptiveResolution(settings.graphics === 'performance');
 const results = createResults({
   raceAgain: () => restart(),
-  openGarage() {
-    // Leave the finished race behind: back from the garage is a fresh grid.
-    restart();
-    openGarage();
-  },
   openMenu: () => showTitle(),
+  sound: (name) => sound.ui(name),
 });
 const deps = {
   view,
@@ -134,27 +129,29 @@ function startTestDrive(pick: Pick, build?: Build): void {
   });
 }
 
-/** Coins and any track opened by a finished one-player race, as results-card lines. */
+/** Pays a finished one-player race; returns the coins and highlights for the results card. */
 function payRace(
   trackId: string,
   difficulty: Difficulty,
   carClass: CarClassId,
   race: Race,
   order: readonly RacerId[],
-): string[] {
+): RaceRewardSummary {
   const won = order[0] === 'player';
   const cleanLaps = race.standings.player.cleanLaps;
-  const reward = progress.recordRace(trackId, { won, cleanLaps, difficulty, carClass });
-  const lines = [`+${formatCoins(reward.coins)} · you have ${formatCoins(progress.coins)}`];
-  for (const id of reward.openedTracks) {
-    lines.push(`New track open: ${RACE_TRACKS.find((t) => t.id === id)?.name ?? id}!`);
-  }
+  const bestLap = race.timing.cars.player.bestLap;
+  const reward = progress.recordRace(trackId, { won, cleanLaps, difficulty, carClass, bestLap });
+  const banners: string[] = [];
+  if (reward.newBestLap) banners.push(`New best lap: ${formatLapTime(bestLap)}!`);
+  for (const id of reward.openedClasses) banners.push(`Class ${id} cars can now be bought!`);
   if (reward.stageWin) {
     const stage = progress.stage(carClass);
-    lines.push(`Class ${carClass} stage: ${stage.won.length} of ${stage.tracks.length} tracks won`);
+    banners.push(`Class ${carClass} stage: ${stage.won.length} of ${stage.tracks.length} won`);
   }
-  for (const id of reward.openedClasses) lines.push(`Class ${id} cars can now be bought!`);
-  return lines;
+  for (const id of reward.openedTracks) {
+    banners.push(`New track open: ${RACE_TRACKS.find((t) => t.id === id)?.name ?? id}!`);
+  }
+  return { coins: reward.coins, balance: progress.coins, banners };
 }
 
 function startQuickRace(choice: QuickRaceChoice): void {
@@ -189,13 +186,9 @@ function targetsLine(times: MedalTimes): string {
     .join(' · ');
 }
 
-/** The last time trial's track, so a car swap in the garage can return to it. */
-let lastTrialTrack: TrackDefinition | null = null;
-
 function startTimeTrial(choice: TimeTrialChoice): void {
   const track = choice.track;
   const player = fitted(choice.player);
-  lastTrialTrack = track;
   // Medal times scale to the class of the player's car.
   const times =
     track.kind === 'path' && track.data.timeTrial
@@ -234,25 +227,12 @@ function startTimeTrial(choice: TimeTrialChoice): void {
         );
         const top = reward.medals[reward.medals.length - 1];
         if (!top) return null;
-        return `${MEDAL_ICONS[top]} ${MEDAL_NAMES[top]}! +${formatCoins(reward.coins)}`;
+        return {
+          medal: top,
+          toast: `${MEDAL_ICONS[top]} ${MEDAL_NAMES[top]}! +${formatCoins(reward.coins)}`,
+        };
       },
     },
-  });
-}
-
-/** A one-player race with this car (from the garage). */
-function raceWith(car: CarDefinition): void {
-  const track =
-    lastQuickRace && progress.isTrackOpen(lastQuickRace.track.id)
-      ? lastQuickRace.track
-      : pinewoodPark;
-  startQuickRace({
-    twoPlayer: false,
-    track,
-    players: [{ car, paint: paints.get(car) }],
-    difficulty: lastQuickRace?.difficulty ?? 'normal',
-    laps: lastQuickRace?.laps ?? track.laps,
-    lane: lastQuickRace?.lane ?? 0,
   });
 }
 
@@ -289,8 +269,12 @@ const menus = createMenus(GARAGE_CARS, RACE_TRACKS, paints, progress, {
   },
 });
 
+/**
+ * The garage opens from the title, or from the test track it leads to; a
+ * race or time trial has to be left for the menu first.
+ */
 function openGarage(): void {
-  if (garage.isOpen) return;
+  if (garage.isOpen || (session && session.kind !== 'testDrive')) return;
   input.clear();
   menus.hide();
   garage.open(session?.player.car.id ?? lastQuickRace?.players[0].car.id ?? STARTER_CAR_ID);
@@ -298,7 +282,8 @@ function openGarage(): void {
 
 /**
  * Leaves the garage: back to the title if it was opened from there, else back
- * to the paused session unless the car or its paint changed.
+ * to the paused test drive, restarted in the new car if the car, its paint or
+ * its parts changed.
  */
 function closeGarage(): void {
   if (!garage.isOpen) return;
@@ -313,11 +298,7 @@ function closeGarage(): void {
     car.id === session.player.car.id &&
     samePaint(paints.get(car), session.player.paint) &&
     sameBuild(progress.build(car), session.player.car.build ?? {});
-  if (unchanged) return;
-  if (session.kind === 'race' && progress.ownsCar(car) && !session.twoPlayer) raceWith(car);
-  else if (session.kind === 'timeTrial' && progress.ownsCar(car) && lastTrialTrack) {
-    startTimeTrial({ track: lastTrialTrack, player: { car, paint: paints.get(car) } });
-  } else startTestDrive({ car, paint: paints.get(car) });
+  if (!unchanged) startTestDrive({ car, paint: paints.get(car) });
 }
 
 const garage = createGarage(GARAGE_CARS, paints, progress, {
@@ -328,11 +309,14 @@ const garage = createGarage(GARAGE_CARS, paints, progress, {
     input.clear();
     startTestDrive({ car, paint: paints.get(car) }, build);
   },
+  // Race opens the quick race menu with this car picked.
   race(car) {
     garage.close();
     input.clear();
-    raceWith(car);
+    showTitle();
+    menus.showQuickRace(car);
   },
+  sound: (name) => sound.ui(name),
   close: closeGarage,
 });
 
@@ -371,6 +355,20 @@ const buttons = createButtons({
     toggleSound();
   },
 });
+
+// Every menu button, tab and choice clicks. The capture phase hears clicks the
+// garage stops; the sound waits a tick so a button that plays its own sound
+// (fitting a part, buying a car) goes first and the click stays quiet.
+document.addEventListener(
+  'click',
+  (e) => {
+    const target = e.target instanceof Element ? e.target : null;
+    if (!target?.closest('button, [role="tab"], [role="radio"]')) return;
+    sound.unlock();
+    setTimeout(() => sound.ui('click'), 0);
+  },
+  { capture: true },
+);
 
 const input = createInput({
   press: () => sound.unlock(),

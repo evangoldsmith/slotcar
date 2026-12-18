@@ -5,10 +5,10 @@
 
 import type { CarPaint } from '../sim/carStats';
 import type { Race } from '../sim/race';
-import { gapToRival } from '../sim/standings';
+import { gapToRival, playerPlace } from '../sim/standings';
 import { currentLapTime, type RacerId } from '../sim/timing';
 import { byId } from './dom';
-import { formatGap, formatLapTime } from './format';
+import { formatGap, formatLapTime, formatPlace } from './format';
 
 export interface DuoHud {
   /** Shows the HUD for two players with these names and paints, or hides it (null). */
@@ -46,6 +46,7 @@ export function createDuoHud(): DuoHud {
     update(race, held, stacked) {
       root.classList.toggle('stacked', stacked);
       const gap = gapToRival(race.standings);
+      const firstPlace = playerPlace(race.standings);
       ids.forEach((id, i) => {
         const car = id === 'player' ? race.player : race.rival;
         if (!car) return;
@@ -56,7 +57,14 @@ export function createDuoHud(): DuoHud {
         set(parts[i].time, formatLapTime(finish ?? currentLapTime(race.timing, id)));
         // The gap is player 1's; player 2 sees it the other way round.
         const ownGap = gap === null ? null : id === 'player' ? gap : -gap;
-        set(parts[i].info, 'Gap ' + formatGap(ownGap) + ' · Offs ' + race.timing.cars[id].deslots);
+        const place =
+          firstPlace === null
+            ? ''
+            : formatPlace(id === 'player' ? firstPlace : 3 - firstPlace) + ' · ';
+        set(
+          parts[i].info,
+          place + 'Gap ' + formatGap(ownGap) + ' · Offs ' + race.timing.cars[id].deslots,
+        );
         goButtons[i].classList.toggle('on', held[i]);
       });
     },

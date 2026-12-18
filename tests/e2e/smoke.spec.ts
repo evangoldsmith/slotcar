@@ -174,6 +174,10 @@ test('a one-lap race on the demo circuit ends on the results card', async ({ pag
   await page.goto('/?track=demo-circuit&laps=1');
   await startQuickRace(page);
   await expect(page.locator('#lapN')).toHaveText('LAP 1/1');
+  // The garage is reached from the menu, not from a race.
+  await expect(page.locator('#bGarage')).toBeHidden();
+  await page.keyboard.press('KeyG');
+  await expect(page.locator('#garage')).toBeHidden();
   await startFromLights(page);
   const results = page.locator('#results');
   // Hold, lifting now and then for the corners, until the results appear.
@@ -185,8 +189,8 @@ test('a one-lap race on the demo circuit ends on the results card', async ({ pag
   }
   await expect(results).toBeVisible();
   await expect(page.locator('.results-row')).toHaveCount(2);
-  await expect(page.locator('#resultsTitle')).toHaveText(/You win!|2nd place/);
-  await expect(page.locator('.results-notes .reward').first()).toContainText('coins');
+  await expect(page.locator('#resultsTitle')).toHaveText(/You win!|So close!/);
+  await expect(page.locator('#resultsBalance')).toContainText('coins');
 
   await page.getByRole('button', { name: 'Race again' }).click();
   await expect(results).toBeHidden();
@@ -323,7 +327,7 @@ test('parts are bought, fitted and kept per car', async ({ page }) => {
   await expect(garage.getByRole('button', { name: 'Buy the car first' })).toBeDisabled();
 
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('flatout.save') ?? '{}'));
-  expect(saved.version).toBe(4);
+  expect(saved.version).toBe(5);
   expect(saved.parts['civic-type-r']).toEqual({
     owned: ['street-tune'],
     fitted: { engine: 'street-tune' },
@@ -396,9 +400,10 @@ test('a new player has locked tracks and cars, and a won class B stage opens the
   await garage.getByRole('button', { name: 'Buy for 2,000 coins' }).click();
   await expect(garage.getByRole('button', { name: /^Race/ })).toBeEnabled();
   await expect(garage.locator('.coin-badge')).toContainText('500');
-  await page.keyboard.press('Escape');
 
-  await page.getByRole('button', { name: 'Quick race' }).click();
-  await page.getByRole('radio', { name: /M3/ }).click();
+  // Race opens quick race setup with the M3 already picked.
+  await garage.getByRole('button', { name: /^Race/ }).click();
+  await expect(garage).toBeHidden();
+  await expect(page.getByRole('radio', { name: /M3/ })).toHaveAttribute('aria-checked', 'true');
   await expect(page.locator('.start-btn')).toBeEnabled();
 });

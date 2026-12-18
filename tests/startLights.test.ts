@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { aiWantsThrottle, buildSpeedProfile } from '../src/sim/ai';
 import { DEMO_CAR_ID, getCar } from '../src/sim/cars';
 import { createRace, PLAYER_LANE, type Race, type RaceEvent } from '../src/sim/race';
-import { gapToRival } from '../src/sim/standings';
+import { gapToRival, playerPlace } from '../src/sim/standings';
 import { pinewoodPark } from '../src/sim/tracks/pinewoodPark';
 import {
   JUMP_START_PENALTY,
@@ -186,5 +186,17 @@ describe('gap', () => {
     const gap = gapToRival(race.standings) ?? 0;
     const { player, rival } = race.standings;
     expect(gap).toBeCloseTo((player.finishTime ?? 0) - (rival.finishTime ?? 0), 1);
+  });
+});
+
+describe('place', () => {
+  it('is unknown before the first split, then matches the finishing order', () => {
+    const race = lightsRace(3, 1);
+    expect(playerPlace(race.standings)).toBeNull();
+    toGreen(race);
+    driveToFinish(race);
+    const { player, rival } = race.standings;
+    const expected = (player.finishTime ?? 0) <= (rival.finishTime ?? 0) ? 1 : 2;
+    expect(playerPlace(race.standings)).toBe(expected);
   });
 });

@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import type { LivingRoomScenery } from '../../sim/themes/livingRoomData';
 import type { TrackData } from '../../sim/trackData';
 import { worldRect } from './roomPlan';
-import { ellipsoid, matte, part, put, shadowed, shiny, softBox } from './softShapes';
+import { ellipsoid, matte, part, put, shadowed, shiny, softBox } from '../softShapes';
 
 const ARM_WIDTH = 5.2;
 const LEG_HEIGHT = 1.6;

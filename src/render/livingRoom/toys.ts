@@ -7,7 +7,7 @@ import { createRng } from '../../sim/rng';
 import type { LivingRoomScenery } from '../../sim/themes/livingRoomData';
 import type { TrackData } from '../../sim/trackData';
 import { worldPoint, worldRect } from './roomPlan';
-import { ellipsoid, matte, part, put, shadowed, shiny, softBox } from './softShapes';
+import { ellipsoid, matte, part, put, shadowed, shiny, softBox } from '../softShapes';
 
 const TOY_BOX_HEIGHT = 6.4;
 /** The lid is hinged at the back and stands open this far, radians. */

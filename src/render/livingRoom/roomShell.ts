@@ -9,7 +9,7 @@ import { mergeBufferGeometries } from 'three/examples/jsm/utils/BufferGeometryUt
 import type { LivingRoomScenery, WallSide } from '../../sim/themes/livingRoomData';
 import type { TrackData } from '../../sim/trackData';
 import { roomHalfSize, worldRect } from './roomPlan';
-import { canvasTexture, matte, part, put, shiny } from './softShapes';
+import { canvasTexture, matte, part, put, shiny } from '../softShapes';
 
 const WALL_THICKNESS = 1.4;
 const SKIRTING_HEIGHT = 1.8;

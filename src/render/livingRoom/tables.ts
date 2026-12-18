@@ -7,7 +7,7 @@ import type { MapPoint } from '../../sim/path';
 import type { LivingRoomScenery } from '../../sim/themes/livingRoomData';
 import type { TrackData } from '../../sim/trackData';
 import { worldPoint, worldRect } from './roomPlan';
-import { canvasTexture, matte, part, put, shiny, softBox } from './softShapes';
+import { canvasTexture, matte, part, put, shiny, softBox } from '../softShapes';
 
 const TABLE_TOP_THICKNESS = 1.2;
 const SHELF_HEIGHT = 2.2;

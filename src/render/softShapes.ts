@@ -1,7 +1,7 @@
-// Building blocks for the Living Room's furniture: soft-edged boxes for
-// upholstery and wood, the matte and shiny materials, a canvas texture
-// helper and a way to place a mesh in a group. Furniture uses smooth
-// shading so cushions read as soft, unlike the flat-shaded outdoor tracks.
+// Building blocks for soft, rounded models (the Living Room's furniture and
+// Theme Park's rides): soft-edged boxes, matte and shiny materials, a
+// canvas texture helper, striped textures and a way to place a mesh in a
+// group. These use smooth shading, unlike the flat-shaded outdoor props.
 
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -111,4 +111,39 @@ export function ellipsoid(
   const mesh = part(new THREE.SphereGeometry(1, segments, Math.round(segments * 0.75)), material);
   mesh.scale.set(radiusX, radiusY, radiusZ);
   return mesh;
+}
+
+/** Alternating stripes of two colors, `count` in all, running across or down. */
+export function stripeTexture(
+  first: string,
+  second: string,
+  count: number,
+  vertical: boolean,
+): THREE.CanvasTexture {
+  return canvasTexture(256, 64, (c, w, h) => {
+    for (let i = 0; i < count; i++) {
+      c.fillStyle = i % 2 ? second : first;
+      if (vertical) c.fillRect((i * w) / count, 0, w / count + 1, h);
+      else c.fillRect(0, (i * h) / count, w, h / count + 1);
+    }
+  });
+}
+
+/** A text sign: `text` centered in `color` on `background`. */
+export function signTexture(
+  text: string,
+  background: string,
+  color: string,
+  width = 512,
+  height = 72,
+): THREE.CanvasTexture {
+  return canvasTexture(width, height, (c, w, h) => {
+    c.fillStyle = background;
+    c.fillRect(0, 0, w, h);
+    c.fillStyle = color;
+    c.font = `bold ${Math.round(h * 0.62)}px sans-serif`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(text, w / 2, h / 2 + 2);
+  });
 }

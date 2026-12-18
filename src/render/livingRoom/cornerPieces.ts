@@ -8,7 +8,7 @@ import type { MapPoint } from '../../sim/path';
 import type { LivingRoomScenery } from '../../sim/themes/livingRoomData';
 import type { TrackData } from '../../sim/trackData';
 import { worldPoint, worldRect } from './roomPlan';
-import { ellipsoid, matte, part, put, shadowed, shiny, softBox } from './softShapes';
+import { ellipsoid, matte, part, put, shadowed, shiny, softBox } from '../softShapes';
 
 const CHAIR_LEG_HEIGHT = 1.4;
 const CHAIR_BASE_HEIGHT = 4.2;

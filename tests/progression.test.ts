@@ -156,3 +156,29 @@ describe('save data', () => {
     expect(loaded.paints).toEqual({});
   });
 });
+
+describe('the path from the Civic to the 911', () => {
+  it('lets a new player buy the M2 and then the 911 from race coins', () => {
+    const progress = progressOf(fresh());
+    const m2 = getCar('m2');
+    const porsche = getCar('911');
+    // A new player who wins on Normal with three clean laps, and loses every third race.
+    const races: number[] = [];
+    let race = 0;
+    for (const car of [m2, porsche]) {
+      while (!progress.buyCar(car)) {
+        race++;
+        progress.recordRace('pinewood-park', {
+          won: race % 3 !== 0,
+          cleanLaps: 3,
+          difficulty: 'normal',
+        });
+        expect(race).toBeLessThan(40);
+      }
+      races.push(race);
+    }
+    expect(progress.ownsCar(m2) && progress.ownsCar(porsche)).toBe(true);
+    // Five-lap races at Pinewood (about 1.5 minutes each): the M2 after 5, the 911 after 15.
+    expect(races).toEqual([5, 15]);
+  });
+});

@@ -1,5 +1,5 @@
 {
-  "buildPointLimit": 3,
+  "upgradeLimit": 3,
   "slots": [
     {
       "id": "engine",

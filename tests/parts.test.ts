@@ -8,7 +8,7 @@ import { newSave, type SaveData } from '../src/save/saveData';
 import { carPhysics } from '../src/sim/carStats';
 import { getCar, STARTER_CAR_ID } from '../src/sim/cars';
 import {
-  buildPoints,
+  upgradeCount,
   buildStats,
   carWithBuild,
   isBuildAllowed,
@@ -36,7 +36,7 @@ describe('parts catalog', () => {
     expect(PARTS.slots.map((s) => s.id)).toEqual([...SLOT_IDS]);
     const ids = PARTS.slots.flatMap((s) => s.parts.map((p) => p.id));
     expect(new Set(ids).size).toBe(ids.length);
-    expect(PARTS.buildPointLimit).toBe(3);
+    expect(PARTS.upgradeLimit).toBe(3);
     for (const part of PARTS.slots.flatMap((s) => s.parts)) {
       const { speed, acceleration, handling } = part.effect;
       // Every part trades: something goes down, and it adds at most 2 points net.
@@ -62,19 +62,26 @@ describe('builds', () => {
   it('adds each part to the stats and keeps them within 1 to 10', () => {
     const hotHatch = { engine: 'street-tune', gearbox: 'short-gears', weight: 'stripped-interior' };
     expect(buildStats(civic.stats, hotHatch)).toEqual({ speed: 3, acceleration: 9, handling: 6 });
-    expect(buildPoints(hotHatch)).toBe(3);
+    expect(upgradeCount(hotHatch)).toBe(3);
     const tamed = { aero: 'big-wing', tires: 'racing-slicks' };
     expect(buildStats(porsche.stats, tamed)).toEqual({ speed: 8, acceleration: 7, handling: 10 });
     // The 911's speed is already 10: more is wasted, not over the top.
     expect(buildStats(porsche.stats, { engine: 'race-engine' }).speed).toBe(10);
   });
 
-  it('allows at most +3 points', () => {
-    expect(isBuildAllowed({ engine: 'race-engine', suspension: 'coilovers' })).toBe(true);
+  it('allows at most 3 upgrades, whatever their trade', () => {
     expect(
       isBuildAllowed({ engine: 'race-engine', suspension: 'coilovers', aero: 'big-wing' }),
+    ).toBe(true);
+    expect(
+      isBuildAllowed({
+        engine: 'race-engine',
+        suspension: 'coilovers',
+        aero: 'big-wing',
+        tires: 'racing-slicks',
+      }),
     ).toBe(false);
-    expect(PARTS.buildPointLimit).toBe(3);
+    expect(PARTS.upgradeLimit).toBe(3);
   });
 
   it('gives a built car new physics and leaves an empty build alone', () => {

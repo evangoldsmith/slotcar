@@ -8,7 +8,7 @@
 
 import type { Build, CarDefinition, CarPaint } from '../sim/carStats';
 import {
-  buildPoints,
+  upgradeCount,
   buildStats,
   carWithBuild,
   findPart,
@@ -139,7 +139,7 @@ export function createGarage(
     };
     if (target === fitted) return disable(part ? `${part.name} fitted` : 'Stock part fitted');
     if (!progress.ownsCar(selected)) return disable('Buy the car first');
-    if (!allowed) return disable(`Over the +${PARTS.buildPointLimit} limit`);
+    if (!allowed) return disable(`${PARTS.upgradeLimit} upgrades at most`);
     if (owned) {
       action.textContent = target === null ? 'Fit the stock part' : `Fit ${name}`;
       return action;
@@ -186,8 +186,12 @@ export function createGarage(
     list.setAttribute('role', 'tablist');
     list.setAttribute('aria-label', 'Cars');
     for (const car of cars) {
-      const points = buildPoints(progress.build(car));
-      const note = progress.ownsCar(car) ? (points ? `Owned · +${points}` : 'Owned') : null;
+      const points = upgradeCount(progress.build(car));
+      const note = progress.ownsCar(car)
+        ? points
+          ? `Owned · ${points} upgrade${points === 1 ? '' : 's'}`
+          : 'Owned'
+        : null;
       const lock = classLockText(car, progress) ?? formatCoins(progress.price(car) ?? 0);
       const badge = classBadge(fittedRating(car, progress));
       list.append(carCard(car, badge, note, lock, car === selected, () => select(car)));
@@ -211,9 +215,9 @@ export function createGarage(
         buildStats(selected.stats, preview),
         previewCar,
         {
-          now: buildPoints(fitted),
-          next: buildPoints(preview),
-          limit: PARTS.buildPointLimit,
+          now: upgradeCount(fitted),
+          next: upgradeCount(preview),
+          limit: PARTS.upgradeLimit,
         },
         {
           now: classBadge(ratingNow),

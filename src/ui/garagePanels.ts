@@ -112,7 +112,7 @@ export function statsCard(
     card.append(row);
   }
   const pointsRow = element('div', 'g-points');
-  pointsRow.append(element('span', 'g-points-label', 'Build points'));
+  pointsRow.append(element('span', 'g-points-label', 'Upgrades'));
   const pips = element('span', 'g-pips');
   for (let i = 0; i < points.limit; i++) {
     const kind =
@@ -128,8 +128,8 @@ export function statsCard(
   const over = points.next > points.limit;
   const text =
     points.next === points.now
-      ? `+${points.now} of +${points.limit} used`
-      : `+${points.now} → +${points.next} of +${points.limit}` + (over ? ': too many' : '');
+      ? `${points.now} of ${points.limit} fitted`
+      : `${points.now} → ${points.next} of ${points.limit}` + (over ? ': too many' : '');
   pointsRow.append(pips, element('span', 'g-points-text' + (over ? ' over' : ''), text));
   card.append(pointsRow);
   return card;

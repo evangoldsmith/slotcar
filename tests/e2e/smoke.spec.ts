@@ -311,7 +311,7 @@ test('parts are bought, fitted and kept per car', async ({ page }) => {
   await garage.getByRole('radio', { name: /Street tune/ }).click();
   // The preview shows the change before anything is bought.
   await expect(speed).toHaveAttribute('aria-label', 'Speed 4 of 10');
-  await expect(garage.locator('.g-points-text')).toHaveText('+0 → +1 of +3');
+  await expect(garage.locator('.g-points-text')).toHaveText('0 → 1 of 3');
   await garage.getByRole('button', { name: 'Buy and fit · 600 coins' }).click();
   await expect(garage.locator('.coin-badge')).toContainText('1,400');
   await expect(garage.getByRole('button', { name: 'Street tune fitted' })).toBeDisabled();

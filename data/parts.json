@@ -77,7 +77,7 @@
           "name": "Coilovers",
           "blurb": "Lowered and flat through corners, with wheelspin off the line.",
           "effect": { "speed": 0, "acceleration": -1, "handling": 2 },
-          "price": 900
+          "price": 1100
         },
         {
           "id": "soft-raised",
@@ -97,7 +97,7 @@
           "name": "Stripped interior",
           "blurb": "Lighter and quicker, with less weight holding it in the slot.",
           "effect": { "speed": 0, "acceleration": 2, "handling": -1 },
-          "price": 800
+          "price": 500
         },
         {
           "id": "ballast",

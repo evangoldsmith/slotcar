@@ -38,12 +38,12 @@ export function classBelow(carClass: CarClass): CarClass | null {
   return index > 0 ? CAR_CLASSES[index - 1] : null;
 }
 
-/** Why a car can't be bought yet, e.g. "Win class B first", or null if its class is open. */
+/** Why a car can't be bought yet, e.g. "Win class B", or null if its class is open. */
 export function classLockText(car: CarDefinition, progress: Progress): string | null {
   const { carClass } = rated(car);
   const below = classBelow(carClass);
   if (!below || progress.isClassOpen(carClass.id)) return null;
-  return `Win class ${below.id} first`;
+  return `Win class ${below.id}`;
 }
 
 /** How far the class below's stage has got, e.g. "Win every track in a class B car: 1 of 3 won". */

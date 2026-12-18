@@ -1,0 +1,37 @@
+# M6 notes: polish
+
+## Sounds (`src/audio/uiSounds.ts`)
+
+All synthesized with Web Audio, like the crash and start beeps; every pitch, timing and level is a
+named constant at the top of the file. `sound.ui(name)` plays one; mute silences them all.
+
+- **click**: every menu button, tab and choice (one capture-phase listener in `main.ts`). A click
+  right after another menu sound is dropped, so a button with its own sound doesn't click too.
+- **install**: an impact wrench (motor whine, hammering rattle, ratchet clicks) when a part is
+  fitted or removed; **purchase** (coin chime) first when the part is bought, and for a car.
+- **win / lose**: a fanfare or two falling notes when a race ends (two players always cheer).
+- **bronze / silver / gold**: one, two or three bells for a new time-trial medal.
+- **finalLap**: two bells with the "Final lap!" toast.
+- **tick / banner**: the results card's coin count-up and banner whooshes.
+
+## Results card (`src/ui/results.ts`)
+
+Place badge and title, finishing order, tiles (best lap, clean laps, offs or jump start), then the
+coins count up from 0 with ticks and land on a chime, then banners slide in: new best lap, class
+opened, class stage progress, new track, fastest lap of the race, clean race. `payRace` in
+`main.ts` returns a `RaceRewardSummary` (coins, balance, banners) instead of text lines. Reduced
+motion skips the count and the slides.
+
+Save version 5 adds `raceBests` (best one-player race lap per track) for the new-best banner. The
+first race on a track sets the record without a banner.
+
+## Race HUD
+
+A P1/P2 badge (gold while leading, pops on a change) from `playerPlace` in `src/sim/standings.ts`,
+and a gap chip, green ahead and red behind, that freezes to the final margin once both cars have
+finished. Two-player cards show each player's place. The info line is only shown outside races.
+
+## Garage
+
+Previewing a part animates the stats card: gained pips grow in one by one, pips that would be lost
+pulse, changed values pop, and the class row shows a +/− rating chip.

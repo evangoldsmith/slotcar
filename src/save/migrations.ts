@@ -44,10 +44,14 @@ const addParts = (save: Json): Json => ({ ...save, version: 3, parts: {} });
 /** Version 3 to 4: car classes arrive; no class stage is won yet. */
 const addClassWins = (save: Json): Json => ({ ...save, version: 4, classWins: {} });
 
+/** Version 4 to 5: race best laps are kept; none are set yet. */
+const addRaceBests = (save: Json): Json => ({ ...save, version: 5, raceBests: {} });
+
 const STEPS: Record<number, (save: Json) => Json> = {
   1: renameCars,
   2: addParts,
   3: addClassWins,
+  4: addRaceBests,
 };
 
 /**

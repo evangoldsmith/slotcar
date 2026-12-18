@@ -132,6 +132,8 @@ export interface RaceOutcome {
   difficulty: Difficulty;
   /** The class of the player's car (parts included), which sets the rival. */
   carClass: CarClassId;
+  /** The player's best lap in the race, seconds, or null if no lap was finished. */
+  bestLap?: number | null;
 }
 
 /** Coins for a one-player race. */

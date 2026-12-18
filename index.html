@@ -26,9 +26,17 @@
     <!-- The WebGL canvas is inserted first in <body> by src/render/scene.ts. -->
     <div class="hud">
       <div class="tl card">
-        <div class="lap"><b id="lapN">LAP 1</b><span id="cur">0:00.00</span></div>
-        <div class="sub"><span id="best">Best –</span><span id="last">Last –</span></div>
-        <div class="sub"><span id="offs">Offs 0</span><span id="rival">Rival lap 1</span></div>
+        <div class="lap-main">
+          <span class="pos" id="pos" hidden>P1</span>
+          <div class="lap-col">
+            <div class="lap"><b id="lapN">LAP 1</b><span id="cur">0:00.00</span></div>
+            <div class="gap-chip" id="gapChip" hidden></div>
+          </div>
+        </div>
+        <div class="sub">
+          <span id="best">Best –</span><span id="last">Last –</span><span id="offs">Offs 0</span>
+        </div>
+        <div class="sub" id="infoRow"><span id="rival"></span></div>
       </div>
       <div class="tr">
         <button class="ui-btn" id="bMenu" aria-label="Menu" title="Menu (Esc)">
@@ -174,9 +182,18 @@
     </div>
     <div class="results" id="results" hidden>
       <div class="card">
-        <h2 id="resultsTitle">You win!</h2>
+        <div class="results-head">
+          <span class="results-place" id="resultsPlace">1st</span>
+          <h2 id="resultsTitle">You win!</h2>
+        </div>
         <div id="resultsTable"></div>
-        <div class="results-notes" id="resultsNotes"></div>
+        <div class="results-tiles" id="resultsTiles"></div>
+        <div class="results-coins" id="resultsCoins">
+          <span class="coin" aria-hidden="true"></span>
+          <b id="resultsCoinAmount">+0</b>
+          <span class="results-balance" id="resultsBalance"></span>
+        </div>
+        <div class="results-banners" id="resultsBanners"></div>
         <div class="results-buttons">
           <button id="rAgain">Race again</button>
           <button id="rGarage">Garage</button>

@@ -185,8 +185,8 @@ test('a one-lap race on the demo circuit ends on the results card', async ({ pag
   }
   await expect(results).toBeVisible();
   await expect(page.locator('.results-row')).toHaveCount(2);
-  await expect(page.locator('#resultsTitle')).toHaveText(/You win!|2nd place/);
-  await expect(page.locator('.results-notes .reward').first()).toContainText('coins');
+  await expect(page.locator('#resultsTitle')).toHaveText(/You win!|So close!/);
+  await expect(page.locator('#resultsBalance')).toContainText('coins');
 
   await page.getByRole('button', { name: 'Race again' }).click();
   await expect(results).toBeHidden();
@@ -323,7 +323,7 @@ test('parts are bought, fitted and kept per car', async ({ page }) => {
   await expect(garage.getByRole('button', { name: 'Buy the car first' })).toBeDisabled();
 
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('flatout.save') ?? '{}'));
-  expect(saved.version).toBe(4);
+  expect(saved.version).toBe(5);
   expect(saved.parts['civic-type-r']).toEqual({
     owned: ['street-tune'],
     fitted: { engine: 'street-tune' },

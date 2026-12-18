@@ -81,6 +81,57 @@ canvas {
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
 }
+.lap-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lap-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+/* The race place: a round badge, gold while leading, that pops when it changes. */
+.pos {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #e2dccf;
+  font-weight: 700;
+  font-size: 20px;
+  box-shadow: inset 0 -4px 0 rgba(29, 36, 51, 0.15);
+}
+.pos[hidden],
+.gap-chip[hidden],
+.sub[hidden] {
+  display: none;
+}
+.pos.first {
+  background: #ffc93c;
+  box-shadow:
+    inset 0 0 0 3px #ffe08a,
+    inset 0 -4px 0 #d99a0b;
+}
+.pos.bump {
+  animation: results-pop 0.4s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.gap-chip {
+  margin-top: 2px;
+  padding: 1px 9px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: #ffe1de;
+  color: #c2362b;
+}
+.gap-chip.ahead {
+  background: #dff3e2;
+  color: #2f8a3e;
+}
 .sub {
   font-size: 13px;
   font-weight: 500;
@@ -341,14 +392,46 @@ body.mode-duo .lights {
   display: none;
 }
 .results .card {
-  width: min(380px, 100%);
+  width: min(420px, 100%);
   padding: 20px 22px;
   text-align: center;
   box-shadow: 0 6px 0 rgba(29, 36, 51, 0.2);
 }
-.results h2 {
+.results .card {
+  overflow: hidden;
+}
+.results-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
   margin: 0 0 12px;
-  font-size: 36px;
+  animation: results-pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+}
+.results-place {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: #e2dccf;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 20px;
+  box-shadow: inset 0 -4px 0 rgba(29, 36, 51, 0.15);
+}
+.results.won .results-place {
+  background: #ffc93c;
+  box-shadow:
+    inset 0 0 0 4px #ffe08a,
+    inset 0 -5px 0 #d99a0b;
+}
+.results h2 {
+  margin: 0;
+  font-size: 34px;
+  color: var(--ink);
+}
+.results.won h2 {
   color: var(--red);
 }
 .results-row {
@@ -356,12 +439,22 @@ body.mode-duo .lights {
   grid-template-columns: 44px 1fr auto 64px;
   gap: 8px;
   align-items: baseline;
-  padding: 6px 0;
+  padding: 6px 10px;
   text-align: left;
-  border-top: 1px solid rgba(29, 36, 51, 0.12);
+  border-radius: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.results-row + .results-row {
+  margin-top: 4px;
 }
 .results-row.you {
   font-weight: 700;
+  background: #fff1d6;
+}
+.results-row .name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .results-row .place {
   color: var(--red);
@@ -371,13 +464,87 @@ body.mode-duo .lights {
   text-align: right;
   opacity: 0.7;
 }
-.results-notes {
+.results-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 12px 0 0;
+}
+.results-tile {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  padding: 6px 4px;
+  border-radius: 12px;
+  background: #f3eee2;
+}
+.results-tile .value {
+  font-weight: 700;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.results-tile .label {
+  font-size: 12px;
+  opacity: 0.7;
+}
+.results-coins {
+  display: flex;
+  align-items: center;
   justify-content: center;
-  gap: 4px 14px;
-  margin: 10px 0 14px;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin: 12px 0 0;
+  font-size: 26px;
+}
+.results-coins[hidden] {
+  display: none;
+}
+.results-coins b {
+  font-variant-numeric: tabular-nums;
+  min-width: 2.6em;
+  text-align: left;
+}
+.results-coins.done .coin {
+  animation: coin-flip 0.5s ease-out;
+}
+.results-balance {
+  flex-basis: 100%;
   font-size: 14px;
+  opacity: 0.7;
+}
+.results-banners {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0 14px;
+}
+.results-banner {
+  padding: 7px 12px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 700;
+  font-size: 15px;
+  animation: banner-in 0.4s cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
+}
+.results-banner:first-child {
+  background: var(--red);
+}
+@keyframes results-pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+@keyframes banner-in {
+  from {
+    transform: translateX(-110%);
+    opacity: 0;
+  }
+}
+@keyframes coin-flip {
+  50% {
+    transform: scaleX(0.1) translateY(-4px);
+  }
 }
 .results-buttons {
   display: flex;
@@ -622,13 +789,6 @@ body.in-garage .intro {
   box-shadow:
     inset 0 0 0 2px #ffe08a,
     0 1px 0 rgba(29, 36, 51, 0.25);
-}
-.results-notes .reward {
-  flex-basis: 100%;
-  text-align: center;
-  font-weight: 700;
-  font-size: 16px;
-  color: var(--ink);
 }
 
 /* ---------- car class badge ---------- */

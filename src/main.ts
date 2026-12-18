@@ -25,7 +25,7 @@ import { createTitleScene } from './render/titleScene';
 import { createHud } from './ui/hud';
 import { createDuoHud } from './ui/duoHud';
 import { createIntro } from './ui/intro';
-import { createResults } from './ui/results';
+import { createResults, type RaceRewardSummary } from './ui/results';
 import { createStartLightsView } from './ui/startLights';
 import { createButtons } from './ui/buttons';
 import { createGarage } from './ui/garage';
@@ -64,6 +64,7 @@ const results = createResults({
     openGarage();
   },
   openMenu: () => showTitle(),
+  sound: (name) => sound.ui(name),
 });
 const deps = {
   view,
@@ -134,27 +135,29 @@ function startTestDrive(pick: Pick, build?: Build): void {
   });
 }
 
-/** Coins and any track opened by a finished one-player race, as results-card lines. */
+/** Pays a finished one-player race; returns the coins and highlights for the results card. */
 function payRace(
   trackId: string,
   difficulty: Difficulty,
   carClass: CarClassId,
   race: Race,
   order: readonly RacerId[],
-): string[] {
+): RaceRewardSummary {
   const won = order[0] === 'player';
   const cleanLaps = race.standings.player.cleanLaps;
-  const reward = progress.recordRace(trackId, { won, cleanLaps, difficulty, carClass });
-  const lines = [`+${formatCoins(reward.coins)} · you have ${formatCoins(progress.coins)}`];
-  for (const id of reward.openedTracks) {
-    lines.push(`New track open: ${RACE_TRACKS.find((t) => t.id === id)?.name ?? id}!`);
-  }
+  const bestLap = race.timing.cars.player.bestLap;
+  const reward = progress.recordRace(trackId, { won, cleanLaps, difficulty, carClass, bestLap });
+  const banners: string[] = [];
+  if (reward.newBestLap) banners.push(`New best lap: ${formatLapTime(bestLap)}!`);
+  for (const id of reward.openedClasses) banners.push(`Class ${id} cars can now be bought!`);
   if (reward.stageWin) {
     const stage = progress.stage(carClass);
-    lines.push(`Class ${carClass} stage: ${stage.won.length} of ${stage.tracks.length} tracks won`);
+    banners.push(`Class ${carClass} stage: ${stage.won.length} of ${stage.tracks.length} won`);
   }
-  for (const id of reward.openedClasses) lines.push(`Class ${id} cars can now be bought!`);
-  return lines;
+  for (const id of reward.openedTracks) {
+    banners.push(`New track open: ${RACE_TRACKS.find((t) => t.id === id)?.name ?? id}!`);
+  }
+  return { coins: reward.coins, balance: progress.coins, banners };
 }
 
 function startQuickRace(choice: QuickRaceChoice): void {

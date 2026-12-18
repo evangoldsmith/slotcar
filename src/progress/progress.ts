@@ -37,6 +37,8 @@ export interface RaceReward {
   stageWin: boolean;
   /** Classes whose cars this race opened for purchase. */
   openedClasses: CarClassId[];
+  /** True if the race beat the player's earlier best race lap on the track. */
+  newBestLap: boolean;
 }
 
 /** A class's stage: the stage tracks won in it so far, out of all of them. */
@@ -165,8 +167,14 @@ export function createProgress(
       const openedClasses = CAR_CLASSES.filter((c, i) => !wasOpen[i] && this.isClassOpen(c.id)).map(
         (c) => c.id,
       );
+      const lap = outcome.bestLap ?? null;
+      const previousBest = save.raceBests[trackId];
+      const newBestLap = lap !== null && previousBest !== undefined && lap < previousBest;
+      if (lap !== null && (previousBest === undefined || lap < previousBest)) {
+        save.raceBests[trackId] = lap;
+      }
       changed();
-      return { coins, openedTracks, stageWin, openedClasses };
+      return { coins, openedTracks, stageWin, openedClasses, newBestLap };
     },
     recordTrialLap(trackId, carId, lapTime, times, build = {}) {
       const best = save.trialBests[trackId];

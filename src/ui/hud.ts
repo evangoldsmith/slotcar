@@ -1,12 +1,13 @@
-// The in-race HUD: lap card (lap, or lap n/total in a race to the finish,
-// current, best and last time, deslots, gap to the rival or ghost), speed, camera name, corner-load meter, the GO button's
+// The in-race HUD: lap card (in a race: place badge, lap n/total and a
+// coloured gap chip; current, best and last time, deslots, and an info line
+// for the ghost or the next medal), speed, camera name, corner-load meter, the GO button's
 // pressed state and pop-up toasts. On the test track it also shows the car's
 // stat card and best lap per car beside a larger meter (styled by the
 // body's mode-test class). It reads race state; it never changes it.
 
 import type { CarDefinition } from '../sim/carStats';
 import type { Race } from '../sim/race';
-import { gapToRival } from '../sim/standings';
+import { gapToRival, playerPlace } from '../sim/standings';
 import { currentLapTime } from '../sim/timing';
 import { clamp } from '../sim/math';
 import { STAT_MAX } from '../sim/tuning';
@@ -45,6 +46,10 @@ export function createHud(): Hud {
   const last = byId('last');
   const deslots = byId('offs');
   const rivalLap = byId('rival');
+  const infoRow = byId('infoRow');
+  const place = byId('pos');
+  const gapChip = byId('gapChip');
+  let shownPlace: number | null = null;
   const speed = byId('spd');
   const cameraName = byId('camName');
   const meter = byId('meter');
@@ -75,12 +80,36 @@ export function createHud(): Hud {
       best.textContent = 'Best ' + formatLapTime(bestLap);
       last.textContent = 'Last ' + formatLapTime(playerTiming.lastLap);
       deslots.textContent = 'Offs ' + playerTiming.deslots;
-      if (rival) {
-        rivalLap.textContent =
-          race.laps === null
-            ? 'Rival lap ' + (rival.laps + 1)
-            : 'Gap ' + formatGap(gapToRival(race.standings));
+      // A race to the finish shows the place and gap; otherwise the info line does the talking.
+      const racing = rival !== null && race.laps !== null;
+      const nowPlace = racing ? playerPlace(race.standings) : null;
+      place.hidden = nowPlace === null;
+      if (nowPlace !== shownPlace) {
+        if (nowPlace !== null) {
+          place.textContent = 'P' + nowPlace;
+          place.classList.toggle('first', nowPlace === 1);
+          // Replay the pop each time the place changes.
+          place.classList.remove('bump');
+          void place.offsetWidth;
+          place.classList.add('bump');
+        }
+        shownPlace = nowPlace;
       }
+      // Once both have finished, the gap is the final margin, not the cool-down lap's.
+      const mine = race.standings.player.finishTime;
+      const theirs = race.standings.rival.finishTime;
+      const gap = !racing
+        ? null
+        : mine !== null && theirs !== null
+          ? mine - theirs
+          : gapToRival(race.standings);
+      gapChip.hidden = gap === null;
+      if (gap !== null) {
+        setText(gapChip, formatGap(gap) + ' s');
+        gapChip.classList.toggle('ahead', gap <= 0);
+      }
+      infoRow.hidden = racing;
+      if (rival && !racing) setText(rivalLap, 'Rival lap ' + (rival.laps + 1));
       speed.textContent = formatSpeed(player.speed);
 
       const load = player.mode === 'tumbling' ? 0 : player.cornerLoad;

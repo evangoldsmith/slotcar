@@ -24,7 +24,7 @@ import { buildWorld } from '../render/world';
 import type { Hud } from '../ui/hud';
 import type { Intro, IntroKind } from '../ui/intro';
 import type { DuoHud } from '../ui/duoHud';
-import type { Results } from '../ui/results';
+import type { RaceRewardSummary, Results } from '../ui/results';
 import type { Medal } from '../progress/progression';
 import type { StartLightsView } from '../ui/startLights';
 import { formatLapTime } from '../ui/format';
@@ -79,7 +79,7 @@ export interface SessionSetup {
   /** Race only: the player's lane, 0 (default) or 1. */
   lane?: number;
   /** Race only: pays out the finished race and returns lines for the results card. */
-  onRaceOver?(race: Race, order: readonly RacerId[]): string[];
+  onRaceOver?(race: Race, order: readonly RacerId[]): RaceRewardSummary;
   /** A race where a second person drives the rival's car. */
   twoPlayer?: boolean;
   /** How hard the AI rival drives (default normal). */
@@ -212,6 +212,10 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
         if (medal) {
           hud.showToast(medal.toast);
           sound.ui(medal.medal);
+        } else if (isHuman(event.car) && race.laps !== null && event.lap === race.laps - 1) {
+          // The lap just done leaves one to go.
+          hud.showToast(toastFor(event.car, 'Final lap!'));
+          sound.ui('finalLap');
         } else if (isHuman(event.car)) {
           const label = event.isNewBest && event.lap > 1 ? 'New best ' : 'Lap ';
           hud.showToast(toastFor(event.car, label + formatLapTime(event.lapTime)), true);
@@ -238,7 +242,7 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
           event.order,
           names,
           twoPlayer,
-          setup.onRaceOver?.(race, event.order) ?? [],
+          setup.onRaceOver?.(race, event.order) ?? null,
         );
         break;
     }

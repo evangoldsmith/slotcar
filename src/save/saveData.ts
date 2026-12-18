@@ -1,13 +1,13 @@
 // What the game remembers between visits: coins, the cars owned, the tracks
 // open, time-trial medals and best laps per track, each car's paint and
-// parts, and the class-stage wins. A plain JSON object with a `version`, so older saves can be upgraded (see
+// parts, the class-stage wins and the best race lap per track. A plain JSON object with a `version`, so older saves can be upgraded (see
 // migrations.ts). Reading is forgiving: a bad field falls back to its default
 // instead of losing the whole save.
 
 import type { Build, CarPaint } from '../sim/carStats';
 import { MEDALS, type Medal } from '../progress/progression';
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 export interface TrialBest {
   carId: string;
@@ -41,6 +41,8 @@ export interface SaveData {
   parts: Record<string, CarParts>;
   /** Per class id, the stage tracks won in a car of that class. */
   classWins: Record<string, string[]>;
+  /** Best lap in a one-player race per track id, seconds. */
+  raceBests: Record<string, number>;
 }
 
 /** A fresh save: the starter car and the starting coins. */
@@ -55,6 +57,7 @@ export function newSave(starterCarId: string, startingCoins: number): SaveData {
     paints: {},
     parts: {},
     classWins: {},
+    raceBests: {},
   };
 }
 
@@ -126,5 +129,8 @@ export function readSave(json: Json, starterCarId: string, startingCoins: number
     paints: record(json.paints, paint),
     parts: record(json.parts, carParts),
     classWins: record(json.classWins, (tracks) => [...new Set(strings(tracks))]),
+    raceBests: record(json.raceBests, (lap) =>
+      typeof lap === 'number' && Number.isFinite(lap) && lap > 0 ? lap : null,
+    ),
   };
 }

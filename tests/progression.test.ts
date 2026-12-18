@@ -48,7 +48,13 @@ describe('track unlocks', () => {
         difficulty: 'hard',
         carClass: 'B',
       }),
-    ).toEqual({ coins: 600, openedTracks: [], stageWin: false, openedClasses: [] });
+    ).toEqual({
+      coins: 600,
+      openedTracks: [],
+      stageWin: false,
+      openedClasses: [],
+      newBestLap: false,
+    });
     const win = progress.recordRace('pinewood-park', {
       won: true,
       cleanLaps: 5,
@@ -160,9 +166,37 @@ describe('save data', () => {
       STARTER_CAR_ID,
       0,
     );
-    expect(loaded.version).toBe(4);
+    expect(loaded.version).toBe(5);
     expect(loaded.ownedCars).toEqual([STARTER_CAR_ID, 'm3']);
     expect(loaded.classWins).toEqual({});
+  });
+
+  it('upgrades a version 4 save with no race best laps yet', () => {
+    const loaded = migrateSave(
+      { version: 4, coins: 50, classWins: { B: ['pinewood-park'] } },
+      STARTER_CAR_ID,
+      0,
+    );
+    expect(loaded.version).toBe(5);
+    expect(loaded.classWins).toEqual({ B: ['pinewood-park'] });
+    expect(loaded.raceBests).toEqual({});
+  });
+
+  it('keeps the best race lap per track and says when it is beaten', () => {
+    const progress = createProgress(newSave(STARTER_CAR_ID, 0), () => {});
+    const race = (bestLap: number | null) =>
+      progress.recordRace('pinewood-park', {
+        won: true,
+        cleanLaps: 0,
+        difficulty: 'normal',
+        carClass: 'B',
+        bestLap,
+      }).newBestLap;
+    // The first lap sets the record without calling it new; then only a faster one is.
+    expect(race(14.2)).toBe(false);
+    expect(race(14.5)).toBe(false);
+    expect(race(null)).toBe(false);
+    expect(race(13.9)).toBe(true);
   });
 
   it('carries an M2 from a version 1 save over to the M3', () => {

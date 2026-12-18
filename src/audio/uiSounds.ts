@@ -1,16 +1,36 @@
 // Menu and reward sounds, all synthesized: a soft click for buttons, a coin
 // chime for purchases, an impact wrench for fitting parts, a fanfare for a
-// race win, a short sigh for a loss and a bell for each time-trial medal.
+// race win, a short sigh for a loss, a bell for each time-trial medal, coin
+// ticks and banner whooshes for the results card, and a chime for the final lap.
 
 /** The sounds the menus and results can ask for. */
 export type UiSoundName =
-  'click' | 'purchase' | 'install' | 'win' | 'lose' | 'bronze' | 'silver' | 'gold';
+  | 'click'
+  | 'tick'
+  | 'banner'
+  | 'finalLap'
+  | 'purchase'
+  | 'install'
+  | 'win'
+  | 'lose'
+  | 'bronze'
+  | 'silver'
+  | 'gold';
 
 /** Overall level of every menu sound, 0 to 1. */
 const UI_GAIN = 0.5;
 
 /** Button click: a quick downward sine blip, Hz, s and level. */
 const CLICK = { from: 1400, to: 700, duration: 0.05, gain: 0.18 };
+
+/** Coin tick while the results count up: a tiny high blip, Hz, s and level. */
+const TICK = { frequency: 2350, duration: 0.035, gain: 0.08 };
+
+/** Banner whoosh: a quick upward glide, Hz, s and level. */
+const WHOOSH = { from: 420, to: 1250, duration: 0.16, gain: 0.07 };
+
+/** Final lap: two quick bells, the second higher, Hz. */
+const FINAL_LAP_BELLS = [1047, 1397];
 
 /** Purchase: two bright notes a moment apart, Hz, s and level. */
 const COIN_NOTES = [988, 1319];
@@ -80,6 +100,15 @@ export function playUiSound(context: AudioContext, output: AudioNode, name: UiSo
   switch (name) {
     case 'click':
       sweep(context, bus, 'sine', CLICK.from, CLICK.to, now, CLICK.duration, CLICK.gain);
+      break;
+    case 'tick':
+      tone(context, bus, 'triangle', TICK.frequency, now, TICK.duration, TICK.gain);
+      break;
+    case 'banner':
+      sweep(context, bus, 'sine', WHOOSH.from, WHOOSH.to, now, WHOOSH.duration, WHOOSH.gain);
+      break;
+    case 'finalLap':
+      FINAL_LAP_BELLS.forEach((frequency, i) => bell(context, bus, frequency, now + i * BELL_GAP));
       break;
     case 'purchase':
       COIN_NOTES.forEach((frequency, i) =>

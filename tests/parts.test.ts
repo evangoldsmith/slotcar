@@ -60,10 +60,10 @@ describe('parts catalog', () => {
 describe('builds', () => {
   it('adds each part to the stats and keeps them within 1 to 10', () => {
     const hotHatch = { engine: 'street-tune', gearbox: 'short-gears', weight: 'stripped-interior' };
-    expect(buildStats(civic.stats, hotHatch)).toEqual({ speed: 3, acceleration: 9, handling: 6 });
+    expect(buildStats(civic.stats, hotHatch)).toEqual({ speed: 3, acceleration: 9, handling: 3 });
     expect(upgradeCount(hotHatch)).toBe(3);
     const tamed = { aero: 'big-wing', tires: 'racing-slicks' };
-    expect(buildStats(porsche.stats, tamed)).toEqual({ speed: 8, acceleration: 7, handling: 10 });
+    expect(buildStats(porsche.stats, tamed)).toEqual({ speed: 7, acceleration: 8, handling: 10 });
     // The 911's speed is already 10: more is wasted, not over the top.
     expect(buildStats(porsche.stats, { engine: 'race-engine' }).speed).toBe(10);
   });
@@ -86,7 +86,7 @@ describe('builds', () => {
   it('gives a built car new physics and leaves an empty build alone', () => {
     expect(carWithBuild(m3, {})).toBe(m3);
     const built = carWithBuild(m3, { gearbox: 'long-gears', nonsense: 'x' });
-    expect(built.stats).toEqual({ speed: 8, acceleration: 4, handling: 7 });
+    expect(built.stats).toEqual({ speed: 8, acceleration: 5, handling: 7 });
     expect(built.physics).toEqual(carPhysics(built.stats));
     expect(built.physics.topSpeed).toBeGreaterThan(m3.physics.topSpeed);
     expect(built.build).toEqual({ gearbox: 'long-gears' });

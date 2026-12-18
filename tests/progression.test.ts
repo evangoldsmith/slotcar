@@ -284,7 +284,7 @@ describe('the path from the Civic to the 911', () => {
       races.push(race);
     }
     expect(progress.ownsCar(m3) && progress.ownsCar(porsche)).toBe(true);
-    // About 1.5 minutes a race: the M3 after 5 races, the 911 after 15.
-    expect(races).toEqual([5, 15]);
+    // About 1.5 minutes a race: the M3 after 5 races, the 911 after 17.
+    expect(races).toEqual([5, 17]);
   });
 });

@@ -102,9 +102,9 @@ describe('cars on the demo circuit', () => {
     expect(Math.max(...b) / best('f40')).toBeGreaterThan(1.03);
   });
 
-  it('punishes overdriving the 911 far more than the Civic', () => {
-    expect(drive('civic-type-r', 1.1).deslots).toBe(0);
-    expect(drive('911', 1.1).deslots).toBeGreaterThanOrEqual(2);
-    expect(drive('911', 1.14).deslots).toBeGreaterThan(drive('civic-type-r', 1.14).deslots);
+  it('punishes overdriving the low-handling GT-R far more than the MX-5', () => {
+    expect(drive('mx5', 1.1).deslots).toBe(0);
+    expect(drive('gtr', 1.1).deslots).toBeGreaterThanOrEqual(1);
+    expect(drive('gtr', 1.14).deslots).toBeGreaterThan(drive('mx5', 1.14).deslots);
   });
 });

@@ -1,5 +1,5 @@
 // Builds the 3D world for a track: its surroundings (the demo's park, the
-// woods, the mountain or the town) and the track itself, with a bridge where
+// woods, the mountain, the town, the desert or the living room) and the track itself, with a bridge where
 // it crosses over (and on a street circuit, barriers, sidewalks and the tunnel). Returns
 // the scene, how far the camera must see, a step that animates the
 // scenery, and a way to free it.
@@ -10,6 +10,7 @@ import { addBridge } from './bridge';
 import { disposeObject } from './dispose';
 import { addCity, CITY_CAMERA_FAR } from './environments/city';
 import { addDesert, DESERT_CAMERA_FAR } from './environments/desert';
+import { addLivingRoom, LIVING_ROOM_CAMERA_FAR } from './environments/livingRoom';
 import { addMountain, MOUNTAIN_CAMERA_FAR } from './environments/mountain';
 import { addParkScenery, addSkyAndLights, PARK_CAMERA_FAR } from './environments/park';
 import { addWoods, WOODS_CAMERA_FAR } from './environments/woods';
@@ -55,6 +56,11 @@ export function buildWorld(track: Track): World {
     addTrackMesh(scene, track);
     addBridge(scene, track);
     cameraFar = DESERT_CAMERA_FAR;
+  } else if (definition.kind === 'path' && definition.theme === 'living') {
+    addLivingRoom(scene, definition.data);
+    addTrackMesh(scene, track);
+    addBridge(scene, track);
+    cameraFar = LIVING_ROOM_CAMERA_FAR;
   } else {
     // Same build order as the demo.
     addSkyAndLights(scene);

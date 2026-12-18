@@ -4,6 +4,7 @@
 // to 5 stars set by their seed. Everything comes from the run's seed, so a
 // field can be rebuilt exactly.
 
+import type { Personality } from '../ai';
 import { findClass, paceCarFor, type CarClassId } from '../carClass';
 import { carPhysics, type CarDefinition, type CarPaint, type CarStats } from '../carStats';
 import { createRng, deriveSeed, type Rng } from '../rng';
@@ -43,6 +44,8 @@ export interface CupDriver {
   build: RivalBuild | null;
   /** Rival skill, 1 to 5 stars; 0 for the player. */
   stars: number;
+  /** How a rival takes corners; balanced for the player (only used when the player is simulated). */
+  personality: Personality;
 }
 
 export interface PlayerEntry {
@@ -121,6 +124,7 @@ export function createField(
         paint: player.paint,
         build: null,
         stars: 0,
+        personality: 'balanced',
       });
       continue;
     }
@@ -135,7 +139,7 @@ export function createField(
       number,
     };
     const stats = buildStats(pace, build);
-    const { name, nickname } = names[rivalIndex];
+    const { name, nickname, personality } = names[rivalIndex];
     drivers.push({
       seed: seedNumber,
       name,
@@ -145,6 +149,7 @@ export function createField(
       paint,
       build,
       stars: config.seedStars[rivalIndex],
+      personality,
     });
     rivalIndex++;
   }

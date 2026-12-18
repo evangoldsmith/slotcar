@@ -216,7 +216,12 @@ Every race is two cars, one per lane, over several laps, as in real slot racing.
 
 - Rivals drive with exactly the same physics and car stats as the player. They follow a precomputed speed profile for their lane (the fastest safe speed at each point, with braking zones worked backwards) scaled by a skill factor.
 - Skill tiers: about 0.84 (easy), 0.90 (normal), 0.96 (hard). The demo rival now runs 0.86–0.92, varying each lap.
-- Each rival has a name, a car, a color and a personality. A **steady** rival never deslots but is never quick. An **aggressive** rival is fast but overcooks a corner about once a race. A **streaky** rival's pace swings from lap to lap.
+- Each rival has a personality (`src/sim/ai.ts`, values in `tuning.ts`):
+  - **Steady** plans corners at 88% of grip instead of 92%. About 1% slower over a lap and never comes off.
+  - **Balanced** drives the plain speed profile.
+  - **Aggressive** plans corners at 96% of grip, and on entering a corner has a 7% chance (seeded) to push it at 3–9% over the profile. About 1% quicker over a lap; it flies off in roughly a third of 3-lap races.
+  - Head to head at equal skill, aggressive beats balanced about 60% of the time and steady about 15%.
+  - Cup rivals have a fixed personality in `data/cups.json`, shown as a tag on the draw and matchup screens. A quick-race rival rolls one per race: steady or balanced on easy, any of the three on normal. Hard is the expert driver.
 - No rubber-banding: times stay honest, so a ghost or leaderboard means something.
 
 ## Controls, camera, HUD and menus

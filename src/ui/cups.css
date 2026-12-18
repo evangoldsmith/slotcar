@@ -1063,3 +1063,27 @@ body.mode-cup #pRestart {
     padding: 4px 8px;
   }
 }
+
+/* How a rival drives: a small coloured tag beside their stars. */
+.cup-style {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.72em;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.cup-style.steady {
+  background: #d8efe0;
+  color: #1f6b3a;
+}
+.cup-style.balanced {
+  background: #e4e7ef;
+  color: #3d4660;
+}
+.cup-style.aggressive {
+  background: #fbe0d6;
+  color: #a13a14;
+}

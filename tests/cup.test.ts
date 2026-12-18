@@ -106,6 +106,7 @@ describe('headless AI races', () => {
     const entry = (seed: number) => ({
       car: rivalCarOn(driver(run, seed), run.classId, track.id),
       skill: rivalSkill(driver(run, seed), track),
+      personality: 'aggressive' as const,
     });
     const one = runAiMatch(track, 2, entry(1), entry(8), 99);
     const two = runAiMatch(track, 2, entry(1), entry(8), 99);

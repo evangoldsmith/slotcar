@@ -167,6 +167,21 @@ export const AI_SKILL_MIN = 0.86;
 /** Width of the skill roll range above AI_SKILL_MIN, fraction (so 0.86 to 0.92). */
 export const AI_SKILL_RANGE = 0.06;
 
+// ---------- rival personalities (see ai.ts) ----------
+
+/** Steady rivals plan corners at this share of grip instead of AI_CORNER_GRIP_SHARE: slower, never off, fraction. */
+export const AI_STEADY_GRIP_SHARE = 0.88;
+/** Aggressive rivals plan corners at this share of grip: quicker everywhere, fraction. */
+export const AI_AGGRESSIVE_GRIP_SHARE = 0.96;
+/** Chance an aggressive rival really pushes a given corner, fraction. */
+export const AI_PUSH_CHANCE = 0.07;
+/** A pushed corner is taken at the profile speed times 1 + this at least, fraction. */
+export const AI_PUSH_MIN = 0.03;
+/** ...plus up to this much more, rolled per corner: the top of the range can deslot, fraction. */
+export const AI_PUSH_RANGE = 0.06;
+/** A lane sample is part of a corner (or its braking zone) when its profile speed is under this share of top speed, fraction. */
+export const AI_CORNER_SPEED_SHARE = 0.97;
+
 // ---------- race flow ----------
 
 /** Red start lights shown before green. */

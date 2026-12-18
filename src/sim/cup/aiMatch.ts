@@ -4,7 +4,7 @@
 // its laps are real laps on the round's track and compare fairly with the
 // player's own when placings are tied on best lap.
 
-import { aiWantsThrottle, createRivalDriver, rollRivalSkill } from '../ai';
+import { createRivalDriver, rivalWantsThrottle, rollRivalSkill, type Personality } from '../ai';
 import type { CarDefinition } from '../carStats';
 import { createRace } from '../race';
 import { createRng, deriveSeed } from '../rng';
@@ -16,6 +16,7 @@ export interface AiEntrant {
   car: CarDefinition;
   /** Base skill, share of the safe speed the driver aims for. */
   skill: number;
+  personality: Personality;
 }
 
 /** How one car's race went. */
@@ -54,6 +55,7 @@ export function runAiMatch(
     start: 'firstPress',
     laps,
     rivalSkill: second.skill,
+    rivalPersonality: second.personality,
   });
   const lane = race.track.lanes[race.player.laneIndex];
   const driver = createRivalDriver(
@@ -61,10 +63,11 @@ export function runAiMatch(
     first.car.physics,
     createRng(deriveSeed(seed, FIRST_DRIVER_STREAM)),
     first.skill,
+    first.personality,
   );
   const maxSteps = Math.ceil(MAX_RACE_SECONDS / SIM_STEP);
   for (let step = 0; step < maxSteps && !race.over; step++) {
-    const throttle = aiWantsThrottle(race.player, lane, driver.profile, driver.skill);
+    const throttle = rivalWantsThrottle(race.player, lane, driver);
     const events = race.step({ playerThrottle: throttle });
     for (const event of events) {
       if (event.type === 'lapComplete' && event.car === 'player') rollRivalSkill(driver);

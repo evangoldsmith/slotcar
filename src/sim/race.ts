@@ -13,6 +13,8 @@ import {
   buildSpeedProfile,
   createRivalDriver,
   rollRivalSkill,
+  rivalWantsThrottle,
+  type Personality,
   type RivalDriver,
   type SpeedProfile,
 } from './ai';
@@ -73,6 +75,8 @@ export interface RaceOptions {
    * share of its slip limit it lets itself use, 0 to 1; rivalSkill is ignored.
    */
   rivalExpertSlip?: number;
+  /** How the AI rival takes corners (ai.ts), default balanced. */
+  rivalPersonality?: Personality;
 }
 
 export interface RaceInput {
@@ -116,6 +120,7 @@ export function createRace({
   seed,
   rivalSkill,
   rivalExpertSlip,
+  rivalPersonality = 'balanced',
   track: definition,
   playerCar,
   rivalCar,
@@ -136,6 +141,7 @@ export function createRace({
           rivalCar.physics,
           createRng(deriveSeed(seed, RNG_STREAM.rivalSkill)),
           rivalSkill,
+          rivalPersonality,
         )
       : null;
   const crashRngs: Record<RacerId, Rng> = {
@@ -262,7 +268,7 @@ export function createRace({
               rival.definition.physics,
               rivalExpertSlip,
             )
-          : aiWantsThrottle(rival, track.lanes[rivalLane], rivalDriver.profile, rivalDriver.skill)
+          : rivalWantsThrottle(rival, track.lanes[rivalLane], rivalDriver)
         : humanThrottle('rival', held.rival);
     stepOneCar(player, 'player', humanThrottle('player', held.player), events);
     if (rival) stepOneCar(rival, 'rival', rivalThrottle, events);

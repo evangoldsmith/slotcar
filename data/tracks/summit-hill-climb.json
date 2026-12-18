@@ -344,8 +344,8 @@
     "maxGradePct": 23
   },
   "aiSkill": {
-    "easy": 0.945,
-    "normal": 0.985,
-    "hard": 0.9
+    "easy": 0.92,
+    "normal": 0.965,
+    "hard": 0.85
   }
 }

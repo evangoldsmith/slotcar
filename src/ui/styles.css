@@ -11,6 +11,16 @@
   box-sizing: border-box;
   min-width: 0;
 }
+/* iOS Safari ignores user-select on the page for the elements inside it, so a
+   long press (holding the throttle) would select HUD text and open the
+   magnifier. Every element opts out; there are no text fields to type in. */
+*,
+*::before,
+*::after {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
 html,
 body {
   margin: 0;

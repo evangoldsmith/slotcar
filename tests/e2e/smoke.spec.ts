@@ -422,3 +422,29 @@ test('a new player has locked tracks and cars, and a won class B stage opens the
   await expect(page.getByRole('radio', { name: /M3/ })).toHaveAttribute('aria-checked', 'true');
   await expect(page.locator('.start-btn')).toBeEnabled();
 });
+
+test('text on screen cannot be selected by a long press or drag', async ({ page }) => {
+  await page.goto('/');
+  await startQuickRace(page);
+  // Triple-click the intro text and drag across the lap card: nothing stays selected.
+  // (The intro lets touches through to the game, so click by position.)
+  const text = await page.locator('#introRace p').first().boundingBox();
+  if (text) await page.mouse.click(text.x + 20, text.y + text.height / 2, { clickCount: 3 });
+  expect(await page.evaluate(() => document.getSelection()?.toString() ?? '')).toBe('');
+  const box = await page.locator('.tl').boundingBox();
+  if (box) {
+    await page.mouse.move(box.x + 4, box.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width - 4, box.y + box.height - 10, { steps: 5 });
+    await page.mouse.up();
+  }
+  expect(await page.evaluate(() => document.getSelection()?.toString() ?? '')).toBe('');
+  // Even a selection made by script is cleared by the next touch.
+  await page.evaluate(() => {
+    const range = document.createRange();
+    range.selectNodeContents(document.querySelector('#introRace h1') as Node);
+    document.getSelection()?.addRange(range);
+  });
+  await page.mouse.click(5, 5);
+  expect(await page.evaluate(() => document.getSelection()?.toString() ?? '')).toBe('');
+});

@@ -58,3 +58,11 @@ home button go straight to the title.
   `public/og-image.png` (the title screen) as the link preview.
 - The Settings testing tools (+100 coins, unlock all) show only in the dev server, or on the live
   site with `?testing` in the address.
+
+## No text selection on phones
+
+Holding the throttle is a long press, and iOS Safari took a long press on HUD or intro text as a
+text selection and opened the magnifier, which then stayed. Every element now opts out of
+selection and the touch callout in CSS (Safari ignored the rule on `body` for the elements
+inside), and `src/ui/noSelect.ts` stops `selectstart` and clears any selection that slips through
+on the next touch. The input quirks in `src/ui/input.ts` are unchanged.

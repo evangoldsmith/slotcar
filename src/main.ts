@@ -26,6 +26,7 @@ import { createDuoHud } from './ui/duoHud';
 import { createIntro } from './ui/intro';
 import { createResults, type RaceRewardSummary } from './ui/results';
 import { createPause } from './ui/pause';
+import { preventTextSelection } from './ui/noSelect';
 import { createStartLightsView } from './ui/startLights';
 import { createButtons } from './ui/buttons';
 import { createGarage } from './ui/garage';
@@ -404,6 +405,8 @@ document.addEventListener(
   },
   { capture: true },
 );
+
+preventTextSelection();
 
 const input = createInput({
   press: () => sound.unlock(),

@@ -15,7 +15,7 @@ import { byId } from './dom';
 import { formatLapTime } from './format';
 import { PALETTE, type PaintStore } from './paints';
 import type { GraphicsMode, Settings } from './settings';
-import { formatCoins, MEDAL_ICONS, MEDAL_NAMES, trackUnlockText } from './unlocks';
+import { coinBadge, formatCoins, MEDAL_ICONS, MEDAL_NAMES, trackUnlockText } from './unlocks';
 
 /** Player 2's color when both players pick the same car and color. */
 const CONTRAST_COLORS = ['#3a7bff', '#ff4d4d'];
@@ -164,12 +164,6 @@ export function createMenus(
     panel.scrollTop = 0;
   }
 
-  function coinBadge(): HTMLElement {
-    const badge = element('p', 'coin-badge', '🪙 ' + formatCoins(progress.coins));
-    badge.setAttribute('aria-label', formatCoins(progress.coins));
-    return badge;
-  }
-
   function title(): HTMLElement[] {
     const heading = element('h1');
     heading.append('Flat Out', element('small', '', 'Slot Racing'));
@@ -180,7 +174,7 @@ export function createMenus(
       button('Garage', 'big-btn', () => actions.openGarage()),
       button('Settings', 'big-btn', () => actions.openSettings()),
     );
-    return [heading, coinBadge(), list];
+    return [heading, coinBadge('p', progress.coins), list];
   }
 
   /** Keeps the picked track to an open one. */
@@ -328,7 +322,7 @@ export function createMenus(
     );
     return [
       heading,
-      ...(twoPlayer ? [] : [coinBadge()]),
+      ...(twoPlayer ? [] : [coinBadge('p', progress.coins)]),
       element('h3', '', 'Players'),
       players,
       element('h3', '', 'Track'),
@@ -387,7 +381,7 @@ export function createMenus(
         'Solo laps on one slot down the middle of the track, against your best-lap ghost. ' +
           'Each new medal pays coins once.',
       ),
-      coinBadge(),
+      coinBadge('p', progress.coins),
       element('h3', '', 'Track'),
       trackPicker(redraw, medalNote),
       medalTargets(openTrack()),

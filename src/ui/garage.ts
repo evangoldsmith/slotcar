@@ -12,7 +12,7 @@ import { byId } from './dom';
 import { MPH_PER_UNIT_SPEED } from './format';
 import { PALETTE, type PaintStore } from './paints';
 import type { Progress } from '../progress/progress';
-import { carStatusText, formatCoins } from './unlocks';
+import { carStatusText, coinBadge, formatCoins } from './unlocks';
 
 /** Corner radius used for the "corner speed" figure, as in the spec's roster table, units. */
 const REFERENCE_CORNER_RADIUS = 10;
@@ -133,10 +133,7 @@ export function createGarage(
     content.replaceChildren();
 
     const header = element('div', 'garage-head');
-    header.append(
-      element('h2', '', 'Garage'),
-      element('span', 'coin-badge', '🪙 ' + formatCoins(progress.coins)),
-    );
+    header.append(element('h2', '', 'Garage'), coinBadge('span', progress.coins));
     const close = element('button', 'ui-btn', '✕');
     close.type = 'button';
     close.setAttribute('aria-label', 'Close garage');

@@ -1,6 +1,6 @@
 // Short texts about what the player owns and has to earn: a car's price, a
-// locked track's condition, coin amounts and medals. Shared by the menus,
-// the garage and the results card.
+// locked track's condition, coin amounts and medals, and the coin balance
+// badge with its gold coin. Shared by the menus, the garage and the results card.
 
 import type { Difficulty } from '../sim/ai';
 import type { CarDefinition } from '../sim/carStats';
@@ -9,6 +9,18 @@ import { unlockRuleFor, type Medal } from '../progress/progression';
 import type { Progress } from '../progress/progress';
 
 export const formatCoins = (coins: number) => coins.toLocaleString('en-US') + ' coins';
+
+/** The coin balance: a gold coin drawn in CSS, then the amount. Read out as "N coins". */
+export function coinBadge(tag: 'p' | 'span', coins: number): HTMLElement {
+  const badge = document.createElement(tag);
+  badge.className = 'coin-badge';
+  badge.setAttribute('aria-label', formatCoins(coins));
+  const coin = document.createElement('span');
+  coin.className = 'coin';
+  coin.setAttribute('aria-hidden', 'true');
+  badge.append(coin, formatCoins(coins));
+  return badge;
+}
 
 const DIFFICULTY_FLOOR: Record<Difficulty, string> = {
   easy: 'any rival',

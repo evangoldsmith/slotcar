@@ -38,6 +38,8 @@ export interface GarageActions {
   testDrive(car: CarDefinition, build: Build): void;
   race(car: CarDefinition): void;
   close(): void;
+  /** A part was fitted or bought (with `bought` true), or a car was bought. */
+  sound(name: 'install' | 'purchase'): void;
 }
 
 export interface Garage {
@@ -128,6 +130,8 @@ export function createGarage(
         ? progress.fitPart(selected, slot, target)
         : progress.buyPart(selected, slot, target as string);
       if (done) {
+        if (!owned) actions.sound('purchase');
+        actions.sound('install');
         previewing = undefined;
         show();
       }
@@ -271,7 +275,10 @@ export function createGarage(
           (short > 0 ? `Need ${formatCoins(short)} more` : `Buy for ${formatCoins(price)}`),
         'big-btn buy',
         () => {
-          if (progress.buyCar(selected)) render();
+          if (progress.buyCar(selected)) {
+            actions.sound('purchase');
+            render();
+          }
         },
       );
       buy.disabled = short > 0 || classLock !== null;

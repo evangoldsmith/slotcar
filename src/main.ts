@@ -234,7 +234,10 @@ function startTimeTrial(choice: TimeTrialChoice): void {
         );
         const top = reward.medals[reward.medals.length - 1];
         if (!top) return null;
-        return `${MEDAL_ICONS[top]} ${MEDAL_NAMES[top]}! +${formatCoins(reward.coins)}`;
+        return {
+          medal: top,
+          toast: `${MEDAL_ICONS[top]} ${MEDAL_NAMES[top]}! +${formatCoins(reward.coins)}`,
+        };
       },
     },
   });
@@ -333,6 +336,7 @@ const garage = createGarage(GARAGE_CARS, paints, progress, {
     input.clear();
     raceWith(car);
   },
+  sound: (name) => sound.ui(name),
   close: closeGarage,
 });
 
@@ -371,6 +375,20 @@ const buttons = createButtons({
     toggleSound();
   },
 });
+
+// Every menu button, tab and choice clicks. The capture phase hears clicks the
+// garage stops; the sound waits a tick so a button that plays its own sound
+// (fitting a part, buying a car) goes first and the click stays quiet.
+document.addEventListener(
+  'click',
+  (e) => {
+    const target = e.target instanceof Element ? e.target : null;
+    if (!target?.closest('button, [role="tab"], [role="radio"]')) return;
+    sound.unlock();
+    setTimeout(() => sound.ui('click'), 0);
+  },
+  { capture: true },
+);
 
 const input = createInput({
   press: () => sound.unlock(),

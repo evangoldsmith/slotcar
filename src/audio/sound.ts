@@ -5,6 +5,7 @@
 import { ENGINES, type EngineName } from './engines';
 import { createMotor, type Motor, type MotorState } from './motor';
 import { playBeep, playCrash } from './sfx';
+import { playUiSound, type UiSoundName } from './uiSounds';
 
 type AudioContextConstructor = typeof AudioContext;
 
@@ -23,6 +24,8 @@ const ECHO_FEEDBACK = 0.35;
 const ECHO_LEVEL = 0.4;
 /** Time constant for fading the echo in and out, seconds (about 0.2 s to settle). */
 const ECHO_FADE = 0.06;
+/** A click this soon after another menu sound is the same press, so it stays quiet, ms. */
+const CLICK_AFTER_SOUND_MS = 80;
 
 export interface Sound {
   /** Creates the audio graph on the first call; resumes it if suspended later. */
@@ -36,6 +39,11 @@ export interface Sound {
   beep(green: boolean): void;
   /** Fades the tunnel echo on the engines in or out. */
   setEcho(on: boolean): void;
+  /**
+   * A menu or reward sound. A 'click' right after another menu sound is
+   * dropped, so a button that plays its own sound doesn't click as well.
+   */
+  ui(name: UiSoundName): void;
 }
 
 /** Sends the bus through a short feedback delay whose level fades in and out. */
@@ -61,6 +69,7 @@ export function createSound(): Sound {
   let echoOn = false;
   const motors: { engine: EngineName; motor: Motor }[] = [];
   let muted = false;
+  let lastUiSound = -Infinity;
 
   return {
     unlock() {
@@ -120,6 +129,13 @@ export function createSound(): Sound {
     },
     beep(green) {
       if (context && !muted) playBeep(context, green);
+    },
+    ui(name) {
+      if (!context || muted) return;
+      const now = performance.now();
+      if (name === 'click' && now - lastUiSound < CLICK_AFTER_SOUND_MS) return;
+      lastUiSound = now;
+      playUiSound(context, context.destination, name);
     },
     setEcho(on) {
       if (!context || !echo || on === echoOn) return;

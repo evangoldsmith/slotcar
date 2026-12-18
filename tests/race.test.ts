@@ -87,7 +87,7 @@ describe('race determinism', () => {
         "rivalDeslots": 0,
         "rivalLaps": [
           14.2,
-          13.325,
+          13.666667,
         ],
       }
     `);
@@ -170,10 +170,10 @@ describe('Summit Hill Climb race', () => {
           34.3,
           34.166667,
         ],
-        "rivalDeslots": 0,
+        "rivalDeslots": 1,
         "rivalLaps": [
           37.183333,
-          35.575,
+          36.041667,
         ],
       }
     `);
@@ -204,7 +204,7 @@ describe('Harbor Street Circuit race', () => {
         "rivalDeslots": 0,
         "rivalLaps": [
           27.141667,
-          26.025,
+          26.15,
         ],
       }
     `);

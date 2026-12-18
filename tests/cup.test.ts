@@ -94,7 +94,7 @@ describe('the field', () => {
     }
     expect(rivalSkill(top, track)).toBeGreaterThan(rivalSkill(last, track));
     if (track.kind === 'path') {
-      expect(rivalSkill(last, track)).toBeGreaterThanOrEqual(track.data.aiSkill.easy);
+      expect(rivalSkill(last, track)).toBeGreaterThanOrEqual(track.data.cupSkill.low);
     }
   });
 });

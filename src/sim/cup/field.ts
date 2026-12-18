@@ -83,16 +83,16 @@ export function rivalCarOn(driver: CupDriver, classId: CarClassId, trackId: stri
   return { ...driver.car, stats, physics: carPhysics(stats), defaultPaint: driver.paint };
 }
 
-/** The rival's base skill on a track, from their stars and the track's easy and normal rivals. */
+/** The rival's base skill on a track, from their stars and the track's cup skill range. */
 export function rivalSkill(
   driver: CupDriver,
   track: TrackDefinition,
   config: CupConfig = CUP_CONFIG,
 ): number {
   if (track.kind !== 'path') return 0.9;
-  const { easy, normal } = track.data.aiSkill;
+  const { low, high } = track.data.cupSkill;
   const share = config.starSkill[Math.max(1, driver.stars) - 1];
-  return easy + (normal - easy) * share;
+  return low + (high - low) * share;
 }
 
 /**

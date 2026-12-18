@@ -172,13 +172,19 @@ export const AI_SKILL_RANGE = 0.06;
 /** Steady rivals plan corners at this share of grip instead of AI_CORNER_GRIP_SHARE: slower, never off, fraction. */
 export const AI_STEADY_GRIP_SHARE = 0.88;
 /** Aggressive rivals plan corners at this share of grip: quicker everywhere, fraction. */
-export const AI_AGGRESSIVE_GRIP_SHARE = 0.96;
-/** Chance an aggressive rival really pushes a given corner, fraction. */
-export const AI_PUSH_CHANCE = 0.07;
+export const AI_AGGRESSIVE_GRIP_SHARE = 0.98;
+/** Chance an aggressive rival pushes a given corner, fraction. */
+export const AI_AGGRESSIVE_PUSH_CHANCE = 0.08;
+/** Chance a balanced rival pushes a given corner: rare, so it only now and then comes off, fraction. Steady never pushes. */
+export const AI_BALANCED_PUSH_CHANCE = 0.012;
 /** A pushed corner is taken at the profile speed times 1 + this at least, fraction. */
-export const AI_PUSH_MIN = 0.03;
+export const AI_PUSH_MIN = 0.01;
 /** ...plus up to this much more, rolled per corner: the top of the range can deslot, fraction. */
-export const AI_PUSH_RANGE = 0.06;
+export const AI_PUSH_RANGE = 0.05;
+/** Chance an easy quick-race rival makes a mistake at a corner: it misses its braking point and overcooks it, fraction. */
+export const AI_EASY_MISTAKE_CHANCE = 0.025;
+/** A mistaken corner is taken at this multiple of the full profile speed, whatever the rival's skill: usually a deslot, fraction. */
+export const AI_MISTAKE_OVERSPEED = 1.3;
 /** A lane sample is part of a corner (or its braking zone) when its profile speed is under this share of top speed, fraction. */
 export const AI_CORNER_SPEED_SHARE = 0.97;
 

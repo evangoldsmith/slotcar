@@ -182,7 +182,8 @@ Every track is a JSON file, so new tracks need no code changes:
   "rMin": 5.2,
   "laps": 5,
   "props": [{ "type": "grandstand", "at": 0.05, "side": "outer", "offset": 9 }],
-  "aiSkill": { "easy": 0.84, "normal": 0.9, "hard": 0.96 }
+  "aiSkill": { "easy": 0.77, "normal": 0.873, "hard": 0.9 },
+  "cupSkill": { "low": 0.942, "high": 0.985 }
 }
 ```
 
@@ -215,12 +216,17 @@ Every race is two cars, one per lane, over several laps, as in real slot racing.
 **AI rivals**
 
 - Rivals drive with exactly the same physics and car stats as the player. They follow a precomputed speed profile for their lane (the fastest safe speed at each point, with braking zones worked backwards) scaled by a skill factor.
-- Skill tiers: about 0.84 (easy), 0.90 (normal), 0.96 (hard). The demo rival now runs 0.86–0.92, varying each lap.
+- Quick-race difficulty, per track in `aiSkill` and calibrated with `npm run difficulty` so every track has the same gaps. The rival's mean lap over 3 laps compared to the ideal lap for its car:
+  - **Easy:** about 30% slower. It also makes mistakes: at each corner a 2.5% chance it overcooks it at 1.3× the safe speed, so it flies off now and then (rarely on Pinewood, whose corners are gentle; about once a race on Summit). Meant to be beatable by a new player who comes off three or four times.
+  - **Normal:** about 15% slower.
+  - **Hard:** the expert driver, at about the ideal lap.
+- Cup rivals use the track's separate `cupSkill` range (a 1-star rival near `low`, 4 stars near `high`), so tuning quick race leaves cups alone.
 - Each rival has a personality (`src/sim/ai.ts`, values in `tuning.ts`):
   - **Steady** plans corners at 88% of grip instead of 92%. About 1% slower over a lap and never comes off.
-  - **Balanced** drives the plain speed profile.
-  - **Aggressive** plans corners at 96% of grip, and on entering a corner has a 7% chance (seeded) to push it at 3–9% over the profile. About 1% quicker over a lap; it flies off in roughly a third of 3-lap races.
-  - Head to head at equal skill, aggressive beats balanced about 60% of the time and steady about 15%.
+  - **Balanced** drives the plain speed profile and pushes about 1 corner in 80 (1.2%). It comes off in about 3–15% of races.
+  - **Aggressive** plans corners at 98% of grip and pushes 8% of corners. About 1.5% quicker over a lap than balanced; it flies off in about half of 3-lap races.
+  - A pushed corner is aimed at 101–106% of the full safe speed whatever the rival's skill, so pushing is a real risk for slow and fast rivals alike.
+  - Head to head at equal skill, aggressive beats balanced about 50–60% of the time, and balanced beats steady about 70%.
   - Cup rivals have a fixed personality in `data/cups.json`, shown as a tag on the draw and matchup screens. A quick-race rival rolls one per race: steady or balanced on easy, any of the three on normal. Hard is the expert driver.
 - No rubber-banding: times stay honest, so a ghost or leaderboard means something.
 

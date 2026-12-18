@@ -568,11 +568,8 @@
     "minRadius": 2.5,
     "maxGradePct": 21
   },
-  "aiSkill": {
-    "easy": 0.90,
-    "normal": 0.95,
-    "hard": 0.25
-  },
+  "aiSkill": { "easy": 0.779, "normal": 0.879, "hard": 0.25 },
+  "cupSkill": { "low": 0.9, "high": 0.95 },
   "timeTrial": {
     "bronze": 24.6,
     "silver": 23.1,

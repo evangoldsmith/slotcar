@@ -5,10 +5,11 @@
 // exactly the same physics as the player, so it can deslot too.
 //
 // Each rival has a personality. A steady one plans every corner with grip to
-// spare and never comes off. A balanced one drives the plain profile. An
-// aggressive one plans closer to the limit and, at some corners (rolled from
-// its seeded rng), pushes past the profile: often that is just quicker, but at
-// the top of the push range the slide builds past its slip limit and it flies.
+// spare and never comes off. A balanced one drives the plain profile and, very
+// now and then, pushes a corner past it. An aggressive one plans closer to the
+// limit and pushes far more corners (each roll from its seeded rng): often
+// that is just quicker, but at the top of the push range the slide builds past
+// its slip limit and it flies.
 
 import type { CarState } from './car';
 import type { CarPhysics } from './carStats';
@@ -18,7 +19,9 @@ import {
   AI_AGGRESSIVE_GRIP_SHARE,
   AI_CORNER_GRIP_SHARE,
   AI_CORNER_SPEED_SHARE,
-  AI_PUSH_CHANCE,
+  AI_MISTAKE_OVERSPEED,
+  AI_AGGRESSIVE_PUSH_CHANCE,
+  AI_BALANCED_PUSH_CHANCE,
   AI_PUSH_MIN,
   AI_PUSH_RANGE,
   AI_STEADY_GRIP_SHARE,
@@ -45,6 +48,13 @@ const GRIP_SHARE: Record<Personality, number> = {
   steady: AI_STEADY_GRIP_SHARE,
   balanced: AI_CORNER_GRIP_SHARE,
   aggressive: AI_AGGRESSIVE_GRIP_SHARE,
+};
+
+/** Chance of pushing a corner, per personality. */
+const PUSH_CHANCE: Record<Personality, number> = {
+  steady: 0,
+  balanced: AI_BALANCED_PUSH_CHANCE,
+  aggressive: AI_AGGRESSIVE_PUSH_CHANCE,
 };
 
 /** `gripShare` is the share of grip planned for corners, default AI_CORNER_GRIP_SHARE. */
@@ -113,6 +123,8 @@ export interface RivalDriver {
   corner: number;
   /** Multiplier on the target speed for the current corner: 1, or more when pushing. */
   push: number;
+  /** Chance per corner of a mistake (easy rivals), 0 for none. */
+  readonly mistakeChance: number;
   readonly rng: Rng;
 }
 
@@ -134,6 +146,7 @@ export function createRivalDriver(
   rng: Rng,
   baseSkill: number = AI_START_SKILL,
   personality: Personality = 'balanced',
+  mistakeChance = 0,
 ): RivalDriver {
   const profile = buildSpeedProfile(lane, physics, GRIP_SHARE[personality]);
   return {
@@ -144,6 +157,7 @@ export function createRivalDriver(
     corners: findCorners(profile, physics.topSpeed),
     corner: -1,
     push: 1,
+    mistakeChance,
     rng,
   };
 }
@@ -156,9 +170,9 @@ export function rollRivalSkill(driver: RivalDriver): void {
 }
 
 /**
- * The rival's throttle for this step. On entering a corner an aggressive
- * rival rolls whether, and how hard, to push it; other personalities never
- * draw from the rng here, so their races match the plain profile driver.
+ * The rival's throttle for this step. On entering a corner a balanced or
+ * aggressive rival rolls whether, and how hard, to push it; a steady one
+ * never does. A rival with a mistake chance (easy) may instead overcook it.
  */
 export function rivalWantsThrottle(car: CarState, lane: Lane, driver: RivalDriver): boolean {
   const index = sampleLane(lane, car.distance).index;
@@ -166,8 +180,15 @@ export function rivalWantsThrottle(car: CarState, lane: Lane, driver: RivalDrive
   if (corner !== driver.corner) {
     driver.corner = corner;
     driver.push = 1;
-    if (corner !== -1 && driver.personality === 'aggressive' && driver.rng() < AI_PUSH_CHANCE) {
-      driver.push = 1 + AI_PUSH_MIN + driver.rng() * AI_PUSH_RANGE;
+    // A mistake: the rival misses its braking point and arrives far too fast.
+    if (corner !== -1 && driver.mistakeChance > 0 && driver.rng() < driver.mistakeChance) {
+      driver.push = AI_MISTAKE_OVERSPEED / driver.skill;
+      return car.speed < driver.profile[index] * driver.skill * driver.push;
+    }
+    const chance = PUSH_CHANCE[driver.personality];
+    if (corner !== -1 && chance > 0 && driver.rng() < chance) {
+      // Aimed at a share of the full safe speed, so a push is a real risk at any skill.
+      driver.push = Math.max(1, (1 + AI_PUSH_MIN + driver.rng() * AI_PUSH_RANGE) / driver.skill);
     }
   }
   return car.speed < driver.profile[index] * driver.skill * driver.push;

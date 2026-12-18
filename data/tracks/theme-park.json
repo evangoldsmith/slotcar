@@ -384,11 +384,8 @@
     "maxGradePct": 21,
     "laneLengthBalancePct": 6
   },
-  "aiSkill": {
-    "easy": 0.952,
-    "normal": 0.998,
-    "hard": 0.87
-  },
+  "aiSkill": { "easy": 0.788, "normal": 0.887, "hard": 0.87 },
+  "cupSkill": { "low": 0.952, "high": 0.998 },
   "timeTrial": {
     "bronze": 28.3,
     "silver": 26.5,

@@ -116,7 +116,9 @@ describe('class rivals', () => {
       playerCar: car,
       rivalCar: classRival(getCar(DEMO_CAR_ID), classOf(car), track.id),
       laps: 5,
-      rivalSkill: track.data.aiSkill.normal,
+      rivalSkill: track.data.cupSkill.high,
+      // Steady never pushes a corner, so this measures the pace cars, not luck.
+      rivalPersonality: 'steady',
     });
     const lane = race.track.lanes[PLAYER_LANE];
     const profile = buildSpeedProfile(lane, car.physics);

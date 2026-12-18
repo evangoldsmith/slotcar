@@ -14,6 +14,7 @@
 import { createRace, type Race, type RaceEvent } from '../sim/race';
 import type { RacerId } from '../sim/timing';
 import type { Difficulty, Personality } from '../sim/ai';
+import { AI_EASY_MISTAKE_CHANCE } from '../sim/tuning';
 import type { CarDefinition, CarPaint } from '../sim/carStats';
 import type { TrackDefinition } from '../sim/track';
 import { carInTunnel } from '../sim/tunnel';
@@ -143,7 +144,11 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
     const difficulty = setup.difficulty ?? 'normal';
     return difficulty === 'hard'
       ? { rivalExpertSlip: skill.hard }
-      : { rivalSkill: skill[difficulty], rivalPersonality: rollPersonality(difficulty) };
+      : {
+          rivalSkill: skill[difficulty],
+          rivalPersonality: rollPersonality(difficulty),
+          rivalMistakeChance: difficulty === 'easy' ? AI_EASY_MISTAKE_CHANCE : 0,
+        };
   };
   const newRace = (): Race =>
     createRace({

@@ -43,6 +43,18 @@ Classes are set in `data/classes.json`:
 - **Rival:** in a one-player race the rival drives the pace car of your car's class, with the old rival's look. The B pace car is the old rival, so B races are unchanged. The A and S pace cars were picked to sit at the same share of their class's pace. A test (`tests/carClass.test.ts`) checks the rival stays about as far behind a typical car in every class, on every track.
 - **Medal times:** each track's JSON holds the class B times. Class A and S times are scaled by how much faster their pace car laps that track, rounded to 0.1 s. Pinewood: B 15.5 / 16.2 / 17.3, A 15.2 / 15.9 / 17.0, S 15.0 / 15.6 / 16.7. Medals are still one set per track.
 
+### Pace cars per track
+
+A track can have its own pace car for any class, under `trackPaceCars` in `data/classes.json`:
+
+```json
+"trackPaceCars": {
+  "harbor-street-circuit": { "S": { "speed": 9, "acceleration": 7, "handling": 4 } }
+}
+```
+
+That pace car replaces the class default on that track only. It sets the rival's stats there and scales that track's A and S medal times. Class B medal times always stay as written in the track's JSON. Classes or tracks left out use the defaults. Keys starting with `_` are notes. An unknown track or class, or a stat outside 1 to 10, stops the game loading with a message.
+
 ## Class stages
 
 - Win a race on all three tracks (Normal or Hard) in a car of a class to complete that class's stage. The rule is `classStage` in `data/progression.json`.

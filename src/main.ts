@@ -164,7 +164,7 @@ function startQuickRace(choice: QuickRaceChoice): void {
   const track = raceTrackFor(choice.track);
   // The rival drives the pace car of the player's class.
   const carClass = classOf(first.car);
-  const rival = classRival(rivalCar, carClass);
+  const rival = classRival(rivalCar, carClass, track.id);
   startSession({
     kind: 'race',
     track,

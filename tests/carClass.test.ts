@@ -12,7 +12,9 @@ import {
   classOf,
   classRival,
   findClass,
+  paceCarFor,
   parseCarClasses,
+  parseTrackPaceCars,
 } from '../src/sim/carClass';
 import { DEMO_CAR_ID, GARAGE_CARS, getCar } from '../src/sim/cars';
 import { carWithBuild } from '../src/sim/parts';
@@ -112,7 +114,7 @@ describe('class rivals', () => {
       seed: 2,
       track,
       playerCar: car,
-      rivalCar: classRival(getCar(DEMO_CAR_ID), classOf(car)),
+      rivalCar: classRival(getCar(DEMO_CAR_ID), classOf(car), track.id),
       laps: 5,
       rivalSkill: track.data.aiSkill.normal,
     });
@@ -129,9 +131,21 @@ describe('class rivals', () => {
   }
 
   it('drives the class pace car with the rival look', () => {
-    const rival = classRival(getCar(DEMO_CAR_ID), findClass('S'));
+    const rival = classRival(getCar(DEMO_CAR_ID), findClass('S'), pinewoodPark.id, {});
     expect(rival.model).toBe('demo');
     expect(rival.stats).toEqual(findClass('S').paceCar);
+  });
+
+  it('uses a track own pace car where one is set', () => {
+    const own = { speed: 9, acceleration: 9, handling: 9 };
+    const overrides = parseTrackPaceCars({ trackPaceCars: { [pinewoodPark.id]: { S: own } } });
+    const rival = classRival(getCar(DEMO_CAR_ID), findClass('S'), pinewoodPark.id, overrides);
+    expect(rival.stats).toEqual(own);
+    expect(paceCarFor(findClass('A'), pinewoodPark.id, overrides)).toEqual(findClass('A').paceCar);
+    expect(() => parseTrackPaceCars({ trackPaceCars: { nowhere: {} } })).toThrow(/unknown track/);
+    expect(() => parseTrackPaceCars({ trackPaceCars: { [pinewoodPark.id]: { X: own } } })).toThrow(
+      /unknown class/,
+    );
   });
 
   it('stays about as far behind a typical car in every class, on every track', () => {

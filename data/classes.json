@@ -15,5 +15,8 @@
       "maxRating": null,
       "paceCar": { "speed": 8, "acceleration": 7, "handling": 4 }
     }
-  ]
+  ],
+  "trackPaceCars": {
+    "_comment": "Per track, a pace car that replaces a class's default one there, e.g. \"harbor-street-circuit\": { \"S\": { \"speed\": 9, \"acceleration\": 7, \"handling\": 4 } }"
+  }
 }

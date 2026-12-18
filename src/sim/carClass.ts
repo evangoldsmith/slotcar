@@ -5,7 +5,7 @@
 // physics, parts included: handling counts for more than top speed on
 // twisty tracks. Ratings fall into classes (data/classes.json); each class
 // has a pace car whose stats the AI rival drives with and whose pace scales
-// the time-trial medal times.
+// the time-trial medal times; a track can swap in its own pace car per class.
 
 import classesJson from '../../data/classes.json';
 import { carPhysics, type CarDefinition, type CarStats } from './carStats';
@@ -66,6 +66,52 @@ export function parseCarClasses(json: unknown): readonly CarClass[] {
 
 export const CAR_CLASSES = parseCarClasses(classesJson);
 
+/** Per track id, pace cars that replace a class's default one on that track. */
+export type TrackPaceCars = Record<string, Partial<Record<CarClassId, CarStats>>>;
+
+/**
+ * Checks the optional `trackPaceCars` in data/classes.json. Keys starting
+ * with "_" are notes and are skipped. Throws "Classes: ..." on any problem.
+ */
+export function parseTrackPaceCars(json: unknown): TrackPaceCars {
+  const raw = (json as { trackPaceCars?: unknown } | null)?.trackPaceCars ?? {};
+  if (typeof raw !== 'object' || raw === null) throw new Error('Classes: bad trackPaceCars');
+  const out: TrackPaceCars = {};
+  for (const [trackId, byClass] of Object.entries(raw)) {
+    if (trackId.startsWith('_')) continue;
+    if (!RACE_TRACKS.some((t) => t.id === trackId)) {
+      throw new Error(`Classes: trackPaceCars has unknown track "${trackId}"`);
+    }
+    out[trackId] = {};
+    for (const [classId, stats] of Object.entries(byClass as Record<string, unknown>)) {
+      if (!CLASS_IDS.includes(classId as CarClassId)) {
+        throw new Error(`Classes: trackPaceCars.${trackId} has unknown class "${classId}"`);
+      }
+      for (const key of ['speed', 'acceleration', 'handling'] as const) {
+        const value = (stats as Record<string, unknown> | null)?.[key];
+        if (typeof value !== 'number' || value < STAT_MIN || value > STAT_MAX) {
+          throw new Error(
+            `Classes: trackPaceCars.${trackId}.${classId}.${key} must be ${STAT_MIN} to ${STAT_MAX}`,
+          );
+        }
+      }
+      out[trackId][classId as CarClassId] = stats as CarStats;
+    }
+  }
+  return out;
+}
+
+export const TRACK_PACE_CARS = parseTrackPaceCars(classesJson);
+
+/** The class's pace car on this track: the track's own if it has one, else the class default. */
+export function paceCarFor(
+  carClass: CarClass,
+  trackId: string,
+  overrides = TRACK_PACE_CARS,
+): CarStats {
+  return overrides[trackId]?.[carClass.id] ?? carClass.paceCar;
+}
+
 /** Both lanes of each race track, built once on first use. */
 let raceLanes: { trackId: string; lanes: readonly Lane[] }[] | null = null;
 function lanesByTrack() {
@@ -112,9 +158,14 @@ export function findClass(id: CarClassId): CarClass {
   return CAR_CLASSES.find((c) => c.id === id) as CarClass;
 }
 
-/** The rival for a class: `base` (its look and name) with the class pace car's stats. */
-export function classRival(base: CarDefinition, carClass: CarClass): CarDefinition {
-  const stats = { ...carClass.paceCar };
+/** The rival for a class on a track: `base` (its look and name) with the pace car's stats. */
+export function classRival(
+  base: CarDefinition,
+  carClass: CarClass,
+  trackId: string,
+  overrides = TRACK_PACE_CARS,
+): CarDefinition {
+  const stats = { ...paceCarFor(carClass, trackId, overrides) };
   return { ...base, stats, physics: carPhysics(stats) };
 }
 
@@ -130,7 +181,9 @@ export function classMedalTimes<T extends Record<string, number>>(
 ): T {
   const first = CAR_CLASSES[0];
   if (carClass.id === first.id) return times;
-  const ratio = idealTrackLap(carClass.paceCar, trackId) / idealTrackLap(first.paceCar, trackId);
+  const ratio =
+    idealTrackLap(paceCarFor(carClass, trackId), trackId) /
+    idealTrackLap(paceCarFor(first, trackId), trackId);
   const scaled = Object.entries(times).map(([key, time]) => [
     key,
     // toFixed drops the float noise the step multiply leaves (15.2, not 15.200000000000001).

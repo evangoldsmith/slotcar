@@ -357,13 +357,17 @@ export function stepCar(
   }
 
   const here = sampleLane(lane, car.distance);
-  const grip = effectiveGrip(physics.grip, car.speed, here.verticalCurvature);
-  car.cornerLoad = cornerLoad(car.speed, here.curvature, grip);
-  car.slip = updateSlip(car.slip, car.cornerLoad, dt);
+  // Too fast over a crest, the car leaves the slot even on a straight. It
+  // has no grip there, so its load and slip are skipped: they would be
+  // infinite and turn the tail (and the car's heading) into NaN.
+  const overCrest = crestFactor(car.speed, here.verticalCurvature) <= 0;
+  if (!overCrest) {
+    const grip = effectiveGrip(physics.grip, car.speed, here.verticalCurvature);
+    car.cornerLoad = cornerLoad(car.speed, here.curvature, grip);
+    car.slip = updateSlip(car.slip, car.cornerLoad, dt);
+  }
   placeInSlot(car, here, dt, laneSlopeAngle(lane, car.distance));
 
-  // Too fast over a crest, the car leaves the slot even on a straight.
-  const overCrest = crestFactor(car.speed, here.verticalCurvature) <= 0;
   if (overCrest || car.slip > physics.slipLimit) {
     deslot(car, here, rng, overCrest);
     events.push('deslot');

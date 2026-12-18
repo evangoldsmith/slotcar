@@ -176,10 +176,9 @@
 }
 .stage-title p {
   margin: 6px 0 0;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
-  color: var(--ink);
-  text-shadow: 0 1px 0 rgba(255, 253, 247, 0.8);
+  color: var(--card);
 }
 .stage-hint {
   position: absolute;
@@ -190,7 +189,7 @@
   text-align: center;
   font-size: 12px;
   font-weight: 600;
-  color: var(--muted-ink);
+  color: rgba(255, 253, 247, 0.6);
   pointer-events: none;
 }
 
@@ -300,6 +299,10 @@
   background: #ffc93c;
 }
 
+.garage-paint .swatches {
+  grid-template-columns: repeat(6, minmax(0, 44px));
+  justify-content: space-between;
+}
 .garage-paint {
   display: flex;
   flex-direction: column;
@@ -490,9 +493,7 @@
     display: none;
   }
   .garage-tabs {
-    width: auto;
-    flex: 1;
-    max-width: 200px;
+    width: 160px;
   }
   .garage-tabs .seg {
     min-height: 36px;
@@ -540,6 +541,9 @@
   .g-pips i {
     height: 9px;
   }
+  .garage-stats {
+    grid-template-columns: auto minmax(60px, 1fr) auto;
+  }
   .g-note {
     display: none;
   }
@@ -572,6 +576,12 @@
   }
   .slot-part {
     display: none;
+  }
+  .garage-paint .swatches {
+    grid-template-columns: repeat(6, minmax(0, 34px));
+  }
+  .garage-paint .swatch {
+    min-height: 0;
   }
   .garage-actions {
     padding: 8px 10px 10px;

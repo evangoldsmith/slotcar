@@ -257,8 +257,9 @@ test('garage picks a car and paint, then opens the test track', async ({ page })
   await page.getByRole('tab', { name: /911/ }).click();
   await expect(garage.getByRole('heading', { name: 'Porsche 911' })).toBeVisible();
   // A new player can't afford the 911 yet, so it can't race.
-  await expect(garage.getByRole('button', { name: /Race/ })).toBeDisabled();
+  await expect(garage.getByRole('button', { name: /^Race/ })).toBeDisabled();
 
+  await garage.getByRole('tab', { name: 'Paint' }).click();
   const teal = garage.getByRole('radiogroup', { name: 'Body color' }).getByRole('radio', {
     name: 'Teal',
   });
@@ -285,6 +286,41 @@ test('garage picks a car and paint, then opens the test track', async ({ page })
   await expect(garage).toBeHidden();
   await expect(page.locator('#statName')).toHaveText('Porsche 911');
 
+  expect(errors).toEqual([]);
+});
+
+test('parts are bought, fitted and kept per car', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(String(error)));
+  await seedSave(page, { coins: 2000 });
+  await page.goto('/');
+  await page.keyboard.press('KeyG');
+  const garage = page.locator('#garage');
+  await expect(garage).toBeVisible();
+
+  // The Civic opens on the Parts tab with the engine slot picked.
+  const speed = garage.getByRole('meter', { name: /^Speed/ });
+  await expect(speed).toHaveAttribute('aria-label', 'Speed 3 of 10');
+  await garage.getByRole('radio', { name: /Street tune/ }).click();
+  // The preview shows the change before anything is bought.
+  await expect(speed).toHaveAttribute('aria-label', 'Speed 4 of 10');
+  await expect(garage.locator('.g-points-text')).toHaveText('+0 → +1 of +3');
+  await garage.getByRole('button', { name: 'Buy and fit · 600 coins' }).click();
+  await expect(garage.locator('.coin-badge')).toContainText('1,400');
+  await expect(garage.getByRole('button', { name: 'Street tune fitted' })).toBeDisabled();
+  await expect(garage.getByRole('tab', { name: /Engine/ })).toContainText('Street tune');
+
+  // A locked car can't take parts yet.
+  await garage.getByRole('tab', { name: /M3/ }).click();
+  await garage.getByRole('radio', { name: /Street tune/ }).click();
+  await expect(garage.getByRole('button', { name: 'Buy the car first' })).toBeDisabled();
+
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('flatout.save') ?? '{}'));
+  expect(saved.version).toBe(3);
+  expect(saved.parts['civic-type-r']).toEqual({
+    owned: ['street-tune'],
+    fitted: { engine: 'street-tune' },
+  });
   expect(errors).toEqual([]);
 });
 
@@ -335,9 +371,9 @@ test('a new player has locked tracks and cars, and saved coins buy the M3', asyn
   await page.keyboard.press('KeyG');
   const garage = page.locator('#garage');
   await page.getByRole('tab', { name: /M3/ }).click();
-  await expect(garage.getByRole('button', { name: /Race/ })).toBeDisabled();
+  await expect(garage.getByRole('button', { name: /^Race/ })).toBeDisabled();
   await garage.getByRole('button', { name: 'Buy for 2,000 coins' }).click();
-  await expect(garage.getByRole('button', { name: /Race/ })).toBeEnabled();
+  await expect(garage.getByRole('button', { name: /^Race/ })).toBeEnabled();
   await expect(garage.locator('.coin-badge')).toContainText('500');
   await page.keyboard.press('Escape');
 

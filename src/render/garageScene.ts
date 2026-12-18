@@ -19,6 +19,8 @@ const SPIN_RATE = 0.5;
 /** After a drag, how long before the table turns on its own again, seconds. */
 const SPIN_RESUME_DELAY = 1.5;
 const CAMERA_FOV = 32;
+/** How much to zoom in for the share of the window the stage takes. */
+const STAGE_ZOOM = 1.35;
 const CAMERA_POSITION = new THREE.Vector3(0, 2.6, 7.4);
 const LOOK_AT = new THREE.Vector3(0, 0.45, 0);
 
@@ -95,9 +97,10 @@ export function createGarageScene(): GarageScene {
       const offsetX = width / 2 - (freeArea.left + freeArea.width / 2);
       const offsetY = height / 2 - (freeArea.top + freeArea.height / 2);
       camera.setViewOffset(width, height, offsetX, offsetY, width, height);
-      // Zoom out a little when the free area is small.
+      // Zoom to fit the free area: the stage is about two thirds of a
+      // turntable wide, so the rim can tuck under the panels beside it.
       const share = Math.min(freeArea.width / width, freeArea.height / height);
-      camera.zoom = THREE.MathUtils.clamp(share * 1.15, 0.45, 1);
+      camera.zoom = THREE.MathUtils.clamp(share * STAGE_ZOOM, 0.45, 1);
       camera.updateProjectionMatrix();
       renderer.render(scene, camera);
     },

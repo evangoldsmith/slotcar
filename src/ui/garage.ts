@@ -165,7 +165,8 @@ export function createGarage(
     ] as const) {
       const t = button(label, 'seg', () => {
         tab = id;
-        render();
+        previewing = undefined;
+        show();
       });
       t.setAttribute('role', 'tab');
       t.setAttribute('aria-selected', String(tab === id));
@@ -185,7 +186,7 @@ export function createGarage(
     list.setAttribute('aria-label', 'Cars');
     for (const car of cars) {
       const points = buildPoints(progress.build(car));
-      const note = progress.ownsCar(car) ? (points ? `Owned · build +${points}` : 'Owned') : null;
+      const note = progress.ownsCar(car) ? (points ? `Owned · +${points}` : 'Owned') : null;
       list.append(carCard(car, note, progress.price(car), car === selected, () => select(car)));
     }
 

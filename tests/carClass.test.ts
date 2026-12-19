@@ -104,6 +104,9 @@ describe('classes', () => {
   });
 });
 
+/** Rival skill for the margin check (what the cup's top rivals used to drive at). */
+const RIVAL_SKILL = 0.97;
+
 describe('class rivals', () => {
   /** Five laps: the player's car driven at a fixed skill against its class's rival on normal. */
   function margin(carId: string, trackIndex: number): number {
@@ -116,7 +119,8 @@ describe('class rivals', () => {
       playerCar: car,
       rivalCar: classRival(getCar(DEMO_CAR_ID), classOf(car), track.id),
       laps: 5,
-      rivalSkill: track.data.cupSkill.high,
+      // A fixed pace: this checks the class pace cars, not the difficulty settings.
+      rivalSkill: RIVAL_SKILL,
       // Steady never pushes a corner, so this measures the pace cars, not luck.
       rivalPersonality: 'steady',
     });

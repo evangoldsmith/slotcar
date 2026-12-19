@@ -64,6 +64,6 @@
   },
   "rules": { "minRadius": 7.0, "maxGradePct": 25 },
   "aiSkill": { "easy": 0.774, "normal": 0.873, "hard": 0.9 },
-  "cupSkill": { "low": 0.942, "high": 0.985 },
+  "cupSkill": { "low": 0.815, "high": 0.895 },
   "timeTrial": { "bronze": 17.3, "silver": 16.2, "gold": 15.5 }
 }

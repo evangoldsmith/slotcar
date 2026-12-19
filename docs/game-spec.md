@@ -221,7 +221,7 @@ Every race is two cars, one per lane, over several laps, as in real slot racing.
   - **Easy:** about 30% slower. It also makes mistakes: at each corner a 2.5% chance it overcooks it at 1.3× the safe speed, so it flies off now and then (rarely on Pinewood, whose corners are gentle; about once a race on Summit). Meant to be beatable by a new player who comes off three or four times.
   - **Normal:** about 15% slower.
   - **Hard:** the expert driver, at about the ideal lap.
-- Cup rivals use the track's separate `cupSkill` range (a 1-star rival near `low`, 4 stars near `high`), so tuning quick race leaves cups alone.
+- Cup rivals use the track's separate `cupSkill` range, so tuning quick race leaves cups alone. It is calibrated with `npm run difficulty -- --calibrate-cup 22 13`: `low` is 22% and `high` 13% over the ideal lap. Star levels sit between them (`starSkill` in `data/cups.json`): 1 star about +21%, 3 stars about +16% (quick-race normal), 5 stars about +12%. Plain `npm run difficulty` prints where the cup sits.
 - Each rival has a personality (`src/sim/ai.ts`, values in `tuning.ts`):
   - **Steady** plans corners at 88% of grip instead of 92%. About 1% slower over a lap and never comes off.
   - **Balanced** drives the plain speed profile and pushes about 1 corner in 80 (1.2%). It comes off in about 3–15% of races.

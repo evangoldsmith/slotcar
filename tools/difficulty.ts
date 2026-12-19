@@ -15,6 +15,11 @@
 // data/tracks/*.json. Then run it plain to check. Hard is the expert driver:
 // its aiSkill.hard is the share of its slip limit it uses (0 to 1), so very
 // fast hard targets may be out of reach; the closest value is written.
+//
+// Cups: `npm run difficulty -- --calibrate-cup 22 13` sets each track's
+// cupSkill so a balanced rival at `low` is 22% and at `high` 13% over the
+// ideal lap. Star levels sit between them (starSkill in data/cups.json:
+// 0 is low, 1 is high, 5 stars is past high). Plain runs print a cup row too.
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -37,7 +42,12 @@ const CALIBRATE =
             ? null
             : Number(process.argv[calibrateAt + 3]) / 100,
       };
-const plainArgs = calibrateAt === -1 ? process.argv.slice(2) : [];
+const cupAt = process.argv.indexOf('--calibrate-cup');
+const CALIBRATE_CUP =
+  cupAt === -1
+    ? null
+    : { low: Number(process.argv[cupAt + 1]) / 100, high: Number(process.argv[cupAt + 2]) / 100 };
+const plainArgs = calibrateAt === -1 && cupAt === -1 ? process.argv.slice(2) : [];
 const RACES = Number(plainArgs[0] ?? (CALIBRATE ? 16 : 24));
 const CLASS = (plainArgs[1] ?? 'B') as CarClassId;
 /** Halvings of the skill range when calibrating: 9 gives about 0.001. */
@@ -71,6 +81,7 @@ function rivalRun(
   difficulty: Difficulty,
   seed: number,
   skillOverride?: number,
+  cupRival = false,
 ): Result {
   const track = RACE_TRACKS[trackIndex];
   if (track.kind !== 'path') throw new Error('path tracks only');
@@ -87,8 +98,8 @@ function rivalRun(
       ? { rivalExpertSlip: skillOverride ?? skill.hard }
       : {
           rivalSkill: skillOverride ?? skill[difficulty],
-          rivalPersonality: personalities[seed % personalities.length],
-          rivalMistakeChance: difficulty === 'easy' ? AI_EASY_MISTAKE_CHANCE : 0,
+          rivalPersonality: cupRival ? 'balanced' : personalities[seed % personalities.length],
+          rivalMistakeChance: difficulty === 'easy' && !cupRival ? AI_EASY_MISTAKE_CHANCE : 0,
         }),
   });
   let offs = 0;
@@ -105,11 +116,17 @@ function rivalRun(
 }
 
 /** Mean lap of the rival at this skill over RACES races. */
-function meanLap(trackIndex: number, difficulty: Difficulty, skill: number): number {
+function meanLap(
+  trackIndex: number,
+  difficulty: Difficulty,
+  skill: number,
+  cupRival = false,
+): number {
   // The expert has no random choices, so one race is enough for hard.
   const races = difficulty === 'hard' ? 1 : RACES;
   let lap = 0;
-  for (let seed = 0; seed < races; seed++) lap += rivalRun(trackIndex, difficulty, seed, skill).lap;
+  for (let seed = 0; seed < races; seed++)
+    lap += rivalRun(trackIndex, difficulty, seed, skill, cupRival).lap;
   return lap / races;
 }
 
@@ -121,10 +138,11 @@ function search(
   target: number,
   low: number,
   high: number,
+  cupRival = false,
 ): number {
   for (let step = 0; step < CALIBRATE_STEPS; step++) {
     const mid = (low + high) / 2;
-    if (meanLap(trackIndex, difficulty, mid) / ideal - 1 > target) low = mid;
+    if (meanLap(trackIndex, difficulty, mid, cupRival) / ideal - 1 > target) low = mid;
     else high = mid;
   }
   return Math.round(((low + high) / 2) * 1000) / 1000;
@@ -150,6 +168,29 @@ function calibrate(targets: { easy: number; normal: number; hard: number | null 
     writeFileSync(file, text);
     console.log(`${track.id}: easy ${easy}, normal ${normal}, hard ${hard}`);
   }
+}
+
+/** Sets each track's cupSkill low and high for the targets (balanced rival, no mistakes). */
+function calibrateCup(targets: { low: number; high: number }): void {
+  for (let i = 0; i < RACE_TRACKS.length; i++) {
+    const track = RACE_TRACKS[i];
+    if (track.kind !== 'path') continue;
+    const ideal = idealTrackLap(findClass(CLASS).paceCar, track.id);
+    const low = search(i, 'normal', ideal, targets.low, SKILL_LOW, SKILL_HIGH, true);
+    const high = search(i, 'normal', ideal, targets.high, SKILL_LOW, SKILL_HIGH, true);
+    const file = path.join('data', 'tracks', `${track.id}.json`);
+    const text = readFileSync(file, 'utf8').replace(
+      /("cupSkill":\s*\{\s*"low":\s*)[\d.]+(,\s*"high":\s*)[\d.]+/,
+      `$1${low}$2${high}`,
+    );
+    writeFileSync(file, text);
+    console.log(`${track.id}: cup low ${low}, high ${high}`);
+  }
+}
+
+if (CALIBRATE_CUP) {
+  calibrateCup(CALIBRATE_CUP);
+  process.exit(0);
 }
 
 if (CALIBRATE) {
@@ -205,3 +246,18 @@ for (let i = 0; i < RACE_TRACKS.length; i++) {
 console.log(
   '\nMean vs ideal: ' + DIFFICULTIES.map((d) => `${d} ${pct(sums[d] / tracks)}`).join(', '),
 );
+
+console.log('\nCup rivals (balanced, no catch-up): mean lap vs ideal at cupSkill low and high');
+for (let i = 0; i < RACE_TRACKS.length; i++) {
+  const track = RACE_TRACKS[i];
+  if (track.kind !== 'path') continue;
+  const ideal = idealTrackLap(findClass(CLASS).paceCar, track.id);
+  const { low, high } = track.data.cupSkill;
+  const lowLap = meanLap(i, 'normal', low, true);
+  const highLap = meanLap(i, 'normal', high, true);
+  console.log(
+    pad(track.id, 22) +
+      pad(`low ${low}: ${pct(lowLap / ideal - 1)}`, 22) +
+      pad(`high ${high}: ${pct(highLap / ideal - 1)}`, 22),
+  );
+}

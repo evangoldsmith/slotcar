@@ -569,7 +569,7 @@
     "maxGradePct": 21
   },
   "aiSkill": { "easy": 0.779, "normal": 0.879, "hard": 0.25 },
-  "cupSkill": { "low": 0.9, "high": 0.95 },
+  "cupSkill": { "low": 0.819, "high": 0.898 },
   "timeTrial": {
     "bronze": 24.6,
     "silver": 23.1,

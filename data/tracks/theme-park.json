@@ -385,7 +385,7 @@
     "laneLengthBalancePct": 6
   },
   "aiSkill": { "easy": 0.788, "normal": 0.887, "hard": 0.87 },
-  "cupSkill": { "low": 0.952, "high": 0.998 },
+  "cupSkill": { "low": 0.824, "high": 0.903 },
   "timeTrial": {
     "bronze": 28.3,
     "silver": 26.5,

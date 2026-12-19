@@ -4,7 +4,14 @@
 // lap for the same car, its offs per race, and the gaps between difficulties.
 // Run with `npm run difficulty` after changing aiSkill or rival tuning.
 // Optional arguments: races per difficulty (default 24) and class (B, A or S).
+//
+// To retune: `npm run difficulty -- --calibrate 30 15` searches each track for
+// the easy and normal aiSkill that put the rival's mean lap 30% and 15% over
+// the ideal lap, and writes them into data/tracks/*.json. Then run it plain to
+// check. Hard (the expert) is set by hand: aiSkill.hard in each track's JSON.
 
+import { readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import type { Difficulty, Personality } from '../src/sim/ai';
 import { classRival, findClass, idealTrackLap, type CarClassId } from '../src/sim/carClass';
 import { DEMO_CAR_ID, getCar } from '../src/sim/cars';
@@ -12,8 +19,21 @@ import { createRace } from '../src/sim/race';
 import { RACE_TRACKS } from '../src/sim/tracks';
 import { AI_EASY_MISTAKE_CHANCE, RESPAWN_DELAY, SIM_STEP } from '../src/sim/tuning';
 
-const RACES = Number(process.argv[2] ?? 24);
-const CLASS = (process.argv[3] ?? 'B') as CarClassId;
+const calibrateAt = process.argv.indexOf('--calibrate');
+const CALIBRATE =
+  calibrateAt === -1
+    ? null
+    : {
+        easy: Number(process.argv[calibrateAt + 1]) / 100,
+        normal: Number(process.argv[calibrateAt + 2]) / 100,
+      };
+const plainArgs = calibrateAt === -1 ? process.argv.slice(2) : [];
+const RACES = Number(plainArgs[0] ?? (CALIBRATE ? 16 : 24));
+const CLASS = (plainArgs[1] ?? 'B') as CarClassId;
+/** Halvings of the skill range when calibrating: 9 gives about 0.001. */
+const CALIBRATE_STEPS = 9;
+const SKILL_LOW = 0.5;
+const SKILL_HIGH = 1.05;
 const LAPS = 3;
 /** Long enough for any rival to finish; a race that runs over is reported, s. */
 const MAX_RACE_SECONDS = 600;
@@ -33,7 +53,12 @@ interface Result {
 }
 
 /** The rival alone (the player never presses after the start), LAPS laps: mean lap and offs. */
-function rivalRun(trackIndex: number, difficulty: Difficulty, seed: number): Result {
+function rivalRun(
+  trackIndex: number,
+  difficulty: Difficulty,
+  seed: number,
+  skillOverride?: number,
+): Result {
   const track = RACE_TRACKS[trackIndex];
   if (track.kind !== 'path') throw new Error('path tracks only');
   const car = classRival(getCar(DEMO_CAR_ID), findClass(CLASS), track.id);
@@ -48,7 +73,7 @@ function rivalRun(trackIndex: number, difficulty: Difficulty, seed: number): Res
     ...(difficulty === 'hard'
       ? { rivalExpertSlip: skill.hard }
       : {
-          rivalSkill: skill[difficulty],
+          rivalSkill: skillOverride ?? skill[difficulty],
           rivalPersonality: personalities[seed % personalities.length],
           rivalMistakeChance: difficulty === 'easy' ? AI_EASY_MISTAKE_CHANCE : 0,
         }),
@@ -64,6 +89,45 @@ function rivalRun(trackIndex: number, difficulty: Difficulty, seed: number): Res
     }
   }
   return { lap: Infinity, offs };
+}
+
+/** Mean lap of the rival at this skill over RACES races. */
+function meanLap(trackIndex: number, difficulty: Difficulty, skill: number): number {
+  let lap = 0;
+  for (let seed = 0; seed < RACES; seed++) lap += rivalRun(trackIndex, difficulty, seed, skill).lap;
+  return lap / RACES;
+}
+
+/** Finds each track's easy and normal skill for the targets and writes them into its JSON. */
+function calibrate(targets: { easy: number; normal: number }): void {
+  for (let i = 0; i < RACE_TRACKS.length; i++) {
+    const track = RACE_TRACKS[i];
+    if (track.kind !== 'path') continue;
+    const ideal = idealTrackLap(findClass(CLASS).paceCar, track.id);
+    const found: Record<'easy' | 'normal', number> = { easy: 0, normal: 0 };
+    for (const difficulty of ['easy', 'normal'] as const) {
+      let low = SKILL_LOW;
+      let high = SKILL_HIGH;
+      for (let step = 0; step < CALIBRATE_STEPS; step++) {
+        const mid = (low + high) / 2;
+        if (meanLap(i, difficulty, mid) / ideal - 1 > targets[difficulty]) low = mid;
+        else high = mid;
+      }
+      found[difficulty] = Math.round(((low + high) / 2) * 1000) / 1000;
+    }
+    const file = path.join('data', 'tracks', `${track.id}.json`);
+    const text = readFileSync(file, 'utf8').replace(
+      /("aiSkill":\s*\{\s*"easy":\s*)[\d.]+(,\s*"normal":\s*)[\d.]+/,
+      `$1${found.easy}$2${found.normal}`,
+    );
+    writeFileSync(file, text);
+    console.log(`${track.id}: easy ${found.easy}, normal ${found.normal}`);
+  }
+}
+
+if (CALIBRATE) {
+  calibrate(CALIBRATE);
+  process.exit(0);
 }
 
 const pad = (text: string | number, width: number) => String(text).padStart(width);

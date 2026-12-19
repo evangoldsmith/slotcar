@@ -91,6 +91,8 @@ export interface SessionSetup {
   rivalSkill?: number;
   /** Race only: how the AI rival takes corners; when left out, a quick race rolls one (see rivalLevel). */
   rivalPersonality?: Personality;
+  /** Race only: the rival's pace follows the gap (cup races). */
+  rivalCatchUp?: boolean;
   /** Race only: a cup race. No restarts, and its finish goes to `onCupFinish`, not the results card. */
   onCupFinish?(race: Race, order: readonly RacerId[]): void;
 }
@@ -137,7 +139,11 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
   /** The track's rival settings for the chosen difficulty; hard is the expert driver. */
   const rivalLevel = () => {
     if (setup.rivalSkill !== undefined) {
-      return { rivalSkill: setup.rivalSkill, rivalPersonality: setup.rivalPersonality };
+      return {
+        rivalSkill: setup.rivalSkill,
+        rivalPersonality: setup.rivalPersonality,
+        rivalCatchUp: setup.rivalCatchUp,
+      };
     }
     if (setup.track.kind !== 'path') return {};
     const skill = setup.track.data.aiSkill;

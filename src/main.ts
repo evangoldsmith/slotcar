@@ -291,6 +291,7 @@ const cupFlow = createCupFlow({
       lane: 0,
       rivalSkill: race.rivalSkill,
       rivalPersonality: race.rivalPersonality,
+      rivalCatchUp: true,
       onCupFinish: race.finish,
     });
   },

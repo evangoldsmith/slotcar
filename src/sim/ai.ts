@@ -20,6 +20,11 @@ import {
   AI_CORNER_GRIP_SHARE,
   AI_CORNER_SPEED_SHARE,
   AI_MISTAKE_OVERSPEED,
+  CATCH_UP_DEAD_ZONE,
+  CATCH_UP_EASE,
+  CATCH_UP_MAX_FASTER,
+  CATCH_UP_MAX_SLOWER,
+  CATCH_UP_PER_SECOND,
   AI_AGGRESSIVE_PUSH_CHANCE,
   AI_BALANCED_PUSH_CHANCE,
   AI_PUSH_MIN,
@@ -123,6 +128,8 @@ export interface RivalDriver {
   corner: number;
   /** Multiplier on the target speed for the current corner: 1, or more when pushing. */
   push: number;
+  /** Catch-up multiplier on the rival's pace (cup races), 1 for none. */
+  pace: number;
   /** Chance per corner of a mistake (easy rivals), 0 for none. */
   readonly mistakeChance: number;
   readonly rng: Rng;
@@ -157,9 +164,27 @@ export function createRivalDriver(
     corners: findCorners(profile, physics.topSpeed),
     corner: -1,
     push: 1,
+    pace: 1,
     mistakeChance,
     rng,
   };
+}
+
+/**
+ * Catch-up for cup races: eases the rival's pace toward a target set by the
+ * gap (seconds the player is behind; negative when ahead). Within the dead
+ * zone nothing changes; beyond it the rival slows to let a trailing player
+ * back in, or quickens so a leading one can't run away, up to the limits.
+ */
+export function updateCatchUp(driver: RivalDriver, gap: number | null, dt: number): void {
+  let target = 1;
+  if (gap !== null && Math.abs(gap) > CATCH_UP_DEAD_ZONE) {
+    const shift = (Math.abs(gap) - CATCH_UP_DEAD_ZONE) * CATCH_UP_PER_SECOND;
+    target =
+      gap > 0 ? 1 - Math.min(shift, CATCH_UP_MAX_SLOWER) : 1 + Math.min(shift, CATCH_UP_MAX_FASTER);
+  }
+  const step = CATCH_UP_EASE * dt;
+  driver.pace += Math.max(-step, Math.min(step, target - driver.pace));
 }
 
 /** Re-rolls the rival's skill at the end of each of its laps. */
@@ -183,7 +208,7 @@ export function rivalWantsThrottle(car: CarState, lane: Lane, driver: RivalDrive
     // A mistake: the rival misses its braking point and arrives far too fast.
     if (corner !== -1 && driver.mistakeChance > 0 && driver.rng() < driver.mistakeChance) {
       driver.push = AI_MISTAKE_OVERSPEED / driver.skill;
-      return car.speed < driver.profile[index] * driver.skill * driver.push;
+      return car.speed < driver.profile[index] * driver.skill * driver.pace * driver.push;
     }
     const chance = PUSH_CHANCE[driver.personality];
     if (corner !== -1 && chance > 0 && driver.rng() < chance) {
@@ -191,5 +216,5 @@ export function rivalWantsThrottle(car: CarState, lane: Lane, driver: RivalDrive
       driver.push = Math.max(1, (1 + AI_PUSH_MIN + driver.rng() * AI_PUSH_RANGE) / driver.skill);
     }
   }
-  return car.speed < driver.profile[index] * driver.skill * driver.push;
+  return car.speed < driver.profile[index] * driver.skill * driver.pace * driver.push;
 }

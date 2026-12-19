@@ -18,7 +18,8 @@
     "test:e2e": "playwright test --trace off",
     "validate-tracks": "tsx tools/validate-track.ts",
     "balance": "tsx tools/balance.ts",
-    "difficulty": "tsx tools/difficulty.ts"
+    "difficulty": "tsx tools/difficulty.ts",
+    "catchup": "tsx tools/catchup.ts"
   },
   "dependencies": {
     "three": "0.149.0"

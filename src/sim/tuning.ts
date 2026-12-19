@@ -188,6 +188,19 @@ export const AI_MISTAKE_OVERSPEED = 1.3;
 /** A lane sample is part of a corner (or its braking zone) when its profile speed is under this share of top speed, fraction. */
 export const AI_CORNER_SPEED_SHARE = 0.97;
 
+// ---------- cup catch-up (rival pace follows the gap; see ai.ts) ----------
+
+/** No catch-up while the gap to the player is within this, s. */
+export const CATCH_UP_DEAD_ZONE = 1.0;
+/** Pace change per second of gap beyond the dead zone, fraction of the rival's skill per s. */
+export const CATCH_UP_PER_SECOND = 0.04;
+/** Most the rival slows when the player is far behind, fraction. */
+export const CATCH_UP_MAX_SLOWER = 0.06;
+/** Most the rival speeds up when the player is far ahead, fraction. */
+export const CATCH_UP_MAX_FASTER = 0.04;
+/** How fast the rival's pace eases toward its catch-up target, fraction per s. */
+export const CATCH_UP_EASE = 0.05;
+
 // ---------- race flow ----------
 
 /** Red start lights shown before green. */

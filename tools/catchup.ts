@@ -26,6 +26,8 @@ interface Outcome {
   won: boolean;
   /** Seconds the player finished behind (negative: ahead). */
   gap: number;
+  /** The rival's offs. */
+  rivalOffs: number;
 }
 
 function race(
@@ -53,17 +55,19 @@ function race(
   const lane = sim.track.lanes[sim.player.laneIndex];
   const bot = createRivalDriver(lane, car.physics, createRng(seed + 1000), skill * pace, 'steady');
   let thrownOff = !off;
+  let rivalOffs = 0;
   const finish: Record<string, number> = {};
   for (let step = 0; step < MAX_STEPS && !sim.over; step++) {
     const sending = !thrownOff && sim.timing.clock > OFF_AT;
     const throttle = step === 0 || sending || rivalWantsThrottle(sim.player, lane, bot);
     for (const event of sim.step({ playerThrottle: throttle })) {
       if (event.type === 'deslot' && event.car === 'player') thrownOff = true;
+      if (event.type === 'deslot' && event.car === 'rival') rivalOffs++;
       if (event.type === 'finish') finish[event.car] = event.raceTime;
     }
   }
   const gap = (finish.player ?? Infinity) - (finish.rival ?? Infinity);
-  return { won: gap < 0, gap };
+  return { won: gap < 0, gap, rivalOffs };
 }
 
 const pad = (text: string | number, width: number) => String(text).padStart(width);
@@ -74,11 +78,12 @@ console.log(
     pad('win% off', 10) +
     pad('win% on', 10) +
     pad('gap off', 10) +
-    pad('gap on', 10),
+    pad('gap on', 10) +
+    pad('rival offs off/on', 19),
 );
 for (const off of [false, true]) {
   for (const pace of PLAYER_PACE) {
-    const totals = { off: { wins: 0, gap: 0 }, on: { wins: 0, gap: 0 } };
+    const totals = { off: { wins: 0, gap: 0, offs: 0 }, on: { wins: 0, gap: 0, offs: 0 } };
     let n = 0;
     for (let t = 0; t < RACE_TRACKS.length; t++) {
       if (RACE_TRACKS[t].kind !== 'path') continue;
@@ -88,6 +93,7 @@ for (const off of [false, true]) {
           const total = catchUp ? totals.on : totals.off;
           if (result.won) total.wins++;
           total.gap += result.gap;
+          total.offs += result.rivalOffs;
         }
         n++;
       }
@@ -98,8 +104,11 @@ for (const off of [false, true]) {
         pad(`${Math.round((totals.off.wins / n) * 100)}%`, 10) +
         pad(`${Math.round((totals.on.wins / n) * 100)}%`, 10) +
         pad(`${(totals.off.gap / n).toFixed(2)}s`, 10) +
-        pad(`${(totals.on.gap / n).toFixed(2)}s`, 10),
+        pad(`${(totals.on.gap / n).toFixed(2)}s`, 10) +
+        pad(`${(totals.off.offs / n).toFixed(2)} / ${(totals.on.offs / n).toFixed(2)}`, 19),
     );
   }
 }
-console.log('\ngap: seconds the player finished behind the rival (negative: ahead).');
+console.log(
+  '\ngap: seconds the player finished behind the rival (negative: ahead). rival offs: per race.',
+);

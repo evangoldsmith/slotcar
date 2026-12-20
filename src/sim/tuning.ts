@@ -198,6 +198,12 @@ export const CATCH_UP_PER_SECOND = 0.04;
 export const CATCH_UP_MAX_SLOWER = 0.06;
 /** Most the rival speeds up when the player is far ahead, fraction. */
 export const CATCH_UP_MAX_FASTER = 0.04;
+/**
+ * Catch-up never lifts the rival's pace above this share of its speed profile
+ * (the profile already keeps some grip spare), whatever CATCH_UP_MAX_FASTER
+ * says: a rival sped up past its safe speed would fly off at every corner, fraction.
+ */
+export const CATCH_UP_SPEED_CAP = 1;
 /** How fast the rival's pace eases toward its catch-up target, fraction per s. */
 export const CATCH_UP_EASE = 0.05;
 

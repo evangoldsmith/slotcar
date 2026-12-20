@@ -25,6 +25,7 @@ import {
   CATCH_UP_MAX_FASTER,
   CATCH_UP_MAX_SLOWER,
   CATCH_UP_PER_SECOND,
+  CATCH_UP_SPEED_CAP,
   AI_AGGRESSIVE_PUSH_CHANCE,
   AI_BALANCED_PUSH_CHANCE,
   AI_PUSH_MIN,
@@ -187,6 +188,26 @@ export function updateCatchUp(driver: RivalDriver, gap: number | null, dt: numbe
   driver.pace += Math.max(-step, Math.min(step, target - driver.pace));
 }
 
+/**
+ * The share of the profile speed the rival aims for: its skill times its
+ * catch-up pace, where speeding up stops at CATCH_UP_SPEED_CAP (or its own
+ * skill, if that is higher) so catch-up alone never sends it off.
+ */
+function paceShare(driver: RivalDriver): number {
+  const share = driver.skill * driver.pace;
+  if (driver.pace <= 1) return share;
+  return Math.min(share, Math.max(driver.skill, CATCH_UP_SPEED_CAP));
+}
+
+/**
+ * The share of the profile speed to aim for now: a push or mistake aims at
+ * its own fixed share of the safe speed (catch-up does not stack on it);
+ * otherwise the paced share.
+ */
+function targetShare(driver: RivalDriver): number {
+  return driver.push > 1 ? driver.skill * driver.push : paceShare(driver);
+}
+
 /** Re-rolls the rival's skill at the end of each of its laps. */
 export function rollRivalSkill(driver: RivalDriver): void {
   // Rolled around the base skill; the default base gives AI_SKILL_MIN to MIN + RANGE.
@@ -208,7 +229,7 @@ export function rivalWantsThrottle(car: CarState, lane: Lane, driver: RivalDrive
     // A mistake: the rival misses its braking point and arrives far too fast.
     if (corner !== -1 && driver.mistakeChance > 0 && driver.rng() < driver.mistakeChance) {
       driver.push = AI_MISTAKE_OVERSPEED / driver.skill;
-      return car.speed < driver.profile[index] * driver.skill * driver.pace * driver.push;
+      return car.speed < driver.profile[index] * targetShare(driver);
     }
     const chance = PUSH_CHANCE[driver.personality];
     if (corner !== -1 && chance > 0 && driver.rng() < chance) {
@@ -216,5 +237,5 @@ export function rivalWantsThrottle(car: CarState, lane: Lane, driver: RivalDrive
       driver.push = Math.max(1, (1 + AI_PUSH_MIN + driver.rng() * AI_PUSH_RANGE) / driver.skill);
     }
   }
-  return car.speed < driver.profile[index] * driver.skill * driver.pace * driver.push;
+  return car.speed < driver.profile[index] * targetShare(driver);
 }

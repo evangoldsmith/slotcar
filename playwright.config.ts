@@ -19,6 +19,9 @@ export default defineConfig({
       name: 'chromium',
       use: {
         ...devices['Desktop Chrome'],
+        // Draws the 3D view at a quarter of its width and height, over three times
+        // faster in software. The page's layout is the same.
+        deviceScaleFactor: 0.25,
         launchOptions: { args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] },
       },
     },

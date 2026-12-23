@@ -10,6 +10,7 @@ import { distanceToFootprint, footprintClearance } from '../src/sim/footprint';
 import { onLand, townBuildings } from '../src/sim/town';
 import { buildTrack } from '../src/sim/track';
 import {
+  BRIDGE_DECK_DEPTH,
   checkTrack,
   idealLapTime,
   steepestGradePct,
@@ -52,8 +53,8 @@ describe('Harbor Street Circuit track rules', () => {
   it('balances lap times flat and with slope', () => {
     const physics = getCar(DEMO_CAR_ID).physics;
     const flat = track.lanes.map((lane) => idealLapTime(lane, physics));
-    expect(flat[0]).toBeCloseTo(23.45, 1);
-    expect(flat[1]).toBeCloseTo(23.34, 1);
+    expect(flat[0]).toBeCloseTo(29.44, 1);
+    expect(flat[1]).toBeCloseTo(29.31, 1);
     for (const slope of [false, true]) {
       const [a, b] = track.lanes.map((lane) => idealLapTime(lane, physics, slope));
       expect(Math.abs(a - b) / Math.min(a, b)).toBeLessThan(0.01);
@@ -70,17 +71,17 @@ describe('Harbor Street Circuit track rules', () => {
     expect(radii[1]).toBeCloseTo(3.2, 1);
     expect(tightestCornerRadius(track.centerLane)).toBeCloseTo(4.5, 1);
     const grades = track.lanes.map(steepestGradePct);
-    expect(grades[0]).toBeCloseTo(20.1, 0);
-    expect(grades[1]).toBeCloseTo(19.9, 0);
+    expect(grades[0]).toBeCloseTo(15.1, 0);
+    expect(grades[1]).toBeCloseTo(14.9, 0);
   });
 
   it('clears the tunnel roof with the overpass deck', () => {
     const crossing = track.crossing;
     expect(crossing).not.toBeNull();
     if (!crossing) return;
-    const underside = track.elevation[crossing.upper] - 0.45;
-    expect(underside).toBeCloseTo(2.94, 1);
-    expect(underside).toBeGreaterThanOrEqual(2.85 + 0.05);
+    const underside = track.elevation[crossing.upper] - BRIDGE_DECK_DEPTH;
+    expect(underside).toBeCloseTo(2.24, 1);
+    expect(underside).toBeGreaterThanOrEqual(2.15 + 0.05);
   });
 
   it('keeps every building behind the barrier line', () => {

@@ -48,11 +48,17 @@ async function seedSave(
   );
 }
 
+/** Waits for the loading screen to lift; until then the game ignores keys, as it does for a player. */
+async function pastLoading(page: Page): Promise<void> {
+  await expect(page.locator('#loading')).toBeHidden({ timeout: 15_000 });
+}
+
 /** From the title menu, sets up a quick race and starts it. */
 async function startQuickRace(page: Page, twoPlayer = false): Promise<void> {
   await page.getByRole('button', { name: 'Quick race' }).click();
   if (twoPlayer) await page.getByRole('radio', { name: '2 players' }).click();
   await page.getByRole('button', { name: 'Start race' }).click();
+  await pastLoading(page);
   await expect(page.locator('#menu')).toBeHidden();
 }
 
@@ -62,6 +68,7 @@ async function startQuickRace(page: Page, twoPlayer = false): Promise<void> {
  * real time.
  */
 async function startFromLights(page: Page, timeout = 15_000): Promise<void> {
+  await pastLoading(page);
   await page.keyboard.press('Space');
   await expect(page.locator('#intro')).toBeHidden();
   await expect(page.locator('#lights i.red').first()).toBeVisible({
@@ -130,6 +137,7 @@ test('Summit Hill Climb can be picked in the quick race and driven', async ({ pa
     'true',
   );
   await page.getByRole('button', { name: 'Start race' }).click();
+  await pastLoading(page);
   await expect(page.locator('#menu')).toBeHidden();
   await expect(page.locator('#lapN')).toHaveText('LAP 1/5');
   await startFromLights(page, 45_000);
@@ -160,6 +168,7 @@ test('Harbor Street Circuit can be picked in the quick race and driven', async (
     'true',
   );
   await page.getByRole('button', { name: 'Start race' }).click();
+  await pastLoading(page);
   await expect(page.locator('#menu')).toBeHidden();
   await expect(page.locator('#lapN')).toHaveText('LAP 1/5');
   await startFromLights(page, 45_000);
@@ -189,6 +198,7 @@ for (const name of ['Desert Canyon Run', 'The Living Room', 'Theme Park']) {
     await radio.click();
     await expect(radio).toHaveAttribute('aria-checked', 'true');
     await page.getByRole('button', { name: 'Start race' }).click();
+    await pastLoading(page);
     await expect(page.locator('#menu')).toBeHidden();
     await expect(page.locator('#lapN')).toHaveText('LAP 1/5');
     await startFromLights(page, 45_000);
@@ -219,6 +229,7 @@ test('a one-lap race on the demo circuit ends on the results card', async ({ pag
   const results = page.locator('#results');
   // Hold, lifting now and then for the corners, until the results appear.
   for (let i = 0; i < 80 && !(await results.isVisible()); i++) {
+    await pastLoading(page);
     await page.keyboard.down('Space');
     await page.waitForTimeout(600);
     await page.keyboard.up('Space');
@@ -276,6 +287,40 @@ test('two players drive with W and the arrow keys on a split screen', async ({ p
   await page.keyboard.press('Escape');
   await page.locator('#pause').getByRole('button', { name: 'Menu' }).click();
   await expect(page.getByRole('button', { name: 'Quick race' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('four cars race on any track, against rivals or between four people', async ({ page }) => {
+  test.setTimeout(60_000);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(String(error)));
+  await page.goto('/?track=harbor-street-circuit');
+  await page.getByRole('button', { name: 'Quick race' }).click();
+  await page.getByRole('radio', { name: '4 cars' }).click();
+  await page.getByRole('radiogroup', { name: 'Lane' }).getByRole('radio', { name: '3' }).click();
+  await page.getByRole('button', { name: 'Start race' }).click();
+  await pastLoading(page);
+  await expect(page.locator('#groupBoard .group-row')).toHaveCount(4);
+  await expect(page.locator('#groupBoard')).toContainText('You');
+  await expect(page.locator('#groupGo')).toBeHidden();
+  await startFromLights(page, 25_000);
+
+  // Four people: each key lights only its own GO button.
+  await page.keyboard.press('Escape');
+  await page.locator('#pause').getByRole('button', { name: 'Menu' }).click();
+  await expect(page.locator('#groupBoard')).toBeHidden();
+  await page.getByRole('button', { name: 'Quick race' }).click();
+  await page.getByRole('radio', { name: '4 people' }).click();
+  await page.getByRole('button', { name: 'Start race' }).click();
+  await pastLoading(page);
+  await expect(page.locator('#introFour')).toBeVisible();
+  const buttons = page.locator('#groupGo .group-go-btn');
+  for (const [i, key] of ['KeyW', 'KeyV', 'KeyP', 'ArrowUp'].entries()) {
+    await page.keyboard.down(key);
+    await expect(buttons.nth(i)).toHaveClass(/on/);
+    await expect(page.locator('#groupGo .on')).toHaveCount(1);
+    await page.keyboard.up(key);
+  }
   expect(errors).toEqual([]);
 });
 
@@ -343,6 +388,7 @@ test('garage picks a car and paint, then opens the test track', async ({ page })
   page.on('pageerror', (error) => errors.push(String(error)));
 
   await page.goto('/');
+  await pastLoading(page);
   await page.keyboard.press('KeyG');
   const garage = page.locator('#garage');
   await expect(garage).toBeVisible();
@@ -366,6 +412,7 @@ test('garage picks a car and paint, then opens the test track', async ({ page })
   await expect(page.locator('#statName')).toHaveText('Porsche 911');
   await expect(page.locator('#rival')).toHaveText('Ghost: drive a lap');
 
+  await pastLoading(page);
   await page.keyboard.down('Space');
   await expect(page.locator('#intro')).toBeHidden();
   await expect
@@ -388,6 +435,7 @@ test('parts are bought, fitted and kept per car', async ({ page }) => {
   page.on('pageerror', (error) => errors.push(String(error)));
   await seedSave(page, { coins: 2000 });
   await page.goto('/');
+  await pastLoading(page);
   await page.keyboard.press('KeyG');
   const garage = page.locator('#garage');
   await expect(garage).toBeVisible();
@@ -410,12 +458,33 @@ test('parts are bought, fitted and kept per car', async ({ page }) => {
   await expect(garage.getByRole('button', { name: 'Buy the car first' })).toBeDisabled();
 
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('flatout.save') ?? '{}'));
-  expect(saved.version).toBe(6);
+  expect(saved.version).toBe(7);
   expect(saved.parts['civic-type-r']).toEqual({
     owned: ['street-tune'],
     fitted: { engine: 'street-tune' },
   });
   expect(errors).toEqual([]);
+});
+
+test('the loading screen covers startup and the building of a race', async ({ page }) => {
+  // Hold the game's code back, as a slow connection would.
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  await page.route('**/assets/*.js', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('/', { waitUntil: 'commit' });
+  const loading = page.locator('#loading');
+  await expect(loading).toBeVisible();
+  release();
+  await expect(loading).toBeHidden();
+
+  await page.getByRole('button', { name: 'Quick race' }).click();
+  await page.getByRole('button', { name: 'Start race' }).click();
+  await expect(page.locator('#loadingNote')).toHaveText('Pinewood Park');
+  await expect(loading).toBeHidden();
+  await expect(page.locator('#introRace')).toBeVisible();
 });
 
 test('a time trial runs on the centre slot and shows the medal times', async ({ page }) => {
@@ -427,12 +496,13 @@ test('a time trial runs on the centre slot and shows the medal times', async ({ 
 
   await page.goto('/');
   await page.getByRole('button', { name: 'Time trial' }).click();
-  await expect(page.locator('.medal-targets')).toContainText('0:15.50');
+  await expect(page.locator('.medal-targets')).toContainText('0:19.40');
   await page.getByRole('button', { name: 'Start time trial' }).click();
   await expect(page.locator('#introTrial')).toBeVisible();
-  await expect(page.locator('#introTrialTargets')).toContainText('0:17.30');
-  await expect(page.locator('#rival')).toHaveText('Bronze 0:17.30');
+  await expect(page.locator('#introTrialTargets')).toContainText('0:21.60');
+  await expect(page.locator('#rival')).toHaveText('Bronze 0:21.60');
 
+  await pastLoading(page);
   await page.keyboard.down('Space');
   await expect(page.locator('#intro')).toBeHidden();
   await expect
@@ -470,6 +540,7 @@ test('a new player has locked tracks and cars, and a won class B stage opens the
   // Coins alone don't buy a class A car: the class B stage comes first.
   await seedSave(page, { coins: 2500 });
   await page.reload();
+  await pastLoading(page);
   await expect(page.locator('.coin-badge').first()).toContainText('2,500');
   await page.keyboard.press('KeyG');
   const garage = page.locator('#garage');
@@ -483,6 +554,7 @@ test('a new player has locked tracks and cars, and a won class B stage opens the
     classWins: { B: ['pinewood-park', 'summit-hill-climb', 'harbor-street-circuit'] },
   });
   await page.reload();
+  await pastLoading(page);
   await page.keyboard.press('KeyG');
   await page.getByRole('tab', { name: /M3/ }).click();
   await expect(garage.getByRole('button', { name: /^Race/ })).toBeDisabled();
@@ -546,6 +618,7 @@ test('a cup is entered from the title, its quarter-final raced and the cup moves
   await startFromLights(page);
   const menu = page.locator('#menu');
   for (let i = 0; i < 90 && !(await menu.isVisible()); i++) {
+    await pastLoading(page);
     await page.keyboard.down('Space');
     await page.waitForTimeout(600);
     await page.keyboard.up('Space');

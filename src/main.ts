@@ -25,7 +25,9 @@ import { createView } from './render/renderer';
 import { createTitleScene } from './render/titleScene';
 import { createHud } from './ui/hud';
 import { createDuoHud } from './ui/duoHud';
+import { createGroupHud } from './ui/groupHud';
 import { createIntro } from './ui/intro';
+import { createLoading } from './ui/loading';
 import { createResults, type RaceRewardSummary } from './ui/results';
 import { createPause } from './ui/pause';
 import { preventTextSelection } from './ui/noSelect';
@@ -40,7 +42,9 @@ import { reloadTo, takeReopenedScreen } from './ui/reopen';
 import { createDebugTools } from './debug/debugTools';
 import { debugAvailable, loadDebugSettings } from './debug/debugSettings';
 import { createSound } from './audio/sound';
-import { createSession, type Session, type SessionSetup } from './modes/session';
+import { createSession, type Session, type SessionSetup, type Throttles } from './modes/session';
+import { peopleEntries, rivalEntries } from './modes/fourCar';
+import { createGroupSession } from './modes/groupSession';
 import { createCupFlow } from './ui/cup/cupFlow';
 import { createTestDriveGhost } from './modes/testDriveGhost';
 import { createProgress } from './progress/progress';
@@ -50,6 +54,8 @@ import { loadSave, writeSave } from './save/storage';
 import { formatLapTime } from './ui/format';
 import { formatCoins, MEDAL_ICONS, MEDAL_NAMES } from './ui/unlocks';
 
+// First, so it can say so if anything below fails.
+const loading = createLoading();
 const settings = loadSettings();
 const withDebug = debugAvailable();
 const debugSettings = loadDebugSettings(withDebug);
@@ -80,6 +86,7 @@ const deps = {
   results,
   duoHud: createDuoHud(),
 };
+const groupHud = createGroupHud();
 const rivalCar = getCar(DEMO_CAR_ID);
 const params = new URLSearchParams(location.search);
 /** `?laps=` shortens or lengthens races (1 to 10), mainly for testing. */
@@ -118,13 +125,41 @@ function fitted(pick: Pick, build: Build = progress.build(pick.car)): Pick {
   return stock ? { car: carWithBuild(stock, build), paint: pick.paint } : pick;
 }
 
+/** Builds a track's race behind the loading screen. */
+function loadTrack(picked: TrackDefinition, start: () => void): void {
+  loading.during(raceTrackFor(picked).name, start);
+}
+
 /** Starts a session, keeping the current camera choice. */
 function startSession(setup: Omit<SessionSetup, 'cameraName'>): void {
   const cameraName = session?.cameraName ?? settings.camera;
   session?.dispose();
   menus.hide();
-  input.setTwoPlayer(!!setup.twoPlayer);
+  input.setPlayers(setup.twoPlayer ? 2 : 1);
   session = createSession({ ...setup, cameraName }, deps);
+}
+
+/** Four cars on one track. It pays and saves nothing. */
+function startFourCarRace(choice: QuickRaceChoice): void {
+  const player = fitted(choice.players[0]);
+  const people = choice.fourCar === 'people';
+  const track = raceTrackFor(choice.track);
+  const cameraName = session?.cameraName ?? settings.camera;
+  session?.dispose();
+  menus.hide();
+  input.setPlayers(people ? 4 : 1);
+  session = createGroupSession(
+    {
+      track,
+      player,
+      entries: people
+        ? peopleEntries(player.car, player.paint)
+        : rivalEntries(track, player.car, player.paint, choice.lane, choice.difficulty),
+      laps: raceLaps(choice.laps),
+      cameraName,
+    },
+    { ...deps, groupHud },
+  );
 }
 
 function startTestDrive(pick: Pick, build?: Build): void {
@@ -138,6 +173,11 @@ function startTestDrive(pick: Pick, build?: Build): void {
     rival: null,
     ghost: createTestDriveGhost(player.car, previousTestCarId, lapRecords, paints, GARAGE_CARS),
   });
+}
+
+/** Builds the test track behind the loading screen. */
+function loadTestDrive(pick: Pick, build?: Build): void {
+  loading.during('Test drive', () => startTestDrive(pick, build));
 }
 
 /** Pays a finished one-player race; returns the coins and highlights for the results card. */
@@ -167,6 +207,10 @@ function payRace(
 
 function startQuickRace(choice: QuickRaceChoice): void {
   lastQuickRace = choice;
+  if (choice.fourCar) {
+    startFourCarRace(choice);
+    return;
+  }
   const first = fitted(choice.players[0]);
   const second = choice.players[1] && fitted(choice.players[1]);
   const track = raceTrackFor(choice.track);
@@ -251,13 +295,13 @@ function showTitle(): void {
   pause.hide();
   session?.dispose();
   session = null;
-  input.setTwoPlayer(false);
+  input.setPlayers(1);
   menus.showTitle();
 }
 
 const menus = createMenus(GARAGE_CARS, RACE_TRACKS, paints, progress, {
-  quickRace: startQuickRace,
-  timeTrial: startTimeTrial,
+  quickRace: (choice) => loadTrack(choice.track, () => startQuickRace(choice)),
+  timeTrial: (choice) => loadTrack(choice.track, () => startTimeTrial(choice)),
   openCups: () => cupFlow.show(),
   openGarage,
   openSettings: () => menus.showSettings(settings),
@@ -301,18 +345,20 @@ const cupFlow = createCupFlow({
   showScreen: (build, back) => menus.showScreen(build, back),
   showTitle,
   startRace(race) {
-    startSession({
-      kind: 'race',
-      track: raceTrackFor(race.track),
-      player: race.player,
-      rival: race.rival,
-      laps: raceLaps(race.laps),
-      lane: 0,
-      rivalSkill: race.rivalSkill,
-      rivalPersonality: race.rivalPersonality,
-      rivalCatchUp: true,
-      onCupFinish: race.finish,
-    });
+    loadTrack(race.track, () =>
+      startSession({
+        kind: 'race',
+        track: raceTrackFor(race.track),
+        player: race.player,
+        rival: race.rival,
+        laps: raceLaps(race.laps),
+        lane: 0,
+        rivalSkill: race.rivalSkill,
+        rivalPersonality: race.rivalPersonality,
+        rivalCatchUp: true,
+        onCupFinish: race.finish,
+      }),
+    );
   },
   leaveRace() {
     pause.hide();
@@ -350,7 +396,7 @@ function closeGarage(): void {
     car.id === session.player.car.id &&
     samePaint(paints.get(car), session.player.paint) &&
     sameBuild(progress.build(car), session.player.car.build ?? {});
-  if (!unchanged) startTestDrive({ car, paint: paints.get(car) });
+  if (!unchanged) loadTestDrive({ car, paint: paints.get(car) });
 }
 
 const garage = createGarage(GARAGE_CARS, paints, progress, {
@@ -359,7 +405,7 @@ const garage = createGarage(GARAGE_CARS, paints, progress, {
   testDrive(car, build) {
     garage.close();
     input.clear();
-    startTestDrive({ car, paint: paints.get(car) }, build);
+    loadTestDrive({ car, paint: paints.get(car) }, build);
   },
   // Race opens the quick race menu with this car picked.
   race(car) {
@@ -489,13 +535,18 @@ addEventListener('resize', () => {
 /** Draws whatever is up: the race, the frozen race behind the pause card, the garage or the title. */
 function drawFrame(dt: number, stepShare: number): void {
   if (session && driving()) {
-    const held = [input.isThrottleHeld(0), input.isThrottleHeld(1)] as const;
+    const held: Throttles = [
+      input.isThrottleHeld(0),
+      input.isThrottleHeld(1),
+      input.isThrottleHeld(2),
+      input.isThrottleHeld(3),
+    ];
     session.frame(dt * debug.raceSpeed, held, stepShare);
     return;
   }
   if (session && pause.isOpen) {
     // Keep drawing the race, frozen on its latest step and quiet, behind the pause card.
-    session.frame(0, [false, false], 1, true);
+    session.frame(0, [false, false, false, false], 1, true);
     return;
   }
   sound.updateEngines([]);
@@ -507,15 +558,21 @@ function drawFrame(dt: number, stepShare: number): void {
 startLoop({
   step() {
     const pressed = input.takeThrottleForStep(0);
-    const second = input.takeThrottleForStep(1);
-    if (session && driving()) session.step([debug.throttle(session.race, pressed), second]);
-    else if (!garage.isOpen) titleScene.step();
+    const others = [
+      input.takeThrottleForStep(1),
+      input.takeThrottleForStep(2),
+      input.takeThrottleForStep(3),
+    ] as const;
+    if (session && driving()) {
+      session.step([debug.throttle(session.autopilot, pressed), ...others]);
+    } else if (!garage.isOpen) titleScene.step();
   },
   speed: () => (driving() ? debug.raceSpeed : 1),
   frame(dt, stepShare) {
     debug.frameStart();
     view.adaptResolution(dt);
     drawFrame(dt, debugSettings.smoothMotion ? stepShare : 1);
+    loading.frameDrawn();
     debug.frameEnd(driving() ? (session?.race ?? null) : null);
   },
 });

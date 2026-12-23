@@ -3,7 +3,8 @@
 // the table: it drifts toward the car and widens just enough to keep every
 // car it is given in view, up to the whole track). Follow and Chase pitch
 // with the road: they sit at the road's height behind the car and look at its
-// height ahead, never sink into a hillside and drop under a tunnel's roof.
+// height ahead, never sink into a hillside and drop under a tunnel's roof;
+// Chase also ducks under a bridge.
 // Position and heading are eased so the view never jerks.
 
 import * as THREE from 'three';
@@ -11,6 +12,8 @@ import type { CarState } from '../sim/car';
 import { sampleLane } from '../sim/lane';
 import { wrapAngle } from '../sim/math';
 import type { Track } from '../sim/track';
+import { BRIDGE_DECK_DEPTH } from '../sim/trackChecks';
+import { ROAD_BORDER } from '../sim/tuning';
 import { inTunnelAt } from '../sim/tunnel';
 
 export const CAMERA_NAMES = ['Follow cam', 'Chase cam', 'Table view'] as const;
@@ -30,25 +33,31 @@ interface FollowSettings {
 }
 
 const FOLLOW: FollowSettings = {
-  back: 13,
-  height: 11,
-  lookAhead: 7,
+  back: 5.35,
+  height: 4.15,
+  lookAhead: 3.15,
   positionRate: 4,
   headingRate: 2.5,
 };
 const CHASE: FollowSettings = {
-  back: 6.5,
-  height: 3.2,
-  lookAhead: 5,
+  back: 3.25,
+  height: 1.6,
+  lookAhead: 2.5,
   positionRate: 8,
   headingRate: 5,
 };
 /** Height of the look-at point for Follow and Chase, units. */
-const LOOK_HEIGHT = 0.5;
+const LOOK_HEIGHT = 0.25;
 /** Follow and Chase keep at least this far above the ground under them, units. */
-const GROUND_CLEARANCE = 1.5;
+const GROUND_CLEARANCE = 0.75;
 /** In a tunnel, Follow and Chase stay this far below the roof, units. */
 const TUNNEL_CEILING_GAP = 0.45;
+/** They drop this far before the tunnel's mouth and stay low this far past it, to clear the lintels, units. */
+const TUNNEL_LEAD = 2;
+/** Under a bridge, a camera lower than the deck stays this far below its underside, units. */
+const BRIDGE_CEILING_GAP = 0.3;
+/** ...from this far before the deck's edge, so it has eased down in time, units. */
+const BRIDGE_LEAD = 3;
 /** Spacing of the lane checks for a tunnel between the camera and the car's look-ahead, units. */
 const TUNNEL_CHECK_STEP = 1;
 
@@ -59,13 +68,13 @@ const TABLE_ZOOM_OUT = 1.25;
 /** Table view: camera elevation above the ground, seen from the framed center, radians. */
 const TABLE_ELEVATION = THREE.MathUtils.degToRad(48);
 /** Table view: the framed center sits this share of the way from the track's center to the cars. */
-const TABLE_FOLLOW_SHARE = 0.65;
+const TABLE_FOLLOW_SHARE = 0.9125;
 /** Table view: never frames less than this much ground across, units. */
-const TABLE_MIN_SPAN = 64;
+const TABLE_MIN_SPAN = 32;
 /** Table view: ground kept in view around each car, units. */
-const TABLE_CAR_MARGIN = 14;
+const TABLE_CAR_MARGIN = 7;
 /** Table view: extra ground kept on the near (bottom) side, so the GO buttons never cover a car, units. */
-const TABLE_NEAR_EXTRA = 8;
+const TABLE_NEAR_EXTRA = 4;
 const TABLE_POSITION_RATE = 4;
 const TABLE_HEADING_RATE = 2.5;
 
@@ -159,10 +168,24 @@ export function createCameraRig(
     const lane = track.lanes[player.laneIndex];
     if (!lane || tunnelHeight === null) return false;
     const distance = player.mode === 'tumbling' ? player.respawnDistance : player.distance;
-    for (let along = -settings.back; along <= settings.lookAhead; along += TUNNEL_CHECK_STEP) {
+    const from = -settings.back - TUNNEL_LEAD;
+    const to = settings.lookAhead + TUNNEL_LEAD;
+    for (let along = from; along <= to; along += TUNNEL_CHECK_STEP) {
       if (inTunnelAt(track, lane, distance + along)) return true;
     }
     return false;
+  }
+
+  /** Underside of the bridge deck over the camera, units; Infinity where there is none. */
+  function bridgeCeiling(x: number, z: number, road: number): number {
+    if (!track.crossing) return Infinity;
+    const { upper } = track.crossing;
+    const underside = track.elevation[upper] - BRIDGE_DECK_DEPTH;
+    const { x: deckX, z: deckZ } = track.centerline[upper];
+    const near = track.definition.width / 2 + ROAD_BORDER + BRIDGE_LEAD;
+    // On the deck's own road, or away from the crossing.
+    if (road > underside || Math.hypot(x - deckX, z - deckZ) > near) return Infinity;
+    return underside;
   }
 
   function aimBehind(settings: FollowSettings, player: CarState): void {
@@ -178,6 +201,11 @@ export function createCameraRig(
     // Under a roof the camera drops inside the tunnel instead of watching its roof.
     if (tunnelHeight !== null && nearTunnel(settings, player)) {
       height = Math.min(height, behind + tunnelHeight - TUNNEL_CEILING_GAP);
+    }
+    // A low camera ducks under a bridge; a high one passes over it.
+    const ceiling = bridgeCeiling(cameraX, cameraZ, behind);
+    if (behind + settings.height < ceiling + BRIDGE_DECK_DEPTH + BRIDGE_CEILING_GAP) {
+      height = Math.min(height, ceiling - BRIDGE_CEILING_GAP);
     }
     targetPosition.set(cameraX, height, cameraZ);
     targetLookAt.set(

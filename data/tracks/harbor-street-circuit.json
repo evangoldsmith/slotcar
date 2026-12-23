@@ -26,7 +26,7 @@
       0,
       1
     ],
-    "height": 3.4,
+    "height": 2.55,
     "ramp": 160,
     "lowerRaise": 0,
     "style": "concrete"
@@ -50,8 +50,8 @@
       628,
       420
     ],
-    "wallHeight": 2.5,
-    "roofThickness": 0.35,
+    "wallHeight": 1.9,
+    "roofThickness": 0.25,
     "echo": true
   },
   "scenery": {
@@ -571,8 +571,8 @@
   "aiSkill": { "easy": 0.779, "normal": 0.879, "hard": 0.25 },
   "cupSkill": { "low": 0.819, "high": 0.898 },
   "timeTrial": {
-    "bronze": 24.6,
-    "silver": 23.1,
-    "gold": 22.1
+    "bronze": 1.03,
+    "silver": 0.965,
+    "gold": 0.925
   }
 }

@@ -35,7 +35,7 @@ const RAISED_HEIGHT = 0.3;
 const DECK_OVERHANG = 1.0;
 /** Fascia and parapets start this far above the road, so they meet the border cleanly, units. */
 const EDGE_LIFT = 0.02;
-const PARAPET_HEIGHT = 0.6;
+const PARAPET_HEIGHT = 0.3;
 const PILLAR_SIZE = 0.6;
 /** Pillars stand this far beyond each edge of the racing surface, units. */
 const PILLAR_OUTSET = 0.4;

@@ -189,8 +189,25 @@ describe('save data', () => {
       0,
     );
     expect(loaded.version).toBe(SAVE_VERSION);
-    expect(loaded.raceBests).toEqual({ 'pinewood-park': 15.2 });
     expect(loaded.cups).toEqual({});
+  });
+
+  it('clears best laps from before the cars slowed down, and keeps the rest', () => {
+    const loaded = migrateSave(
+      {
+        version: 6,
+        coins: 70,
+        medals: { 'pinewood-park': 'gold' },
+        raceBests: { 'pinewood-park': 15.2 },
+        trialBests: { 'pinewood-park': { carId: 'm3', lapTime: 15.2 } },
+      },
+      STARTER_CAR_ID,
+      0,
+    );
+    expect(loaded.raceBests).toEqual({});
+    expect(loaded.trialBests).toEqual({});
+    expect(loaded.medals).toEqual({ 'pinewood-park': 'gold' });
+    expect(loaded.coins).toBe(70);
   });
 
   it('keeps the best race lap per track and says when it is beaten', () => {
@@ -225,9 +242,6 @@ describe('save data', () => {
     );
     expect(loaded.coins).toBe(300);
     expect(loaded.ownedCars).toEqual([STARTER_CAR_ID, 'm3']);
-    expect(loaded.trialBests).toEqual({
-      'pinewood-park': { carId: 'm3', lapTime: 15.2, build: {} },
-    });
     expect(loaded.paints).toEqual({ m3: paint });
   });
 

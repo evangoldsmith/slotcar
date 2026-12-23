@@ -5,28 +5,29 @@ import { describe, expect, it } from 'vitest';
 import { carPhysics, parseCarDefinition } from '../src/sim/carStats';
 import { CARS, DEMO_CAR_ID, GARAGE_CARS, getCar, STARTER_CAR_ID } from '../src/sim/cars';
 import { cornerSafeSpeed } from '../src/sim/physics';
+import { PACE } from '../src/sim/tuning';
 import { MPH_PER_UNIT_SPEED } from '../src/ui/format';
 
 const mph = (unitsPerSecond: number) => Math.round(unitsPerSecond * MPH_PER_UNIT_SPEED);
 
 describe('stat mapping', () => {
-  it('gives the demo car exactly the demo values', () => {
-    expect(carPhysics({ speed: 5, acceleration: 4, handling: 4 })).toEqual({
-      topSpeed: 34,
-      launchAcceleration: 30,
-      grip: 22,
-      slipLimit: 0.42,
-      tailOutScale: 1,
-    });
+  it('gives the demo car close to the demo values, slowed by PACE', () => {
+    const demo = carPhysics({ speed: 5, acceleration: 4, handling: 4 });
+    expect(demo.topSpeed / PACE).toBeCloseTo(32.7, 6);
+    expect(demo.launchAcceleration / PACE ** 2).toBeCloseTo(30, 6);
+    expect(demo.grip / PACE ** 2).toBeCloseTo(21.98, 6);
+    expect(demo.slipLimit).toBeCloseTo(0.42, 6);
+    expect(demo.tailOutScale).toBe(1);
   });
 
   // Rebalanced after playtesting (docs/m1-notes.md): the Civic is slower and the M3 and 911
-  // grip better than the spec's first roster, so the 911 is quick around a lap; its top speed is 144 mph since the later stat tweaks.
+  // grip better than the spec's first roster. Top speeds are closer together since the
+  // small-car rebalance (docs/small-cars-notes.md).
   it('matches the roster: top speed and safe speed through a radius-10 corner', () => {
     const table = {
-      'civic-type-r': { topSpeedMph: 111, safeMph: 56 },
-      m3: { topSpeedMph: 133, safeMph: 57 },
-      '911': { topSpeedMph: 155, safeMph: 57 },
+      'civic-type-r': { topSpeedMph: 113, safeMph: 55 },
+      m3: { topSpeedMph: 125, safeMph: 56 },
+      '911': { topSpeedMph: 137, safeMph: 56 },
     };
     for (const [id, expected] of Object.entries(table)) {
       const { physics } = getCar(id);

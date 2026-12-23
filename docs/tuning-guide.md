@@ -1,0 +1,284 @@
+# Tuning guide
+
+How to change the way the game plays: which number to edit, what it does, and which command shows the effect.
+
+- Physics and rival numbers are in `src/sim/tuning.ts`. Each has a comment with its unit.
+- Cars, parts, classes, cups, coins and per-track settings are JSON files in `data/`.
+- Values quoted here were correct when this was written. The files are the truth.
+
+## The routine
+
+1. Run `npm run dev` and leave it open. The page reloads when you save a file.
+2. Change **one thing** at a time.
+3. Run the tool that measures it (table below), then drive it.
+4. Run `npm test`. Some tests pin lap times and will fail on purpose: see [When tests fail](#when-tests-fail).
+
+For quick testing, the debug menu (bug button on the title; add `?testing` to the address on the live site) has Autopilot, Race speed, Rival info, coins and unlocks. `?track=harbor-street-circuit&laps=1` in the address forces a track and a short race.
+
+## Which knob do I want?
+
+| It feels like… | Change | Check with |
+| --- | --- | --- |
+| Everything is too fast or slow | `PACE` | driving, `npm run balance` |
+| Fast cars are too far ahead of slow ones | the three `*_PER_POINT` values, together | `npm run balance` |
+| One car is too strong | `stats` in `data/cars/<car>.json` | `npm run balance` |
+| Corners are too slippery or too easy, for every car | `GRIP_BASE` | driving |
+| Cars fly off too suddenly | `SLIP_LIMIT_BASE`, `SLIP_GROWTH_RATE` | driving |
+| Quick race is too hard or easy | `aiSkill` in each track, or `--calibrate` | `npm run difficulty` |
+| Cups are too hard or easy | `cupSkill` in each track, or `--calibrate-cup` | `npm run difficulty` |
+| Cup rivals stay too close or run away | `CATCH_UP_*` | `npm run catchup` |
+| Medals are too hard or easy | `timeTrial` in each track | driving a time trial |
+| Crashes look wrong | `DESLOT_*`, `TUMBLE_*` | driving |
+
+## Speed and handling
+
+All in `src/sim/tuning.ts`.
+
+### Every car at once
+
+| Value | Now | What it does |
+| --- | --- | --- |
+| `PACE` | 0.8 | Overall speed. Works like slow motion, so corners need the same braking, and medals, rivals and the mph display follow by themselves. 1 is the speed before the cars shrank. |
+| `GRIP_BASE` | 20.3 | Cornering grip. Higher means faster corners. |
+| `SLIP_LIMIT_BASE` | 0.3 | How far a car may slide before it leaves the slot. Higher forgives more. |
+| `SLIP_GROWTH_RATE` | 4 | How fast a slide builds when you are over the limit. Lower gives more time to lift off. |
+| `LIFT_OFF_BRAKING` | 9 | How hard the car slows when you let go. |
+
+Leave the `* PACE` and `* PACE ** 2` parts of a line alone. Edit only the plain number.
+
+### How much the car stats matter
+
+Each stat runs from 1 to 10 and works as *base + per point × stat*. A smaller "per point" value brings slow and fast cars closer.
+
+| Value | Now | Stat |
+| --- | --- | --- |
+| `TOP_SPEED_PER_POINT` | 1.1 | Speed |
+| `LAUNCH_ACCELERATION_PER_POINT` | 2.4 | Acceleration |
+| `GRIP_PER_POINT` | 0.42 | Handling |
+
+Change all three by the same share. If you cut only one, that stat stops being worth buying.
+
+### What to expect
+
+Measured for the slowest and fastest garage cars. "Lap" is the ideal lap averaged over the six tracks.
+
+| Change | Civic top speed, lap | F40 top speed, lap |
+| --- | --- | --- |
+| Now | 24.4, 28.5 s | 29.7, 26.4 s |
+| `PACE` 0.7 | 21.3, 32.6 s | 26.0, 30.2 s |
+| `PACE` 0.9 | 27.4, 25.3 s | 33.4, 23.5 s |
+| All three per-point values × 0.7 | 23.6, 29.2 s | 27.3, 27.5 s |
+| `GRIP_BASE` 22 | 24.4, 27.9 s | 29.7, 25.9 s |
+
+Top speed is in units per second; the HUD shows about 4.6 mph for each at the current pace. That mph rate rises as `PACE` falls, so the display hardly changes with `PACE`.
+
+## Cars, parts and classes
+
+- **A car:** `stats` in `data/cars/<car>.json`, whole numbers from 1 to 10. Its price is under `unlock`.
+- **A part:** `effect` and `price` in `data/parts.json`. `upgradeLimit` is how many upgrades a car can take.
+- **Classes:** `data/classes.json`. A car's class comes from its rating, which is worked out from its ideal laps.
+  - `maxRating` is the highest rating in the class (B 530, A 735).
+  - `paceCar` is the car rivals drive in that class. It also sets the class's medal times.
+
+After changing stats or a per-point value, look at the car list at the end of `npm run balance`. If a car has changed class by accident, move `maxRating`.
+
+## Rivals
+
+### Quick race
+
+Each track has its own setting in `data/tracks/<track>.json`:
+
+```json
+"aiSkill": { "easy": 0.774, "normal": 0.873, "hard": 0.9 }
+```
+
+- `easy` and `normal` are the share of the safe speed the rival aims for. A change of 0.01 is worth roughly 1 to 1.5% of a lap.
+- `hard` is a different, expert driver. Its number is how much of its sliding limit it uses, from 0 to 1.
+- On easy, rivals also make mistakes: `AI_EASY_MISTAKE_CHANCE` (0.025, a chance per corner) in `tuning.ts`.
+
+Don't tune eighteen numbers by hand. Let the tool find them: see [`--calibrate`](#npm-run-difficulty).
+
+### Driving styles
+
+In `tuning.ts`. Easy rivals are steady or balanced; normal adds aggressive. Each cup rival has a fixed style in `data/cups.json`.
+
+| Style | Values | Now |
+| --- | --- | --- |
+| Steady: slower, never off | `AI_STEADY_GRIP_SHARE` | 0.88 |
+| Balanced: rarely off | `AI_BALANCED_PUSH_CHANCE` | 0.012 per corner |
+| Aggressive: faster, off more | `AI_AGGRESSIVE_GRIP_SHARE`, `AI_AGGRESSIVE_PUSH_CHANCE` | 0.98, 0.08 per corner |
+
+Raise a grip share to make that style faster. Raise a push chance to make it fly off more. Stay under 1.0 for grip shares, or the rival goes off at most corners.
+
+### Cups
+
+| Value | Where | What it does |
+| --- | --- | --- |
+| `cupSkill` `low`, `high` | each track | The skill range for cup rivals on that track. |
+| `starSkill` | `data/cups.json` | Where each star level sits in that range, from 1 to 5 stars. 0 is `low`, 1 is `high`; 5 stars is 1.1, just past `high`. |
+| `seedStars` | `data/cups.json` | How many stars each of the seven rivals gets. |
+
+To make cups easier overall, lower `cupSkill` on every track with `--calibrate-cup`. To make only the top rivals easier, lower the last numbers of `starSkill`.
+
+### Cup catch-up
+
+In cups, a rival's pace follows the gap to you. In `tuning.ts`:
+
+| Value | Now | What it does |
+| --- | --- | --- |
+| `CATCH_UP_DEAD_ZONE` | 1.0 s | No help until the gap is bigger than this. |
+| `CATCH_UP_PER_SECOND` | 0.04 | How much help for each extra second. |
+| `CATCH_UP_MAX_SLOWER` | 0.06 | Most a rival slows down when you are behind. |
+| `CATCH_UP_MAX_FASTER` | 0.04 | Most a rival speeds up when you are ahead. |
+| `CATCH_UP_EASE` | 0.05 | How quickly the change comes in. |
+
+Leave `CATCH_UP_SPEED_CAP` at 1. Above that, rivals who are behind take corners too fast and fly off.
+
+## Medals and coins
+
+`timeTrial` in each track is a multiple of the ideal lap of the class's pace car, so it follows any speed change:
+
+```json
+"timeTrial": { "bronze": 1.05, "silver": 0.985, "gold": 0.94 }
+```
+
+A higher number is easier. Below 1 is possible because a player's car can beat the pace car, and because a small slide is quicker than the ideal lap allows. Keep gold below silver and silver below bronze, or the game won't load.
+
+Race coins, medal coins and the order tracks open in are in `data/progression.json`. Cup coins are in `data/cups.json`.
+
+## Crashes
+
+In `tuning.ts`, under "deslot, tumble and respawn".
+
+| Value | Now | What it does |
+| --- | --- | --- |
+| `DESLOT_FORWARD_SHARE` | 0.5 | How far forward a car is thrown. |
+| `DESLOT_OUTWARD_SHARE` | 0.27 | How far out of the corner it is thrown. |
+| `DESLOT_UP_SPEED`, `DESLOT_UP_PER_SPEED` | 1.8, 0.1 | How high it goes. |
+| `TUMBLE_GRAVITY` | 17 | How fast it comes down. |
+| `BOUNCE_VERTICAL_RESTITUTION` | 0.35 | How bouncy landings are. |
+| `TUMBLE_GROUND_FRICTION` | 6 | How soon it stops sliding. |
+| `RESPAWN_DELAY` | 1.7 s | Time until it is back on the track. This is the real cost of a crash. |
+
+## The tools
+
+"Ideal lap" means the fastest lap the physics allows without sliding: every corner at its exact limit, with perfect braking. The tools measure against it, so results stay comparable when the cars change.
+
+Arguments go after `--`, as in `npm run difficulty -- 12`.
+
+### `npm run balance`
+
+Shows how much each stat is worth, and every garage car's rating and class. Changes nothing.
+
+```
+               mean gain                  5.4%                  4.9%                  4.9%
+
+  civic-type-r  3/4/5  rating 438  class B
+```
+
+- **Mean gain:** how much faster a lap gets when that stat goes from 1 to 10. The columns are speed, acceleration and handling.
+- **Good:** the three are close together. A test wants each between 4% and 7%, and the largest under 1.2 times the smallest.
+- **One too low?** Raise that stat's per-point value a little and run it again.
+
+### `npm run difficulty`
+
+Runs many quick races on every track and shows how far each rival is from the ideal lap. Takes about half a minute. Changes nothing unless you calibrate.
+
+```bash
+npm run difficulty
+```
+
+Fewer races (quicker, rougher), or another class:
+
+```bash
+npm run difficulty -- 12
+```
+
+```bash
+npm run difficulty -- 24 S
+```
+
+Reading a cell: `26.78s / +30.1% / 0.67` is the average lap, 30.1% slower than the ideal lap, with 0.67 crashes per race. The last lines show the averages and the cup rivals.
+
+The averages over 12 races when this was written: easy +29.3%, normal +14.3%, hard -0.9%. Hard can be below zero because it slides a little.
+
+**To set the difficulty**, give the percentages you want for easy, normal and hard:
+
+```bash
+npm run difficulty -- --calibrate 35 18 2
+```
+
+This finds the right `aiSkill` for every track and **writes it into the track files**. It takes under a minute. Higher percentages mean slower rivals. Leave out the third number to keep hard as it is.
+
+**For cups**, give the percentages for the weakest and strongest end of the range (now about 22 and 13):
+
+```bash
+npm run difficulty -- --calibrate-cup 25 15
+```
+
+Run the plain command afterwards to check. `git diff data/tracks` shows what changed, and this undoes it, along with any other unsaved change to the track files:
+
+```bash
+git checkout data/tracks
+```
+
+### `npm run catchup`
+
+Shows what cup catch-up does. A robot player drives a bit slower or faster than the rival, with catch-up off and on. Changes nothing.
+
+```
+ player pace  offs  win% off   win% on   gap off    gap on  rival offs off/on
+         95%     0        0%        0%     5.72s     2.91s        0.11 / 0.11
+        105%     1       50%       67%    -0.66s    -0.62s        0.11 / 0.11
+```
+
+- **Gap:** seconds you finish behind the rival. Negative means ahead.
+- **Good:** gaps shrink, a clearly slower player still loses, a clearly faster one still wins, and rival offs hardly change.
+- **Rival offs much higher with it on?** Catch-up is pushing rivals too hard. Lower `CATCH_UP_MAX_FASTER`.
+
+`npm run catchup -- 12` runs more races per track for steadier numbers.
+
+### `npm run validate-tracks`
+
+Checks each track file: fair lanes, corner sizes, bridge height and room for scenery. Run it after editing a track's shape or `crossover` height.
+
+## When tests fail
+
+Several tests pin exact lap times, so nobody changes the feel by accident. After a change you meant to make:
+
+1. Update the automatic ones:
+
+   ```bash
+   npx vitest run -u
+   ```
+
+2. Run `npm test`. What still fails has its numbers written by hand. Copy in the new value from the failure message:
+
+   | File | Pins |
+   | --- | --- |
+   | `tests/pinewoodTrack.test.ts`, `harborTrack.test.ts`, `newTracks.test.ts`, `summitTrack.test.ts` | ideal laps |
+   | `tests/cars.test.ts` | top speeds and the demo car's values |
+   | `tests/e2e/smoke.spec.ts` | Pinewood's medal times on screen (`npm run test:e2e`) |
+
+3. Some tests check a rule, not a number. Read these before changing them, as the failure may be a real problem:
+
+   | File | Rule |
+   | --- | --- |
+   | `tests/statBalance.test.ts` | the three stats are worth about the same |
+   | `tests/difficulty.test.ts` | easy, normal and hard are at least 8% apart |
+   | `tests/carFeel.test.ts` | low-handling cars punish mistakes more |
+   | `tests/tumble.test.ts` | crashed cars don't sink into the ground or float |
+
+4. Say in the commit what you changed and why.
+
+Players' saved best laps stay when you change the speed. If the cars get much slower, old bests can't be beaten; `src/save/migrations.ts` shows how version 7 cleared them.
+
+## Recipes
+
+**Slow everything down by 10%.** Multiply `PACE` by 0.9 (0.8 → 0.72). Then `npm run difficulty` to confirm the percentages barely moved.
+
+**Bring S cars closer to B cars.** Multiply all three per-point values by 0.9. Run `npm run balance`, fix `maxRating` if a car changed class, then `npm run difficulty`.
+
+**Make quick race easier.** `npm run difficulty -- --calibrate 35 18` and drive it.
+
+**Make one track easier.** Lower only that track's `aiSkill`, by 0.02 at a time.

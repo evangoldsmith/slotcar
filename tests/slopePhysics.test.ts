@@ -14,7 +14,7 @@ import {
   stepCar,
 } from '../src/sim/physics';
 import { createRng } from '../src/sim/rng';
-import { MAX_DIP_GRIP, SIM_STEP } from '../src/sim/tuning';
+import { GRAVITY, MAX_DIP_GRIP, SIM_STEP } from '../src/sim/tuning';
 
 const car = getCar(DEMO_CAR_ID);
 const physics = car.physics;
@@ -55,6 +55,8 @@ function flewOff(lane: Lane, speed: number): boolean {
   for (let i = 0; i < 120 * 4 && racer.distance < lane.length / 2 + 20; i++) {
     racer.speed = speed; // hold the speed so only the crest decides
     stepCar(racer, lane, true, SIM_STEP, true, rng);
+    // With no grip over the crest, the heading must stay a real number.
+    expect(Number.isFinite(racer.rotation.y) && Number.isFinite(racer.tailYaw)).toBe(true);
     if (racer.mode !== 'slotted') return true;
   }
   return false;
@@ -80,7 +82,7 @@ describe('slope physics', () => {
   it('throws a fast car off a sharp crest but not a slow one', () => {
     const lane = crestLane(3);
     const crest = Math.round(lane.count / 2);
-    const liftSpeed = Math.sqrt(30 / -lane.verticalCurvature[crest]);
+    const liftSpeed = Math.sqrt(GRAVITY / -lane.verticalCurvature[crest]);
     expect(crestFactor(liftSpeed, lane.verticalCurvature[crest])).toBeCloseTo(0, 6);
     expect(flewOff(lane, liftSpeed + 3)).toBe(true);
     expect(flewOff(lane, liftSpeed - 5)).toBe(false);

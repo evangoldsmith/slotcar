@@ -21,6 +21,7 @@ import {
   LIFT_OFF_BRAKING,
   LIFT_OFF_BRAKING_PER_SPEED,
   MAX_DIP_GRIP,
+  PACE,
 } from './tuning';
 
 /** Limits from the spec and docs/handoff-pinewood.md. */
@@ -32,7 +33,7 @@ export const TRACK_RULES = {
   /** The centerline's tightest radius must exceed this, or the inner border folds over itself, units. */
   minRibbonRadius: 3.4,
   /** Gap between the bridge deck's underside and the lower road, units. */
-  minBridgeClearance: 1.8,
+  minBridgeClearance: 1.5,
   /** Away from the crossover, no two parts of the track closer than width plus this, units. */
   selfClearanceExtra: 2,
   /** Props must stand farther than this plus their own radius from the centerline, units. */
@@ -47,7 +48,7 @@ export const TRACK_RULES = {
 const FAN_RADIUS = 0.3;
 
 /** Depth of the bridge deck below the road surface, units. */
-export const BRIDGE_DECK_DEPTH = 0.45;
+export const BRIDGE_DECK_DEPTH = 0.3;
 /** Pairs of samples closer than this along the lap are the same stretch of road, units. */
 const SAME_STRETCH = 20;
 /** Around the crossover the two roads meet by design; self-clearance skips this radius, units. */
@@ -225,7 +226,9 @@ export function checkTrack(data: TrackData): CheckResult[] {
   const radii = track.definition.laneOffsets.map((offset) =>
     tightestCornerRadius(unCapped(offset)),
   );
-  const { minRadius, maxGradePct, minCrestLiftSpeed } = data.rules;
+  const { minRadius, maxGradePct } = data.rules;
+  // The rule is for cars at PACE 1; slower cars need less.
+  const minCrestLiftSpeed = data.rules.minCrestLiftSpeed * PACE;
   add(
     'Tightest corner',
     radii.every((r) => r >= minRadius),
@@ -248,7 +251,7 @@ export function checkTrack(data: TrackData): CheckResult[] {
   add(
     'Crest lift speed',
     lifts.every((v) => v >= minCrestLiftSpeed),
-    `${lifts.map((v) => (Number.isFinite(v) ? fixed(v) : 'none')).join(' / ')} (at least ${minCrestLiftSpeed})`,
+    `${lifts.map((v) => (Number.isFinite(v) ? fixed(v) : 'none')).join(' / ')} (at least ${fixed(minCrestLiftSpeed)})`,
   );
 
   const crossingPoint = data.crossover ? mapToWorld(data, data.crossover.at) : null;

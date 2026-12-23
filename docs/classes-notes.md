@@ -35,13 +35,13 @@ Classes are set in `data/classes.json`:
 
 | Class | Ratings | Pace car (rival stats) |
 | --- | --- | --- |
-| B | up to 560 | 4 / 4 / 3 |
-| A | 561 to 760 | 7 / 6 / 5 |
-| S | 761 and up | 9 / 8 / 6 |
+| B | up to 530 | 4 / 4 / 3 |
+| A | 531 to 735 | 7 / 6 / 5 |
+| S | 736 and up | 9 / 8 / 6 |
 
 - **Class of a car:** worked out from its rating, with the parts fitted. Upgrading a car can move it up a class.
 - **Rival:** in a one-player race the rival drives the pace car of your car's class, with the old rival's look. The B pace car is the old rival, so B races are unchanged. The A and S pace cars were picked to sit at the same share of their class's pace. A test (`tests/carClass.test.ts`) checks the rival stays about as far behind a typical car in every class, on every track.
-- **Medal times:** each track's JSON holds the class B times. Class A and S times are scaled by how much faster their pace car laps that track, rounded to 0.1 s. Pinewood: B 15.5 / 16.2 / 17.3, A 15.2 / 15.9 / 17.0, S 15.0 / 15.6 / 16.7. Medals are still one set per track.
+- **Medal times:** each track's JSON holds multiples of the ideal lap of the class's pace car, rounded to 0.1 s. Pinewood: B 19.4 / 20.3 / 21.6, A 18.5 / 19.4 / 20.7, S 18.0 / 18.9 / 20.1. Medals are still one set per track.
 
 ### Pace cars per track
 
@@ -53,7 +53,7 @@ A track can have its own pace car for any class, under `trackPaceCars` in `data/
 }
 ```
 
-That pace car replaces the class default on that track only. It sets the rival's stats there and scales that track's A and S medal times. Class B medal times always stay as written in the track's JSON. Classes or tracks left out use the defaults. Keys starting with `_` are notes. An unknown track or class, or a stat outside 1 to 10, stops the game loading with a message.
+That pace car replaces the class default on that track only. It sets the rival's stats there and scales that track's medal times for that class. Classes or tracks left out use the defaults. Keys starting with `_` are notes. An unknown track or class, or a stat outside 1 to 10, stops the game loading with a message.
 
 ## Class stages
 

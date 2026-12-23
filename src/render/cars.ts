@@ -6,6 +6,8 @@
 import * as THREE from 'three';
 import type { CarState } from '../sim/car';
 import type { CarPaint } from '../sim/carStats';
+import { FLAT_FLOOR, type Floor } from '../sim/floor';
+import { CAR_SCALE } from '../sim/tuning';
 import { createCarModel, createGhostModel, type CarModel } from './carModels';
 import { disposeObject } from './dispose';
 import type { ShadowMode } from './graphics';
@@ -30,7 +32,9 @@ function syncModel(model: CarModel, car: CarState): void {
   model.root.position.set(car.position.x, car.position.y, car.position.z);
   model.root.rotation.set(car.rotation.x, car.rotation.y, car.rotation.z);
   // Rolling without sliding: wheel angle = distance driven ÷ radius.
-  for (const wheel of model.wheels) wheel.mesh.rotation.x = car.odometer / wheel.radius;
+  for (const wheel of model.wheels) {
+    wheel.mesh.rotation.x = car.odometer / (wheel.radius * CAR_SCALE);
+  }
 }
 
 /** Gives the model its own copy of each material and remembers each one's color. */
@@ -59,6 +63,7 @@ function ownColors(model: CarModel): { color: THREE.Color; base: THREE.Color }[]
 }
 
 function viewOf(scene: THREE.Scene, model: CarModel): CarView {
+  model.root.scale.setScalar(CAR_SCALE);
   scene.add(model.root);
   let colors: { color: THREE.Color; base: THREE.Color }[] | null = null;
   let brightness = 1;
@@ -87,15 +92,15 @@ function viewOf(scene: THREE.Scene, model: CarModel): CarView {
 }
 
 /**
- * The view of a racing car. `groundHeight` gives the ground's height where a
- * tumbling car is, for the spot under it.
+ * The view of a racing car. `floor` is what a tumbling car lands on, for
+ * the spot under it.
  */
 export function createCarView(
   scene: THREE.Scene,
   car: CarState,
   paint: CarPaint,
   shadows: ShadowMode = 'live',
-  groundHeight: (x: number, z: number) => number = () => 0,
+  floor: Floor = FLAT_FLOOR,
 ): CarView {
   const model = createCarModel(car.definition.model, paint, car.definition.build);
   const view = viewOf(scene, model);
@@ -103,7 +108,7 @@ export function createCarView(
   if (shadows === 'live') return view;
   // A shadow drawn once would stay behind when the car drives off.
   model.root.traverse((object) => (object.castShadow = false));
-  const spot = createGroundSpot(scene, groundHeight);
+  const spot = createGroundSpot(scene, floor);
   spot.update(car);
   return {
     ...view,

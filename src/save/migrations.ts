@@ -50,12 +50,24 @@ const addRaceBests = (save: Json): Json => ({ ...save, version: 5, raceBests: {}
 /** Version 5 to 6: cups arrive; none has been raced yet. */
 const addCups = (save: Json): Json => ({ ...save, version: 6, cups: {} });
 
+/**
+ * Version 6 to 7: every car got slower, so best laps from before could never be
+ * beaten. They are cleared; medals, coins and everything else stay.
+ */
+const clearBestLaps = (save: Json): Json => ({
+  ...save,
+  version: 7,
+  trialBests: {},
+  raceBests: {},
+});
+
 const STEPS: Record<number, (save: Json) => Json> = {
   1: renameCars,
   2: addParts,
   3: addClassWins,
   4: addRaceBests,
   5: addCups,
+  6: clearBestLaps,
 };
 
 /**

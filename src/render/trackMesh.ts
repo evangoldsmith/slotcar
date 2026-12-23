@@ -6,6 +6,7 @@
 // (Summit), and its flat strips cast shadows (so the bridge does).
 
 import * as THREE from 'three';
+import { CAR_SCALE, ROAD_BORDER, ROAD_SURFACE_LIFT } from '../sim/tuning';
 import type { Track } from '../sim/track';
 import { flatMaterial } from './materials';
 import { ribbon } from './ribbons';
@@ -14,8 +15,6 @@ const BORDER_COLOR = 0xefe6d2;
 /** A street circuit's border is pale concrete; the desert's is sandy. */
 const CITY_BORDER_COLOR = 0xcfd3da;
 const DESERT_BORDER_COLOR = 0xf4e2c2;
-/** How far the plastic border extends past each edge of the racing surface, units. */
-const BORDER_OVERHANG = 1.0;
 const CURB_RED = 0xff5a4e;
 const CURB_WHITE = 0xffffff;
 /** Width of each curb strip beyond the racing surface, units. */
@@ -27,11 +26,11 @@ const CURB_STRIPE_LENGTH = 1.1;
 const SURFACE_COLOR = 0x4b5160;
 const BRAID_COLOR = 0xc8ccd4;
 /** Braids run from this far to this far either side of each slot, units. */
-const BRAID_INNER = 0.18;
-const BRAID_OUTER = 0.42;
+const BRAID_INNER = 0.18 * CAR_SCALE;
+const BRAID_OUTER = 0.42 * CAR_SCALE;
 const SLOT_COLOR = 0x15171c;
 /** Half the width of each slot, units. */
-const SLOT_HALF_WIDTH = 0.07;
+const SLOT_HALF_WIDTH = 0.07 * CAR_SCALE;
 
 /**
  * Draw order of the stacked layers, so they never flicker from afar (see
@@ -43,18 +42,22 @@ const LAYER = { border: 1, curb: 2, surface: 2, braid: 3, slot: 4, checkers: 5 }
 const HEIGHT = {
   border: 0.02,
   curb: 0.035,
-  surface: 0.04,
+  surface: ROAD_SURFACE_LIFT,
   braid: 0.047,
   slot: 0.05,
   checkers: 0.055,
 };
 
 const CHECKER_DEPTH = 1.1;
-const GANTRY_POST_SIZE = 0.4;
-const GANTRY_POST_HEIGHT = 4.2;
+const GANTRY_POST_SIZE = 0.25;
+/** Low enough for the follow camera to pass over the banner, high enough for the chase camera to pass under, units. */
+const GANTRY_POST_HEIGHT = 2.75;
 /** Posts stand this far beyond each edge of the racing surface, units. */
 const GANTRY_POST_OUTSET = 1.4;
-const GANTRY_BANNER_HEIGHT = 4.0;
+/** Middle of the banner above the road, and the banner's height and thickness, units. */
+const GANTRY_BANNER_HEIGHT = 2.45;
+const GANTRY_BANNER_SIZE = 0.6;
+const GANTRY_BANNER_THICKNESS = 0.2;
 const GANTRY_BANNER_EXTRA_WIDTH = 3.2;
 const GANTRY_BANNER_COLOR = 0xff5a4e;
 
@@ -117,7 +120,11 @@ function addStartLine(scene: THREE.Scene, track: Track): void {
     scene.add(post);
   }
   const banner = new THREE.Mesh(
-    new THREE.BoxGeometry(width + GANTRY_BANNER_EXTRA_WIDTH, 0.9, 0.3),
+    new THREE.BoxGeometry(
+      width + GANTRY_BANNER_EXTRA_WIDTH,
+      GANTRY_BANNER_SIZE,
+      GANTRY_BANNER_THICKNESS,
+    ),
     flatMaterial(GANTRY_BANNER_COLOR),
   );
   banner.position.set(start.x, ground + GANTRY_BANNER_HEIGHT, start.z);
@@ -138,8 +145,8 @@ export function addTrackMesh(scene: THREE.Scene, track: Track): void {
   scene.add(
     ribbon(
       track,
-      -halfWidth - BORDER_OVERHANG,
-      halfWidth + BORDER_OVERHANG,
+      -halfWidth - ROAD_BORDER,
+      halfWidth + ROAD_BORDER,
       HEIGHT.border,
       () =>
         definition.theme === 'city'

@@ -23,8 +23,8 @@ describe('stat balance', () => {
   it('makes speed, acceleration and handling worth about the same lap time', () => {
     const gains = (['speed', 'acceleration', 'handling'] as const).map(meanGain);
     for (const gain of gains) {
-      expect(gain).toBeGreaterThan(0.07);
-      expect(gain).toBeLessThan(0.1);
+      expect(gain).toBeGreaterThan(0.04);
+      expect(gain).toBeLessThan(0.07);
     }
     expect(Math.max(...gains) / Math.min(...gains)).toBeLessThan(1.2);
   });

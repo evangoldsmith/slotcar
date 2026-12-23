@@ -17,9 +17,9 @@ const crossing = track.crossing ?? { upper: -1, lower: -1 };
 describe('Pinewood elevation', () => {
   it('finds the crossing and raises only the upper pass', () => {
     expect(crossing).not.toBeNull();
-    expect(track.bump[crossing.upper]).toBeCloseTo(2.3, 9);
+    expect(track.bump[crossing.upper]).toBeCloseTo(1.9, 9);
     expect(track.bump[crossing.lower]).toBe(0);
-    expect(track.elevation[crossing.upper]).toBeGreaterThan(2.25);
+    expect(track.elevation[crossing.upper]).toBeGreaterThan(1.85);
     expect(track.elevation[crossing.lower]).toBe(0);
   });
 
@@ -33,7 +33,7 @@ describe('Pinewood elevation', () => {
   it('carries the height into both lanes, with the climb pitched nose-up', () => {
     for (const lane of track.lanes) {
       const top = lane.cumulative[crossing.upper];
-      expect(sampleLane(lane, top).elevation).toBeGreaterThan(2.25);
+      expect(sampleLane(lane, top).elevation).toBeGreaterThan(1.85);
       expect(laneSlopeAngle(lane, top - 8)).toBeGreaterThan(0.05);
       expect(laneSlopeAngle(lane, top + 8)).toBeLessThan(-0.05);
     }
@@ -53,6 +53,6 @@ describe('Pinewood elevation', () => {
         maxHeight = Math.max(maxHeight, race.player.position.y);
       }
     }
-    expect(maxHeight).toBeGreaterThan(2.25);
+    expect(maxHeight).toBeGreaterThan(1.85);
   });
 });

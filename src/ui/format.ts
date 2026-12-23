@@ -1,5 +1,7 @@
 // Text formatting for the HUD.
 
+import { PACE } from '../sim/tuning';
+
 /** Lap time as m:ss.hh, or an en dash when there is no time yet. */
 export function formatLapTime(seconds: number | null): string {
   if (seconds === null) return '–';
@@ -8,8 +10,8 @@ export function formatLapTime(seconds: number | null): string {
   return minutes + ':' + (rest < 10 ? '0' : '') + rest.toFixed(2);
 }
 
-/** Display mph per simulation unit/s. */
-export const MPH_PER_UNIT_SPEED = 3.7;
+/** Display mph per simulation unit/s: a slower PACE doesn't make the cars' speeds sound slower. */
+export const MPH_PER_UNIT_SPEED = 3.7 / PACE;
 
 export function formatSpeed(unitsPerSecond: number): string {
   return Math.round(unitsPerSecond * MPH_PER_UNIT_SPEED) + ' mph';

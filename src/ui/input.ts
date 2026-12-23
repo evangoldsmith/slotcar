@@ -3,7 +3,8 @@
 // button or a menu panel, or while Space, W or Up is held; all of these work
 // together. In two-player mode there are two throttles: player 1 has W (and
 // Space) and the left half of the screen, player 2 has the arrow keys and the
-// right half.
+// right half. With four players the keys are W, V, P and Up, and the screen is
+// split into four columns.
 //
 // Each quirk below fixes a real bug; keep them:
 // - preventDefault() on pointerdown for touch only (blocks zoom), never for
@@ -18,8 +19,13 @@ const THROTTLE_KEYS = ['Space', 'ArrowUp', 'KeyW'];
 const PLAYER_ONE_KEYS = ['KeyW', 'Space'];
 const PLAYER_TWO_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 
-/** Which throttle: 0 for player 1 (and single player), 1 for player 2. */
-export type Seat = 0 | 1;
+/** Four-player mode: one key each, spread along the keyboard. */
+export const FOUR_PLAYER_KEYS = ['KeyW', 'KeyV', 'KeyP', 'ArrowUp'] as const;
+
+/** Which throttle: 0 for player 1 (and single player), 1 for player 2, and so on. */
+export type Seat = 0 | 1 | 2 | 3;
+/** How many people share the controls. */
+export type PlayerCount = 1 | 2 | 4;
 
 export interface InputActions {
   /** Any throttle press. Browsers only allow audio to start from one. */
@@ -41,8 +47,8 @@ export interface Input {
    * step, so even a tap shorter than one step reaches the sim.
    */
   takeThrottleForStep(seat?: Seat): boolean;
-  /** Splits the throttle between two players, or joins it back into one. */
-  setTwoPlayer(on: boolean): void;
+  /** Splits the throttle between this many players. */
+  setPlayers(count: PlayerCount): void;
   /** Forgets every held input. */
   clear(): void;
 }
@@ -51,15 +57,15 @@ export function createInput(actions: InputActions): Input {
   /** Held pointers and keys, with the seat each one drives. */
   const pointers = new Map<number, Seat>();
   const keys = new Map<string, Seat>();
-  const pressedSinceStep = [false, false];
-  let twoPlayer = false;
+  const pressedSinceStep = [false, false, false, false];
+  let players: PlayerCount = 1;
 
   const isThrottleHeld = (seat: Seat = 0) =>
     [...pointers.values(), ...keys.values()].some((s) => s === seat);
   const clear = () => {
     pointers.clear();
     keys.clear();
-    pressedSinceStep[0] = pressedSinceStep[1] = false;
+    pressedSinceStep.fill(false);
   };
   const press = (seat: Seat) => {
     pressedSinceStep[seat] = true;
@@ -67,7 +73,11 @@ export function createInput(actions: InputActions): Input {
   };
   /** The seat a throttle key drives, or null if it is not a throttle key in this mode. */
   const seatForKey = (code: string): Seat | null => {
-    if (!twoPlayer) return THROTTLE_KEYS.includes(code) ? 0 : null;
+    if (players === 1) return THROTTLE_KEYS.includes(code) ? 0 : null;
+    if (players === 4) {
+      const seat = FOUR_PLAYER_KEYS.findIndex((key) => key === code);
+      return seat < 0 ? null : (seat as Seat);
+    }
     if (PLAYER_ONE_KEYS.includes(code)) return 0;
     if (PLAYER_TWO_KEYS.includes(code)) return 1;
     return null;
@@ -85,7 +95,8 @@ export function createInput(actions: InputActions): Input {
       } catch {
         // Some embedded contexts refuse focus; the game still works.
       }
-      const seat: Seat = twoPlayer && e.clientX >= innerWidth / 2 ? 1 : 0;
+      const column = Math.floor((e.clientX / innerWidth) * players);
+      const seat = Math.max(0, Math.min(players - 1, column)) as Seat;
       pointers.set(e.pointerId, seat);
       press(seat);
     },
@@ -125,8 +136,8 @@ export function createInput(actions: InputActions): Input {
       pressedSinceStep[seat] = false;
       return on;
     },
-    setTwoPlayer(on) {
-      twoPlayer = on;
+    setPlayers(count) {
+      players = count;
       clear();
     },
     clear,

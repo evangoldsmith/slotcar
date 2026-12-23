@@ -14,6 +14,7 @@ import {
   tightestCornerRadius,
 } from '../src/sim/trackChecks';
 import { summitHillClimb } from '../src/sim/tracks/summitHillClimb';
+import { PACE } from '../src/sim/tuning';
 
 const data = summitHillClimb.data;
 const track = buildTrack(summitHillClimb);
@@ -48,8 +49,8 @@ describe('Summit Hill Climb track rules', () => {
     for (const slope of [false, true]) {
       const [a, b] = track.lanes.map((lane) => idealLapTime(lane, physics, slope));
       expect(Math.abs(a - b) / Math.min(a, b)).toBeLessThan(0.01);
-      expect(a).toBeGreaterThan(30);
-      expect(a).toBeLessThan(34);
+      expect(a).toBeGreaterThan(38);
+      expect(a).toBeLessThan(42);
     }
   });
 
@@ -65,8 +66,8 @@ describe('Summit Hill Climb track rules', () => {
     expect(grades[0]).toBeCloseTo(21.9, 0);
     expect(grades[1]).toBeCloseTo(19.5, 0);
     const lifts = track.lanes.map(crestLiftSpeed);
-    expect(lifts[0]).toBeCloseTo(34.3, 0);
-    expect(lifts[1]).toBeCloseTo(31.7, 0);
+    expect(lifts[0]).toBeCloseTo(34.3 * PACE, 0);
+    expect(lifts[1]).toBeCloseTo(31.7 * PACE, 0);
   });
 
   it('climbs about 19 units from the start to the summit', () => {

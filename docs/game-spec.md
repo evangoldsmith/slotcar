@@ -56,7 +56,7 @@ The car follows its slot exactly; the player controls only speed, and the car de
 | RMIN | 5.2 units | Tightest radius the grip model sees |
 | THR\_UP, THR\_DOWN | 4, 12 per s | Throttle ramp |
 
-Speed is shown as `v × 3.7` mph. The simulation runs at a fixed 120 Hz step, independent of frame rate.
+The game runs at 0.8 of this pace (`PACE` in `src/sim/tuning.ts`), like slow motion: speeds × 0.8, accelerations and grip × 0.64. Speed is shown as `v × 3.7 / 0.8` mph. The simulation runs at a fixed 120 Hz step, independent of frame rate.
 
 ## Cars
 
@@ -66,13 +66,13 @@ Each car has three stats rated 1–10 (speed, acceleration, handling), and each 
 
 | Stat | Drives | Formula (stat S, 1–10) |
 | --- | --- | --- |
-| Speed | Top speed VMAX | 24 + 2 × S units/s |
-| Acceleration | Launch force ACC | 14 + 4 × S units/s² |
-| Handling | Grip GRIP and slide tolerance SLIPMAX | GRIP = 19.2 + 0.7 × S; SLIPMAX = 0.30 + 0.03 × S |
+| Speed | Top speed VMAX | (27.2 + 1.1 × S) × 0.8 units/s |
+| Acceleration | Launch force ACC | (20.4 + 2.4 × S) × 0.64 units/s² |
+| Handling | Grip GRIP and slide tolerance SLIPMAX | GRIP = (20.3 + 0.42 × S) × 0.64; SLIPMAX = 0.30 + 0.03 × S |
 
-The formulas are anchored on the demo car (speed 5, acceleration 4, handling 4), which keeps the demo's exact values. They are set so each stat is worth about the same: moving one stat from 1 to 10 cuts the ideal lap by about 8–9% on average, checked by `npm run balance` and `tests/statBalance.test.ts`. Handling still has the extra job of slide tolerance, so it is the forgiving stat rather than the fast one. Low-handling cars also swing their tail out further, so the difference shows as well as feels.
+The formulas are anchored on the demo car (speed 5, acceleration 4, handling 4), which stays close to the demo's values before the pace is applied. They are set so each stat is worth about the same: moving one stat from 1 to 10 cuts the ideal lap by about 5% on average, checked by `npm run balance` and `tests/statBalance.test.ts`. Handling still has the extra job of slide tolerance, so it is the forgiving stat rather than the fast one. Low-handling cars also swing their tail out further, so the difference shows as well as feels.
 
-**Starting roster**
+**Starting roster** (first values; the shipped cars are in `data/cars`)
 
 | Car | Speed | Accel | Handling | Top speed | Safe speed, radius-10 corner | Unlock |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -136,7 +136,7 @@ Summit Hill Climb adds height. The track zig-zags up one side of a mountain thro
 
 **Elevation physics** (new; the demo is flat)
 
-- **Slope:** acceleration gains `−g × sin(slope)`, with g = 30 units/s² (toy scale, tuned for feel).
+- **Slope:** acceleration gains `−g × sin(slope)`, with g = 30 units/s² × 0.64 for the pace (toy scale, tuned for feel).
 - **Crests:** going over a rise at vertical curvature `kv` cuts grip to `GRIP × (1 − v² kv / g)`. If `v² kv / g` reaches 1, the car leaves the slot even on a straight.
 - **Dips:** compressions add grip, `GRIP × (1 + v² |kv| / g)`, capped at 1.5×.
 - **Banking:** a corner banked at angle φ adds `g × tan(φ)` to grip.
@@ -246,6 +246,8 @@ The throttle is the only driving input. Everything else is a menu or camera choi
 Each race starts with three red lights, then green. Throttle before green is a jump start and adds a 1 s penalty, a fitting test for a one-button game.
 
 **Camera**
+
+Cars on the track are half the size of their models, and every camera sits close to match (see `docs/small-cars-notes.md`).
 
 - Follow (default): behind and above the car, looking ahead so corners are visible in time. On the mountain it tilts with the slope.
 - Chase: low and close, for speed.

@@ -19,7 +19,8 @@
     "validate-tracks": "tsx tools/validate-track.ts",
     "balance": "tsx tools/balance.ts",
     "difficulty": "tsx tools/difficulty.ts",
-    "catchup": "tsx tools/catchup.ts"
+    "catchup": "tsx tools/catchup.ts",
+    "track-pictures": "tsx tools/track-pictures/shoot.ts"
   },
   "dependencies": {
     "three": "0.149.0"

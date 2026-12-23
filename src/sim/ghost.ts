@@ -6,6 +6,7 @@
 // A lap starts after the step in which the race started or the car crossed
 // the line, and ends with the step in which it next crosses the line.
 
+import type { Floor } from './floor';
 import { cloneCar, type CarState } from './car';
 import type { Lane } from './lane';
 import { stepCar } from './physics';
@@ -69,7 +70,7 @@ export interface GhostReplay {
   step(): void;
 }
 
-export function createGhostReplay(lap: GhostLap, lane: Lane): GhostReplay {
+export function createGhostReplay(lap: GhostLap, lane: Lane, floor?: Floor): GhostReplay {
   let car = cloneCar(lap.start);
   let next = 0;
   let active = false;
@@ -93,7 +94,7 @@ export function createGhostReplay(lap: GhostLap, lane: Lane): GhostReplay {
         active = false;
         return;
       }
-      stepCar(car, lane, lap.throttle[next] === 1, SIM_STEP, true, rng);
+      stepCar(car, lane, lap.throttle[next] === 1, SIM_STEP, true, rng, floor);
       next++;
     },
   };

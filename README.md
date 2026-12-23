@@ -48,6 +48,12 @@ arrow key (or the right half). Either one taps to start the lights. C switches b
 | `npm test`                | Vitest: spline, lanes, physics, determinism, sim purity                             |
 | `npm run test:e2e`        | Playwright smoke test against a production build (Chromium)                         |
 | `npm run validate-tracks` | Checks every `data/tracks/*.json`: lane balance, corners, bridge, clearances, props |
+| `npm run balance`         | What each car stat is worth, and every car's rating and class                       |
+| `npm run difficulty`      | How fast each rival is; can also set the difficulty                                 |
+| `npm run catchup`         | What cup catch-up does to the results                                               |
+| `npm run track-pictures`  | Retakes the menu pictures of the tracks and the link preview image                  |
+
+How to change speed, difficulty, medals and crashes: [`docs/tuning-guide.md`](docs/tuning-guide.md).
 
 The unit tests run in Node in well under a second. `race.test.ts` pins three laps of lap times with
 an inline snapshot: if you change tuning or track geometry on purpose, update the snapshot with

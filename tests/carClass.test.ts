@@ -36,12 +36,12 @@ describe('car rating', () => {
     expect(GARAGE_CARS.map((car) => `${car.id} ${carRating(car.stats)} ${classOf(car).id}`))
       .toMatchInlineSnapshot(`
         [
-          "civic-type-r 473 B",
-          "mx5 493 B",
-          "m3 721 A",
-          "gtr 739 A",
-          "911 839 S",
-          "f40 893 S",
+          "civic-type-r 438 B",
+          "mx5 462 B",
+          "m3 681 A",
+          "gtr 707 A",
+          "911 824 S",
+          "f40 882 S",
         ]
       `);
   });
@@ -60,10 +60,10 @@ describe('car rating', () => {
 
 describe('classes', () => {
   it('splits ratings at the class limits', () => {
-    expect(classForRating(560).id).toBe('B');
-    expect(classForRating(561).id).toBe('A');
-    expect(classForRating(760).id).toBe('A');
-    expect(classForRating(761).id).toBe('S');
+    expect(classForRating(530).id).toBe('B');
+    expect(classForRating(531).id).toBe('A');
+    expect(classForRating(735).id).toBe('A');
+    expect(classForRating(736).id).toBe('S');
     expect(classForRating(999).id).toBe('S');
   });
 
@@ -77,27 +77,32 @@ describe('classes', () => {
     expect(() => parseCarClasses({ classes: falling })).toThrow(/rise/);
   });
 
-  it('keeps the first class medal times and scales the others down, in tenths', () => {
-    const times = { bronze: 17.3, silver: 16.2, gold: 15.5 };
-    expect(classMedalTimes(times, pinewoodPark.id, findClass('B'))).toBe(times);
-    const a = classMedalTimes(times, pinewoodPark.id, findClass('A'));
-    const s = classMedalTimes(times, pinewoodPark.id, findClass('S'));
-    expect(a.gold).toBeLessThan(times.gold);
+  it('sets medal times from each class pace car, quicker for faster classes, in tenths', () => {
+    const multiples = { bronze: 1.05, silver: 0.985, gold: 0.94 };
+    const b = classMedalTimes(multiples, pinewoodPark.id, findClass('B'));
+    const a = classMedalTimes(multiples, pinewoodPark.id, findClass('A'));
+    const s = classMedalTimes(multiples, pinewoodPark.id, findClass('S'));
+    expect(a.gold).toBeLessThan(b.gold);
     expect(s.gold).toBeLessThan(a.gold);
-    for (const time of [...Object.values(a), ...Object.values(s)]) {
+    for (const time of [b, a, s].flatMap((times) => Object.values(times))) {
       expect(Math.round(time * 10) / 10).toBe(time);
     }
-    expect({ a, s }).toMatchInlineSnapshot(`
+    expect({ b, a, s }).toMatchInlineSnapshot(`
       {
         "a": {
-          "bronze": 16.1,
-          "gold": 14.4,
-          "silver": 15.1,
+          "bronze": 20.7,
+          "gold": 18.5,
+          "silver": 19.4,
+        },
+        "b": {
+          "bronze": 21.6,
+          "gold": 19.4,
+          "silver": 20.3,
         },
         "s": {
-          "bronze": 15.6,
-          "gold": 13.9,
-          "silver": 14.6,
+          "bronze": 20.1,
+          "gold": 18,
+          "silver": 18.9,
         },
       }
     `);

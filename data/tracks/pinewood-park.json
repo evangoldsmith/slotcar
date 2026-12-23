@@ -11,7 +11,7 @@
   "crossover": {
     "at": [380, 330],
     "upperHeading": [1, -1],
-    "height": 2.3,
+    "height": 1.9,
     "ramp": 120,
     "lowerRaise": 0,
     "style": "wood"
@@ -65,5 +65,5 @@
   "rules": { "minRadius": 7.0, "maxGradePct": 25 },
   "aiSkill": { "easy": 0.774, "normal": 0.873, "hard": 0.9 },
   "cupSkill": { "low": 0.815, "high": 0.895 },
-  "timeTrial": { "bronze": 17.3, "silver": 16.2, "gold": 15.5 }
+  "timeTrial": { "bronze": 1.05, "silver": 0.985, "gold": 0.94 }
 }

@@ -26,7 +26,7 @@
       -0.51,
       0.86
     ],
-    "height": 3.0,
+    "height": 1.9,
     "ramp": 150,
     "lowerRaise": 0,
     "style": "trestle"
@@ -264,8 +264,8 @@
   "aiSkill": { "easy": 0.755, "normal": 0.853, "hard": 0.9 },
   "cupSkill": { "low": 0.795, "high": 0.877 },
   "timeTrial": {
-    "bronze": 18.8,
-    "silver": 17.5,
-    "gold": 16.8
+    "bronze": 1.04,
+    "silver": 0.965,
+    "gold": 0.925
   }
 }

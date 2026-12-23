@@ -6,16 +6,17 @@
 
 import { bounceOffBarrier, type BarrierLine } from './barriers';
 import type { CarState } from './car';
-import type { CarPhysics } from './carStats';
+import type { CarModelId, CarPhysics } from './carStats';
+import { FLAT_FLOOR, type Floor } from './floor';
 import { laneSlopeAngle, sampleLane, type Lane, type LaneSample } from './lane';
 import { clamp } from './math';
 import type { Rng } from './rng';
-import type { HeightField } from './terrain';
-import { setVec3 } from './vec';
+import { setVec3, type Vec3 } from './vec';
 import {
   BOUNCE_HORIZONTAL_KEEP,
   BOUNCE_SPIN_KEEP,
   BOUNCE_VERTICAL_RESTITUTION,
+  CAR_SCALE,
   CREST_LAUNCH_UP_SHARE,
   DESLOT_FORWARD_SHARE,
   DESLOT_OUTWARD_SHARE,
@@ -30,9 +31,8 @@ import {
   LIFT_OFF_BRAKING_PER_SPEED,
   MAX_DIP_GRIP,
   RESPAWN_DELAY,
+  TUMBLE_BODY,
   TUMBLE_BODY_FRONT,
-  TUMBLE_BODY_HALF_WIDTH,
-  TUMBLE_BODY_HEIGHT,
   TUMBLE_BODY_REAR,
   TUMBLE_CONTACT_GAP,
   TUMBLE_GROUND_FRICTION,
@@ -40,7 +40,7 @@ import {
   TUMBLE_IMPACT_SPEED,
   TUMBLE_SETTLE_DAMPING,
   TUMBLE_SETTLE_STIFFNESS,
-  TUMBLE_DECK_REACH,
+  TUMBLE_MAX_TILT,
   RESPAWN_DROP_HEIGHT,
   RESPAWN_DROP_RATE,
   RIDE_HEIGHT,
@@ -167,7 +167,7 @@ export function deslot(car: CarState, here: LaneSample, rng: Rng, overCrest = fa
   const outwardShare = overCrest ? 0 : DESLOT_OUTWARD_SHARE;
   const upPerSpeed = overCrest ? CREST_LAUNCH_UP_SHARE : DESLOT_UP_PER_SPEED;
   // Going up or down a hill, the car leaves along the road's slope.
-  const climb = v * here.slope;
+  const climb = v * DESLOT_FORWARD_SHARE * here.slope;
   setVec3(
     car.velocity,
     Math.sin(heading) * v * DESLOT_FORWARD_SHARE + Math.sin(outward) * v * outwardShare,
@@ -185,52 +185,82 @@ export function deslot(car: CarState, here: LaneSample, rng: Rng, overCrest = fa
   car.cornerLoad = 0;
 }
 
-/** Body corners in the car's own frame (x across, y up, z forward from the guide pin). */
-const BODY_CORNERS: readonly (readonly [number, number, number])[] = [-1, 1].flatMap((side) =>
-  [0, TUMBLE_BODY_HEIGHT].flatMap((y) =>
-    [TUMBLE_BODY_FRONT, TUMBLE_BODY_REAR].map(
-      (z) => [side * TUMBLE_BODY_HALF_WIDTH, y, z] as const,
-    ),
-  ),
-);
+/** A car's body box in its own frame (x across, y up, z forward from the guide pin). */
+interface BodyBox {
+  readonly halfWidth: number;
+  readonly corners: readonly BodyPoint[];
+  readonly middle: BodyPoint;
+}
+type BodyPoint = readonly [number, number, number];
 
-/**
- * How far the lowest corner of the body is above (positive) or below the
- * car's origin for its rotation. The renderer turns models in Euler order
- * YXZ (z, then x, then y); the turn about y never changes a height.
- */
-export function lowestBodyOffset(rotation: { x: number; z: number }): number {
+function bodyBox(model: CarModelId): BodyBox {
+  const halfWidth = TUMBLE_BODY[model].halfWidth * CAR_SCALE;
+  const height = TUMBLE_BODY[model].height * CAR_SCALE;
+  return {
+    halfWidth,
+    corners: [-halfWidth, halfWidth].flatMap((x) =>
+      [0, height].flatMap((y) =>
+        [TUMBLE_BODY_FRONT, TUMBLE_BODY_REAR].map((z): BodyPoint => [x, y, z]),
+      ),
+    ),
+    middle: [0, height / 2, (TUMBLE_BODY_FRONT + TUMBLE_BODY_REAR) / 2],
+  };
+}
+const BODY_BOXES = Object.fromEntries(
+  (Object.keys(TUMBLE_BODY) as CarModelId[]).map((model) => [model, bodyBox(model)]),
+) as Record<CarModelId, BodyBox>;
+
+/** Where a point of the car's own frame is in the world. The renderer turns models in the same order: z, then x, then y. */
+function bodyPoint(car: CarState, [x, y, z]: BodyPoint): Vec3 {
+  const { position, rotation } = car;
   const cosX = Math.cos(rotation.x);
   const sinX = Math.sin(rotation.x);
+  const cosY = Math.cos(rotation.y);
+  const sinY = Math.sin(rotation.y);
   const cosZ = Math.cos(rotation.z);
   const sinZ = Math.sin(rotation.z);
-  let lowest = Infinity;
-  for (const [x, y, z] of BODY_CORNERS) {
-    const rolledY = x * sinZ + y * cosZ;
-    lowest = Math.min(lowest, rolledY * cosX - z * sinX);
-  }
-  return lowest;
+  const rolledX = x * cosZ - y * sinZ;
+  const rolledY = x * sinZ + y * cosZ;
+  const forward = rolledY * sinX + z * cosX;
+  return {
+    x: position.x + rolledX * cosY + forward * sinY,
+    y: position.y + rolledY * cosX - z * sinX,
+    z: position.z - rolledX * sinY + forward * cosY,
+  };
 }
 
-/**
- * Height of the floor under a flying car: the road (a bridge deck included)
- * if the car is over it and was above it, else the ground.
- */
-function floorUnder(car: CarState, lane: Lane, bottom: number, ground: HeightField): number {
-  let floor = ground(car.position.x, car.position.z);
-  const { points, elevation } = lane;
-  for (let i = 0; i < lane.count; i++) {
-    const height = elevation[i];
-    if (height <= floor || bottom < height - DECK_STEP_TOLERANCE) continue;
-    const dx = points[i].x - car.position.x;
-    const dz = points[i].z - car.position.z;
-    if (dx * dx + dz * dz < TUMBLE_DECK_REACH * TUMBLE_DECK_REACH) floor = height;
+/** Smallest gap between the body and the floor under each of its corners, units: negative when one is through it. */
+export function floorGap(car: CarState, floor: Floor): number {
+  // A bridge counts as under the car while the middle of its body is above it.
+  const body = BODY_BOXES[car.definition.model];
+  const above = bodyPoint(car, body.middle).y;
+  let gap = Infinity;
+  for (const corner of body.corners) {
+    const { x, y, z } = bodyPoint(car, corner);
+    gap = Math.min(gap, y - floor(x, z, above));
   }
-  return floor;
+  return gap;
 }
 
-/** A car this little below a deck's surface still counts as on top of it (one step of falling), units. */
-const DECK_STEP_TOLERANCE = 0.25;
+/** The turns about x and z that lay a car flat on the floor where it is, radians. */
+function floorTilt(car: CarState, floor: Floor): { pitch: number; roll: number } {
+  const { halfWidth, middle } = BODY_BOXES[car.definition.model];
+  const { x, y, z } = bodyPoint(car, middle);
+  const sin = Math.sin(car.rotation.y);
+  const cos = Math.cos(car.rotation.y);
+  const halfLength = (TUMBLE_BODY_FRONT - TUMBLE_BODY_REAR) / 2;
+  const rise = (dx: number, dz: number, half: number) =>
+    clamp(
+      Math.atan2(floor(x + dx, z + dz, y) - floor(x - dx, z - dz, y), 2 * half),
+      -TUMBLE_MAX_TILT,
+      TUMBLE_MAX_TILT,
+    );
+  return {
+    // Nose up is a negative turn about x.
+    pitch: -rise(sin * halfLength, cos * halfLength, halfLength),
+    roll: rise(cos * halfWidth, -sin * halfWidth, halfWidth),
+  };
+}
 
 /** The nearest multiple of `step` to `angle`. */
 function nearestMultiple(angle: number, step: number): number {
@@ -240,9 +270,9 @@ function nearestMultiple(angle: number, step: number): number {
 /**
  * While the body touches the floor: it slides and slows by friction, its spin
  * fades, and it rocks onto its nearest flat side (wheels, either side or
- * roof) instead of resting on a corner.
+ * roof), lying along the slope, instead of resting on a corner.
  */
-function slideOnFloor(car: CarState, dt: number): void {
+function slideOnFloor(car: CarState, floor: Floor, dt: number): void {
   const { velocity, rotation, spin } = car;
   const speed = Math.hypot(velocity.x, velocity.z);
   if (speed > 0) {
@@ -252,17 +282,17 @@ function slideOnFloor(car: CarState, dt: number): void {
   }
   const drag = Math.exp(-TUMBLE_GROUND_SPIN_DRAG * dt);
   spin.y *= drag;
-  // Roll settles on a multiple of 90° (wheels, side, roof); pitch on a multiple of 180°.
-  const rollError = nearestMultiple(rotation.z, Math.PI / 2) - rotation.z;
-  const pitchError = nearestMultiple(rotation.x, Math.PI) - rotation.x;
+  // Roll settles on a multiple of 90° (wheels, side, roof); pitch on a multiple of 180°;
+  // both from the floor's slope. Pitched over backwards, the car's roll runs the other way.
+  const tilt = floorTilt(car, floor);
+  const roll = Math.cos(rotation.x) < 0 ? -tilt.roll : tilt.roll;
+  const rollError = nearestMultiple(rotation.z - roll, Math.PI / 2) + roll - rotation.z;
+  const pitchError = nearestMultiple(rotation.x - tilt.pitch, Math.PI) + tilt.pitch - rotation.x;
   spin.z =
     (spin.z + (rollError * TUMBLE_SETTLE_STIFFNESS - spin.z * TUMBLE_SETTLE_DAMPING) * dt) * drag;
   spin.x =
     (spin.x + (pitchError * TUMBLE_SETTLE_STIFFNESS - spin.x * TUMBLE_SETTLE_DAMPING) * dt) * drag;
 }
-
-/** Flat ground at height 0, for tracks without terrain. */
-const FLAT_GROUND: HeightField = () => 0;
 
 /**
  * One step of flying and bouncing: the body box bounces off the ground or
@@ -274,7 +304,7 @@ export function stepTumble(
   car: CarState,
   lane: Lane,
   dt: number,
-  ground: HeightField = FLAT_GROUND,
+  floor: Floor = FLAT_FLOOR,
   barrier: BarrierLine | null = null,
 ): boolean {
   const { position, velocity, rotation, spin } = car;
@@ -288,11 +318,10 @@ export function stepTumble(
   rotation.z += spin.z * dt;
   if (barrier) bounceOffBarrier(car, lane, barrier);
 
-  const bottom = position.y + lowestBodyOffset(rotation);
-  const floor = floorUnder(car, lane, bottom, ground);
-  if (bottom < floor) {
-    // Lift the car so its lowest corner rests on the floor.
-    position.y += floor - bottom;
+  const gap = floorGap(car, floor);
+  if (gap < 0) {
+    // Lift the car so its deepest corner rests on the floor.
+    position.y -= gap;
     if (velocity.y < -TUMBLE_IMPACT_SPEED) {
       // A real landing: bounce, and lose some speed and spin.
       velocity.y *= -BOUNCE_VERTICAL_RESTITUTION;
@@ -305,7 +334,7 @@ export function stepTumble(
       velocity.y = 0;
     }
   }
-  if (bottom < floor + TUMBLE_CONTACT_GAP) slideOnFloor(car, dt);
+  if (gap < TUMBLE_CONTACT_GAP) slideOnFloor(car, floor, dt);
 
   if (car.tumbleTime > RESPAWN_DELAY) {
     car.mode = 'slotted';
@@ -328,11 +357,11 @@ export function stepCar(
   dt: number,
   raceStarted: boolean,
   rng: Rng,
-  ground: HeightField = FLAT_GROUND,
+  floor: Floor = FLAT_FLOOR,
   barrier: BarrierLine | null = null,
 ): PhysicsEvent[] {
   if (car.mode === 'tumbling') {
-    return stepTumble(car, lane, dt, ground, barrier) ? ['respawn'] : [];
+    return stepTumble(car, lane, dt, floor, barrier) ? ['respawn'] : [];
   }
 
   if (!raceStarted) {

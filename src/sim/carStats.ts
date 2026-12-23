@@ -57,7 +57,19 @@ export interface CarPaint {
 export type Build = Readonly<Record<string, string>>;
 
 /** Which code-built model draws the car. */
-export type CarModelId = 'civic' | 'miata' | 'm3' | 'skyline' | '911' | 'f40' | 'demo';
+export type CarModelId =
+  | 'civic'
+  | 'miata'
+  | 'm3'
+  | 'skyline'
+  | '911'
+  | 'f40'
+  | 'ae86'
+  | 'mustang'
+  | 'supra'
+  | 'countach'
+  | 'bus'
+  | 'demo';
 
 export interface CarDefinition {
   id: string;
@@ -87,7 +99,20 @@ export function carPhysics(stats: CarStats): CarPhysics {
   };
 }
 
-const MODEL_IDS: readonly CarModelId[] = ['civic', 'miata', 'm3', 'skyline', '911', 'f40', 'demo'];
+const MODEL_IDS: readonly CarModelId[] = [
+  'civic',
+  'miata',
+  'm3',
+  'skyline',
+  '911',
+  'f40',
+  'ae86',
+  'mustang',
+  'supra',
+  'countach',
+  'bus',
+  'demo',
+];
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 const MIN_RACE_NUMBER = 1;
 const MAX_RACE_NUMBER = 99;

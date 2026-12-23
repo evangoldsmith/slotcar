@@ -49,13 +49,18 @@ describe('stat mapping', () => {
 });
 
 describe('car data', () => {
-  it('has unique ids and the six garage cars in order', () => {
+  it('has unique ids and the garage cars in order', () => {
     expect(new Set(CARS.map((c) => c.id)).size).toBe(CARS.length);
     expect(GARAGE_CARS.map((c) => c.id)).toEqual([
       'civic-type-r',
+      'bus',
       'mx5',
+      'ae86',
       'm3',
+      'mustang',
+      'supra',
       'gtr',
+      'countach',
       '911',
       'f40',
     ]);

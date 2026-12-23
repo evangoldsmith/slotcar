@@ -147,6 +147,11 @@ const ENGINE_BY_MODEL: Readonly<Record<CarModelId, EngineName>> = {
   skyline: 'straightSix',
   '911': 'flatSix',
   f40: 'v8',
+  ae86: 'inlineFour',
+  mustang: 'v8',
+  supra: 'straightSix',
+  countach: 'v8',
+  bus: 'inlineFour',
   demo: 'v8',
 };
 

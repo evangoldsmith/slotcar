@@ -21,6 +21,7 @@ import {
   type LoftSection,
   type WheelArch,
 } from './parts';
+import { addSoftLoft, disc, drape, paneOf, sideOf, strip, topOf, type Pair } from './surfaces';
 
 /** A body cross-section: half-width, shoulder height and top height. Rounder than the M3's. */
 function section(z: number, halfWidth: number, shoulder: number, top: number): LoftSection {
@@ -138,6 +139,9 @@ const ROOF: readonly LoftSection[] = [
 ];
 const ROOF_TOP = 0.91;
 
+/** The body's lines curve between sections, with its sharpest edges rounded off. */
+const SOFT = { smooth: true, round: 1 };
+
 const AXLES: readonly Axle[] = [
   { halfTrack: 0.53, z: -0.34, radius: 0.24, width: 0.22 },
   { halfTrack: 0.53, z: -1.76, radius: 0.24, width: 0.22 },
@@ -157,13 +161,28 @@ const NOSE_LEAN = 0.4;
 export function createCivicModel(paint: CarPaint): CarModel {
   const root = new THREE.Group();
   const m = carMaterials(paint);
+  const shade = new THREE.MeshPhongMaterial({
+    color: new THREE.Color(paint.body).multiplyScalar(0.5),
+    shininess: 30,
+  });
+  const steel = new THREE.MeshPhongMaterial({ color: 0x7d828c, shininess: 60 });
+  const caliper = new THREE.MeshPhongMaterial({ color: 0xd62828, shininess: 60 });
   const indicator = flatMaterial(INDICATOR_COLOR);
 
-  addLoft(root, m.body, BODY, { arches: ARCHES });
-  addLoft(root, m.glass, GLASS);
+  addSoftLoft(root, m.body, BODY, { ...SOFT, arches: ARCHES });
+  addSoftLoft(root, m.body, GLASS);
   addLoft(root, m.body, D_PILLARS);
   addLoft(root, m.glass, HATCH_GLASS);
   addLoft(root, m.body, ROOF);
+
+  // Windows: panes set into the body-colored cabin, each on a slightly larger seal.
+  const cabin = paneOf(GLASS);
+  const windshield = (inset: number): [Pair[], Pair[]] => {
+    const across = [2.05, 2.3, 2.65, 3, 3.35, 3.7, 3.95].map((p) => 3 + (p - 3) * (1 - inset));
+    return [across.map((p): Pair => [0.05 + inset, p]), across.map((p): Pair => [0.95 - inset, p])];
+  };
+  drape(root, m.black, 1, cabin, windshield(0), 0.004); // Windshield seal
+  drape(root, m.glass, 1, cabin, windshield(0.03), 0.009); // Windshield
 
   // Nose: mesh grille with the red badge, between swept-back headlights.
   const grille = addBox(root, m.black, [0.3, 0.07, 0.02], [0, 0.345, 0.222]);
@@ -195,7 +214,7 @@ export function createCivicModel(paint: CarPaint): CarModel {
     addBox(root, indicator, [0.02, 0.03, 0.06], [side * (HALF_WIDTH + 0.002), 0.43, -0.7]);
     addBox(root, m.black, [0.02, 0.035, 0.9], [side * (HALF_WIDTH + 0.006), 0.34, -1.04]);
     addBox(root, m.black, [0.02, 0.02, 0.08], [side * (HALF_WIDTH + 0.004), 0.5, -1.3]);
-    const mirror = addBox(root, m.black, [0.08, 0.06, 0.1], [side * 0.66, 0.6, -0.6]);
+    const mirror = addBox(root, m.black, [0.08, 0.06, 0.1], [side * 0.645, 0.585, -0.6]);
     mirror.rotation.y = side * -0.3;
     const pillar = addBox(root, m.black, [0.02, 0.3, 0.05], [side * 0.587, 0.73, -1.42]);
     pillar.rotation.z = side * 0.22;
@@ -223,6 +242,222 @@ export function createCivicModel(paint: CarPaint): CarModel {
   );
   tip.castShadow = false;
 
+  // Finer detail: panel seams, glass, lamps, grilles and trim.
+  const [bodyTop, bodySide] = [topOf(BODY, SOFT), sideOf(BODY, SOFT)];
+  for (const side of [-1, 1]) {
+    // Side glass on its seals.
+    drape(
+      root,
+      m.black,
+      side,
+      cabin,
+      [
+        [
+          [0.247, 0.23],
+          [0.59, 0.13],
+          [1.006, 0.09],
+          [1.557, 0.09],
+        ],
+        [
+          [0.247, 1.22],
+          [0.59, 1.77],
+          [0.985, 1.87],
+          [1.557, 1.87],
+        ],
+      ],
+      0.004,
+    ); // Door window seal
+    drape(
+      root,
+      m.glass,
+      side,
+      cabin,
+      [
+        [
+          [0.27, 0.3],
+          [0.6, 0.2],
+          [1, 0.16],
+          [1.53, 0.16],
+        ],
+        [
+          [0.27, 1.15],
+          [0.6, 1.7],
+          [0.98, 1.8],
+          [1.53, 1.8],
+        ],
+      ],
+      0.009,
+    ); // Door window
+    drape(
+      root,
+      m.black,
+      side,
+      cabin,
+      [
+        [
+          [1.604, 0.09],
+          [1.926, 0.11],
+        ],
+        [
+          [1.604, 1.87],
+          [1.906, 1.85],
+        ],
+      ],
+      0.004,
+    ); // Rear side window seal
+    drape(
+      root,
+      m.glass,
+      side,
+      cabin,
+      [
+        [
+          [1.61, 0.16],
+          [1.92, 0.18],
+        ],
+        [
+          [1.61, 1.8],
+          [1.9, 1.78],
+        ],
+      ],
+      0.009,
+    ); // Rear side window
+    for (const path of [
+      [
+        [0.47, 0.13],
+        [0.5, 0],
+        [0.505, -0.25],
+        [0.48, -0.43],
+      ],
+    ] as Pair[][]) {
+      drape(root, shade, side, bodyTop, strip(path, 0.008), 0.002); // Hood seam
+    }
+    for (const path of [
+      [
+        [-0.67, 0.16],
+        [-0.67, 0.42],
+        [-0.65, 0.475],
+      ],
+      [
+        [-1.46, 0.16],
+        [-1.46, 0.4],
+        [-1.49, 0.48],
+        [-1.5, 0.515],
+      ],
+      [
+        [-0.67, 0.16],
+        [-1.46, 0.16],
+      ],
+    ] as Pair[][]) {
+      drape(root, shade, side, bodySide, strip(path, 0.008), 0.004); // Door seam
+    }
+    // Headlight: chrome ring round the projector and an amber lamp at the outer end.
+    const ring = addMesh(
+      root,
+      new THREE.TorusGeometry(0.037, 0.006, 6, 16),
+      m.chrome,
+      side * 0.38,
+      0.361,
+      0.26,
+    ); // Projector ring
+    ring.rotation.x = -NOSE_LEAN;
+    ring.castShadow = false;
+    const turn = addBox(root, indicator, [0.05, 0.066, 0.02], [side * 0.506, 0.358, 0.2]); // Turn signal
+    turn.rotation.set(-NOSE_LEAN, side * 0.3, 0, 'YXZ');
+    turn.castShadow = false;
+    addMesh(
+      root,
+      new THREE.CylinderGeometry(0.018, 0.018, 0.012, 12).rotateX(Math.PI / 2),
+      m.headlight,
+      side * 0.42,
+      0.19,
+      0.254,
+    ).castShadow = false; // Fog lamp
+
+    // Tail: amber and clear sections in the taillights, and a reflector in the bumper.
+    addBox(root, indicator, [0.17, 0.036, 0.032], [side * 0.42, 0.468, -2.1165]).castShadow = false; // Rear turn signal
+    addBox(root, m.headlight, [0.06, 0.036, 0.034], [side * 0.365, 0.468, -2.1165]).castShadow =
+      false; // Reversing lamp
+    addBox(root, m.taillight, [0.1, 0.018, 0.01], [side * 0.42, 0.17, -2.129]).castShadow = false; // Reflector
+    drape(
+      root,
+      m.black,
+      side,
+      topOf(ROOF),
+      strip(
+        [
+          [0.43, -0.95],
+          [0.43, -1.8],
+        ],
+        0.01,
+      ),
+      0.002,
+    ); // Roof channel
+  }
+  drape(
+    root,
+    shade,
+    1,
+    bodyTop,
+    strip(
+      [
+        [-0.47, 0.13],
+        [-0.2, 0.142],
+        [0.2, 0.142],
+        [0.47, 0.13],
+      ],
+      0.008,
+    ),
+    0.002,
+  ); // Hood front seam
+  for (const offset of [-0.018, 0, 0.018]) {
+    const slat = addBox(
+      root,
+      steel,
+      [0.28, 0.006, 0.02],
+      [0, 0.345 + offset * 0.92, 0.226 - offset * 0.39],
+    ); // Grille slat
+    slat.rotation.x = -NOSE_LEAN;
+  }
+  for (const y of [0.175, 0.19, 0.205]) addBox(root, steel, [0.44, 0.005, 0.02], [0, y, 0.2485]); // Intake slat
+  drape(root, shade, -1, bodySide, disc([-1.93, 0.5], 0.045), 0.002); // Fuel flap seam
+  drape(root, m.body, -1, bodySide, disc([-1.93, 0.5], 0.037), 0.004); // Fuel flap
+  addBox(root, shade, [0.94, 0.007, 0.01], [0, 0.42, -2.118]); // Tailgate seam
+  addBox(root, m.chrome, [0.05, 0.034, 0.01], [0, 0.475, -2.119]); // Tail badge
+  addMesh(
+    root,
+    new THREE.CylinderGeometry(0.004, 0.006, 0.15, 6),
+    m.black,
+    0,
+    0.94,
+    -1.78,
+  ).rotation.x = -0.75; // Antenna
+  {
+    addMesh(
+      root,
+      new THREE.CylinderGeometry(0.03, 0.03, 0.006, 12).rotateX(Math.PI / 2),
+      m.black,
+      0.36,
+      0.14,
+      -2.191,
+    ).castShadow = false; // Exhaust bore
+  }
+
   addRoundel(root, paint.number, paint.accent, 0.2, ROOF_TOP + 0.004, -1.42);
-  return { root, wheels: addWheels(root, AXLES, RIMS), centerZ: -0.95 };
+  const wheels = addWheels(root, AXLES, RIMS);
+
+  // Brake calipers, fixed to the body just inside each rim's spokes.
+  for (const { halfTrack, z, radius, width } of AXLES) {
+    for (const side of [-1, 1]) {
+      const pad = addBox(
+        root,
+        caliper,
+        [0.005, radius * 0.32, radius * 0.46],
+        [side * (halfTrack + width / 2 + 0.0055), radius + radius * 0.3, z - radius * 0.24],
+      ); // Brake caliper
+      pad.rotation.x = 0.5;
+      pad.castShadow = false;
+    }
+  }
+  return { root, wheels, centerZ: -0.95 };
 }

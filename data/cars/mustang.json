@@ -1,0 +1,10 @@
+{
+  "id": "mustang",
+  "name": "Ford Mustang",
+  "shortName": "Mustang",
+  "model": "mustang",
+  "inGarage": true,
+  "stats": { "speed": 8, "acceleration": 6, "handling": 4 },
+  "unlock": { "type": "buy", "coins": 2500 },
+  "defaultPaint": { "body": "#e63946", "accent": "#f4f1ea", "number": 67 }
+}

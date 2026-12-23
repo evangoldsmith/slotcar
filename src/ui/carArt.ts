@@ -15,6 +15,16 @@ import miata from './images/cars/car-miata.png';
 import miata3x from './images/cars/car-miata@3x.png';
 import skyline from './images/cars/car-skyline.png';
 import skyline3x from './images/cars/car-skyline@3x.png';
+import ae86 from './images/cars/car-ae86.png';
+import ae86x3 from './images/cars/car-ae86@3x.png';
+import mustang from './images/cars/car-mustang.png';
+import mustang3x from './images/cars/car-mustang@3x.png';
+import supra from './images/cars/car-supra.png';
+import supra3x from './images/cars/car-supra@3x.png';
+import countach from './images/cars/car-countach.png';
+import countach3x from './images/cars/car-countach@3x.png';
+import bus from './images/cars/car-bus.png';
+import bus3x from './images/cars/car-bus@3x.png';
 
 /** The icons' size at 1x, pixels. */
 const ICON_WIDTH = 320;
@@ -27,6 +37,11 @@ const ICONS: Partial<Record<CarModelId, { src: string; src3x: string }>> = {
   miata: { src: miata, src3x: miata3x },
   skyline: { src: skyline, src3x: skyline3x },
   f40: { src: f40, src3x: f40x3 },
+  ae86: { src: ae86, src3x: ae86x3 },
+  mustang: { src: mustang, src3x: mustang3x },
+  supra: { src: supra, src3x: supra3x },
+  countach: { src: countach, src3x: countach3x },
+  bus: { src: bus, src3x: bus3x },
 };
 
 /** The car's icon as an image, or an empty box for a car without one. */

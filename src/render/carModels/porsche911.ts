@@ -19,6 +19,7 @@ import {
   type LoftSection,
   type WheelArch,
 } from './parts';
+import { addSoftLoft, disc, drape, paneOf, sideOf, strip, topOf, type Pair } from './surfaces';
 
 /**
  * Lower body, nose to tail. Each outline runs from the sill, over the round
@@ -225,15 +226,15 @@ const REAR_WINDOW: readonly LoftSection[] = [
   {
     z: -1.49,
     outline: [
-      [0.3, 0.825],
-      [0, 0.838],
+      [0.3, 0.83],
+      [0, 0.845],
     ],
   },
   {
     z: -1.72,
     outline: [
-      [0.32, 0.745],
-      [0, 0.756],
+      [0.32, 0.752],
+      [0, 0.768],
     ],
   },
 ];
@@ -247,6 +248,9 @@ const ROOF: readonly LoftSection[] = [-1.02, -1.48].map((z) => ({
   ],
 }));
 const ROOF_TOP = 0.843;
+
+/** The body's lines curve between sections, with its sharpest edges rounded off. */
+const SOFT = { smooth: true, round: 0 };
 
 const AXLES: readonly Axle[] = [
   { halfTrack: 0.5, z: -0.38, radius: 0.235, width: 0.22 },
@@ -268,13 +272,29 @@ const HEADLIGHT_TILT = 0.25;
 export function createPorsche911Model(paint: CarPaint): CarModel {
   const root = new THREE.Group();
   const m = carMaterials(paint);
+  const shade = new THREE.MeshPhongMaterial({
+    color: new THREE.Color(paint.body).multiplyScalar(0.5),
+    shininess: 30,
+  });
+  const steel = new THREE.MeshPhongMaterial({ color: 0x8d929c, shininess: 60 });
+  const caliper = new THREE.MeshPhongMaterial({ color: 0xc9ccd2, shininess: 60 });
+  const crest = new THREE.MeshPhongMaterial({ color: 0xb3541e, shininess: 80 });
   const indicator = flatMaterial(INDICATOR_COLOR);
 
-  addLoft(root, m.body, BODY, { arches: ARCHES });
-  addLoft(root, m.glass, GLASS);
-  addLoft(root, m.body, FASTBACK);
+  addSoftLoft(root, m.body, BODY, { ...SOFT, arches: ARCHES });
+  addSoftLoft(root, m.body, GLASS);
+  addSoftLoft(root, m.body, FASTBACK, SOFT);
   addLoft(root, m.glass, REAR_WINDOW);
   addLoft(root, m.body, ROOF);
+
+  // Windows: panes set into the body-colored cabin, each on a slightly larger seal.
+  const cabin = paneOf(GLASS);
+  const windshield = (inset: number): [Pair[], Pair[]] => {
+    const across = [2.05, 2.3, 2.65, 3, 3.35, 3.7, 3.95].map((p) => 3 + (p - 3) * (1 - inset));
+    return [across.map((p): Pair => [0.08 + inset, p]), across.map((p): Pair => [0.94 - inset, p])];
+  };
+  drape(root, m.chrome, 1, cabin, windshield(0), 0.004); // Windshield seal
+  drape(root, m.glass, 1, cabin, windshield(0.03), 0.009); // Windshield
 
   for (const side of [-1, 1]) {
     // Round headlight with a chrome ring, standing up at the front of the wing.
@@ -352,7 +372,7 @@ export function createPorsche911Model(paint: CarPaint): CarModel {
     addBox(root, m.accent, [0.02, 0.04, 0.7], [side * 0.63, 0.19, -1.06]);
 
     // Tail: small taillight on each corner and the exhaust.
-    addBox(root, m.taillight, [0.12, 0.06, 0.03], [side * 0.41, 0.34, -2.18]).castShadow = false;
+    addBox(root, m.taillight, [0.12, 0.06, 0.03], [side * 0.41, 0.34, -2.2]).castShadow = false;
   }
 
   // Full-width chrome bumpers.
@@ -360,15 +380,23 @@ export function createPorsche911Model(paint: CarPaint): CarModel {
   addBox(root, m.chrome, [0.94, 0.045, 0.05], [0, 0.205, -2.215]);
 
   // Engine lid: five black louvers lying on the slope, and the tail badge strip.
+  const tailTop = topOf(FASTBACK, SOFT);
   for (let i = 0; i < 5; i++) {
-    const louver = addBox(
+    const z = -1.83 - i * 0.032;
+    drape(
       root,
       m.black,
-      [0.36, 0.008, 0.025],
-      [0, 0.535 - i * 0.022, -1.95 - i * 0.035],
-    );
-    louver.rotation.x = 0.55;
-    louver.castShadow = false;
+      1,
+      tailTop,
+      strip(
+        [
+          [-0.17, z],
+          [0.17, z],
+        ],
+        0.017,
+      ),
+      0.004,
+    ); // Louver
   }
   addBox(root, m.chrome, [0.3, 0.02, 0.02], [0, 0.34, -2.2]);
   const tip = addMesh(
@@ -381,6 +409,225 @@ export function createPorsche911Model(paint: CarPaint): CarModel {
   );
   tip.castShadow = false;
 
+  // Finer detail: panel seams, glass, lamps, grilles and trim.
+  const [bodyTop, bodySide] = [topOf(BODY, SOFT), sideOf(BODY, SOFT)];
+  for (const side of [-1, 1]) {
+    // Side glass on its seals.
+    drape(
+      root,
+      m.chrome,
+      side,
+      cabin,
+      [
+        [
+          [0.308, 0.38],
+          [0.589, 0.23],
+          [1.005, 0.15],
+          [1.598, 0.15],
+        ],
+        [
+          [0.308, 1.27],
+          [0.589, 1.75],
+          [0.974, 1.85],
+          [1.598, 1.85],
+        ],
+      ],
+      0.004,
+    ); // Door window seal
+    drape(
+      root,
+      m.glass,
+      side,
+      cabin,
+      [
+        [
+          [0.33, 0.45],
+          [0.6, 0.3],
+          [1, 0.22],
+          [1.57, 0.22],
+        ],
+        [
+          [0.33, 1.2],
+          [0.6, 1.68],
+          [0.97, 1.78],
+          [1.57, 1.78],
+        ],
+      ],
+      0.009,
+    ); // Door window
+    drape(
+      root,
+      m.chrome,
+      side,
+      cabin,
+      [
+        [
+          [1.656, 0.15],
+          [1.905, 0.23],
+        ],
+        [
+          [1.656, 1.85],
+          [1.864, 1.67],
+        ],
+      ],
+      0.004,
+    ); // Quarter window seal
+    drape(
+      root,
+      m.glass,
+      side,
+      cabin,
+      [
+        [
+          [1.66, 0.22],
+          [1.9, 0.3],
+        ],
+        [
+          [1.66, 1.78],
+          [1.86, 1.6],
+        ],
+      ],
+      0.009,
+    ); // Quarter window
+    for (const path of [
+      [
+        [0.2, 0.2],
+        [0.262, 0.08],
+        [0.285, -0.15],
+        [0.285, -0.4],
+        [0.25, -0.57],
+      ],
+    ] as Pair[][]) {
+      drape(root, shade, side, bodyTop, strip(path, 0.008), 0.005); // Hood seam
+    }
+    for (const path of [
+      [
+        [-0.75, 0.18],
+        [-0.75, 0.44],
+      ],
+      [
+        [-1.43, 0.2],
+        [-1.43, 0.47],
+      ],
+      [
+        [-0.75, 0.18],
+        [-1.43, 0.18],
+      ],
+    ] as Pair[][]) {
+      drape(root, shade, side, bodySide, strip(path, 0.008), 0.004); // Door seam
+    }
+    for (const path of [
+      [
+        [0.24, -1.77],
+        [0.255, -1.95],
+        [0.25, -2.14],
+      ],
+    ] as Pair[][]) {
+      drape(root, shade, side, tailTop, strip(path, 0.008), 0.002); // Engine lid seam
+    }
+    // Horn grille slats, and chrome frames and amber ends on the taillights.
+    for (const y of [0.246, 0.255, 0.264]) {
+      addBox(root, steel, [0.11, 0.004, 0.02], [side * 0.25, y, 0.27]); // Horn grille slat
+    }
+    addBox(root, m.chrome, [0.14, 0.078, 0.026], [side * 0.41, 0.34, -2.196]); // Taillight frame
+    addBox(root, indicator, [0.036, 0.06, 0.032], [side * 0.451, 0.34, -2.201]).castShadow = false; // Rear turn signal
+    addBox(root, m.taillight, [0.05, 0.02, 0.01], [side * 0.36, 0.275, -2.203]).castShadow = false; // Reflector
+    // Fog lamp on the bumper.
+    addMesh(
+      root,
+      new THREE.CylinderGeometry(0.03, 0.024, 0.03, 14).rotateX(Math.PI / 2),
+      m.chrome,
+      side * 0.1,
+      0.25,
+      0.29,
+    ).castShadow = false; // Fog lamp rim
+    addMesh(
+      root,
+      new THREE.CylinderGeometry(0.023, 0.023, 0.012, 14).rotateX(Math.PI / 2),
+      m.headlight,
+      side * 0.1,
+      0.25,
+      0.302,
+    ).castShadow = false; // Fog lamp
+  }
+  drape(
+    root,
+    shade,
+    1,
+    bodyTop,
+    strip(
+      [
+        [-0.2, 0.2],
+        [-0.1, 0.214],
+        [0.1, 0.214],
+        [0.2, 0.2],
+      ],
+      0.008,
+    ),
+    0.002,
+  ); // Hood front seam
+  drape(
+    root,
+    m.chrome,
+    1,
+    tailTop,
+    strip(
+      [
+        [-0.305, -1.5],
+        [-0.33, -1.735],
+        [0, -1.735],
+        [0.33, -1.735],
+        [0.305, -1.5],
+      ],
+      0.018,
+    ),
+    0.012,
+  ); // Rear window trim
+  drape(
+    root,
+    shade,
+    1,
+    tailTop,
+    strip(
+      [
+        [-0.24, -1.77],
+        [0.24, -1.77],
+      ],
+      0.008,
+    ),
+    0.002,
+  ); // Engine lid top seam
+  drape(root, m.chrome, 1, bodyTop, disc([0, 0.12], 0.026), 0.007); // Hood crest rim
+  drape(root, crest, 1, bodyTop, disc([0, 0.12], 0.018), 0.01); // Hood crest
+  drape(root, shade, 1, bodyTop, disc([0.45, -0.2], 0.045), 0.002); // Fuel flap seam
+  drape(root, m.body, 1, bodyTop, disc([0.45, -0.2], 0.037), 0.004); // Fuel flap
+  addBox(root, m.black, [0.24, 0.08, 0.01], [0, 0.275, -2.203]); // Plate
+  {
+    addMesh(
+      root,
+      new THREE.CylinderGeometry(0.026, 0.026, 0.006, 12).rotateX(Math.PI / 2),
+      m.black,
+      -0.3,
+      0.15,
+      -2.251,
+    ).castShadow = false; // Exhaust bore
+  }
+
   addRoundel(root, paint.number, paint.accent, 0.15, ROOF_TOP + 0.004, -1.25);
-  return { root, wheels: addWheels(root, AXLES, RIMS), centerZ: -0.95 };
+  const wheels = addWheels(root, AXLES, RIMS);
+
+  // Brake calipers, fixed to the body just inside each rim's spokes.
+  for (const { halfTrack, z, radius, width } of AXLES) {
+    for (const side of [-1, 1]) {
+      const pad = addBox(
+        root,
+        caliper,
+        [0.005, radius * 0.32, radius * 0.46],
+        [side * (halfTrack + width / 2 + 0.0055), radius + radius * 0.3, z - radius * 0.24],
+      ); // Brake caliper
+      pad.rotation.x = 0.5;
+      pad.castShadow = false;
+    }
+  }
+  return { root, wheels, centerZ: -0.95 };
 }

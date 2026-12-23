@@ -15,7 +15,7 @@ import {
   type SlotId,
 } from '../sim/parts';
 import type { SaveData } from '../save/saveData';
-import { cupCoins, cupPoints, findCup } from '../sim/cup/cups';
+import { cupCoins, cupPoints, CUPS, findCup } from '../sim/cup/cups';
 import {
   cupKey,
   cupLockText,
@@ -80,10 +80,12 @@ export interface TrialLapReward {
 
 export interface Progress {
   readonly coins: number;
-  /** Testing only (temporary): adds coins without racing. */
+  /** Debug menu only: adds (or takes) coins without racing. */
   addTestCoins(coins: number): void;
-  /** Testing only (temporary): owns every car, opens every track and wins every class stage. */
+  /** Debug menu only: owns every car, opens every track and wins every class stage. */
   unlockAll(carIds: readonly string[], trackIds: readonly string[]): void;
+  /** Debug menu only: opens every cup level, by winning all but the last level of each cup. */
+  openAllCups(): void;
   /** The stage tracks won in this class. */
   stage(classId: CarClassId): StageProgress;
   /** True if cars of this class can be bought: the first class, or once the class below's stage (or a higher one) is won. */
@@ -158,6 +160,12 @@ export function createProgress(
       save.ownedCars = [...new Set([...save.ownedCars, ...carIds])];
       save.openedTracks = [...new Set([...save.openedTracks, ...trackIds])];
       for (const { id } of CAR_CLASSES) save.classWins[id] = [...config.classStage.tracks];
+      changed();
+    },
+    openAllCups() {
+      for (const cup of CUPS) {
+        for (const { id } of CAR_CLASSES.slice(0, -1)) save.cups[cupKey(cup.id, id)] = 1;
+      }
       changed();
     },
     stage(classId) {

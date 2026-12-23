@@ -3,27 +3,24 @@
 // garage) are built elsewhere and drawn here.
 
 import * as THREE from 'three';
-import { createResolutionGovernor, type ResolutionGovernor } from './resolution';
+import type { GraphicsProfile } from './graphics';
+import { createResolutionGovernor } from './resolution';
+import { redrawShadows } from './shadows';
 
 /** Vertical field of view in landscape and portrait windows, degrees. */
 const FOV_LANDSCAPE = 55;
 const FOV_PORTRAIT = 68;
 const CAMERA_NEAR = 0.3;
 const CAMERA_FAR = 500;
-/** Highest device pixel ratio rendered, to keep phones fast. */
-const MAX_PIXEL_RATIO = 2;
 
 export interface View {
   readonly renderer: THREE.WebGLRenderer;
   readonly camera: THREE.PerspectiveCamera;
+  /** What the graphics mode draws, fixed for the visit. */
+  readonly graphics: GraphicsProfile;
   /** Matches the canvas and camera to the window. */
   resize(): void;
-  /**
-   * Turns automatic resolution on or off. Off, the view always draws at the
-   * screen's full resolution (up to 2×).
-   */
-  setAdaptiveResolution(on: boolean): void;
-  /** Records a drawn frame's time, seconds, and, when adaptive, lowers or raises the resolution to suit. */
+  /** Records a drawn frame's time, seconds, and, when the resolution is adaptive, lowers or raises it to suit. */
   adaptResolution(dt: number): void;
   render(scene: THREE.Scene, camera?: THREE.Camera): void;
   /**
@@ -45,15 +42,28 @@ function fieldOfView(): number {
   return innerWidth < innerHeight ? FOV_PORTRAIT : FOV_LANDSCAPE;
 }
 
-export function createView(): View {
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
-  const maxRatio = Math.min(devicePixelRatio || 1, MAX_PIXEL_RATIO);
+export function createView(graphics: GraphicsProfile): View {
+  const renderer = new THREE.WebGLRenderer({ antialias: graphics.antialias });
+  const maxRatio = Math.min(devicePixelRatio || 1, graphics.maxPixelRatio);
   renderer.setPixelRatio(maxRatio);
-  let resolution: ResolutionGovernor | null = null;
+  const resolution = graphics.adaptiveResolution ? createResolutionGovernor(maxRatio) : null;
   renderer.setSize(innerWidth, innerHeight);
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  // Soft-edged shadows read the shadow map many times per pixel; phones get the plain kind.
+  renderer.shadowMap.type =
+    graphics.shadows === 'live' ? THREE.PCFSoftShadowMap : THREE.BasicShadowMap;
   document.body.prepend(renderer.domElement);
+
+  // A phone may drop everything on the GPU while the game is in the background,
+  // shadows drawn only once included, so those are asked for again afterwards.
+  let restores = 0;
+  renderer.domElement.addEventListener('webglcontextrestored', () => restores++);
+  const shadowsDrawn = new WeakMap<THREE.Scene, number>();
+  function keepShadows(scene: THREE.Scene): void {
+    if (shadowsDrawn.get(scene) === restores) return;
+    shadowsDrawn.set(scene, restores);
+    redrawShadows(scene);
+  }
 
   const camera = new THREE.PerspectiveCamera(
     fieldOfView(),
@@ -65,24 +75,23 @@ export function createView(): View {
   return {
     renderer,
     camera,
+    graphics,
     resize() {
       renderer.setSize(innerWidth, innerHeight);
       camera.aspect = innerWidth / innerHeight;
       camera.fov = fieldOfView();
       camera.updateProjectionMatrix();
     },
-    setAdaptiveResolution(on) {
-      resolution = on ? createResolutionGovernor(maxRatio) : null;
-      renderer.setPixelRatio(maxRatio);
-    },
     adaptResolution(dt) {
       const ratio = resolution?.frame(dt) ?? null;
       if (ratio !== null) renderer.setPixelRatio(ratio);
     },
     render(scene, viewCamera = camera) {
+      keepShadows(scene);
       renderer.render(scene, viewCamera);
     },
     renderSplit(scene, first, second) {
+      keepShadows(scene);
       const width = innerWidth;
       const height = innerHeight;
       const stacked = height > width * STACKED_SPLIT_RATIO;

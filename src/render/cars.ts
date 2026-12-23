@@ -1,12 +1,15 @@
 // Creates a model for each car in a race (and the ghost, if any) and, each
 // frame, copies each car's simulated position and orientation onto its
-// model. Inside a tunnel a car's colors dim. It only reads sim state.
+// model. Inside a tunnel a car's colors dim. Where shadows aren't redrawn every
+// frame, a car gets a soft spot on the ground instead. It only reads sim state.
 
 import * as THREE from 'three';
 import type { CarState } from '../sim/car';
 import type { CarPaint } from '../sim/carStats';
 import { createCarModel, createGhostModel, type CarModel } from './carModels';
 import { disposeObject } from './dispose';
+import type { ShadowMode } from './graphics';
+import { createGroundSpot } from './groundSpot';
 
 /** A car's brightness under a tunnel's roof, and how long it takes to dim or brighten, seconds. */
 const TUNNEL_SHADE = 0.6;
@@ -83,10 +86,36 @@ function viewOf(scene: THREE.Scene, model: CarModel): CarView {
   };
 }
 
-export function createCarView(scene: THREE.Scene, car: CarState, paint: CarPaint): CarView {
-  const view = viewOf(scene, createCarModel(car.definition.model, paint, car.definition.build));
+/**
+ * The view of a racing car. `groundHeight` gives the ground's height where a
+ * tumbling car is, for the spot under it.
+ */
+export function createCarView(
+  scene: THREE.Scene,
+  car: CarState,
+  paint: CarPaint,
+  shadows: ShadowMode = 'live',
+  groundHeight: (x: number, z: number) => number = () => 0,
+): CarView {
+  const model = createCarModel(car.definition.model, paint, car.definition.build);
+  const view = viewOf(scene, model);
   view.update(car);
-  return view;
+  if (shadows === 'live') return view;
+  // A shadow drawn once would stay behind when the car drives off.
+  model.root.traverse((object) => (object.castShadow = false));
+  const spot = createGroundSpot(scene, groundHeight);
+  spot.update(car);
+  return {
+    ...view,
+    update(next) {
+      view.update(next);
+      spot.update(next);
+    },
+    dispose() {
+      view.dispose();
+      spot.dispose();
+    },
+  };
 }
 
 export function createGhostView(scene: THREE.Scene, car: CarState, paint: CarPaint): CarView {

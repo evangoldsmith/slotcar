@@ -284,9 +284,10 @@ test('settings keep sound, camera and graphics across a reload', async ({ page }
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('radio', { name: 'Off' }).click();
   await page.getByRole('radio', { name: 'Table view' }).click();
+  // Changing the graphics reloads the page, back to Settings.
+  const reloaded = page.waitForEvent('load');
   await page.getByRole('radio', { name: 'Performance' }).click();
-  await page.reload();
-  await page.getByRole('button', { name: 'Settings' }).click();
+  await reloaded;
   await expect(page.getByRole('radio', { name: 'Off' })).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByRole('radio', { name: 'Table view' })).toHaveAttribute(
     'aria-checked',
@@ -299,6 +300,42 @@ test('settings keep sound, camera and graphics across a reload', async ({ page }
   await page.getByRole('button', { name: 'Back' }).click();
   await startQuickRace(page);
   await expect(page.locator('#camName')).toHaveText('Table view');
+});
+
+test('the debug menu is only there with ?testing', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Settings' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Debug' })).toHaveCount(0);
+  await page.keyboard.press('Backquote');
+  await expect(page.locator('.debug-stats')).toBeHidden();
+});
+
+test('debug menu: counter, coins, unlocks and a graphics override', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(String(error)));
+  await page.goto('/?testing');
+  await page.getByRole('button', { name: 'Debug' }).click();
+  await page.getByRole('button', { name: '+1000 coins' }).click();
+  await expect(page.getByText(/You have 1,?\d{3} coins/)).toBeVisible();
+  await page.getByRole('button', { name: 'Unlock all cars and tracks' }).click();
+  await page.getByRole('button', { name: 'Open all cup levels' }).click();
+  const counter = page.getByRole('radiogroup', { name: 'Frame rate counter' });
+  await counter.getByRole('radio', { name: 'On' }).click();
+  await expect(page.locator('.debug-stats')).toContainText('fps');
+
+  // A graphics change reloads the game back to this menu, with everything kept.
+  const shadows = page.getByRole('radiogroup', { name: 'Shadows' });
+  const reloaded = page.waitForEvent('load');
+  await shadows.getByRole('radio', { name: 'Drawn once' }).click();
+  await reloaded;
+  await expect(shadows.getByRole('radio', { name: 'Drawn once' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await expect(page.locator('.debug-stats')).toContainText('overrides');
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(page.getByText(/Cars (\d+)\/\1/)).toBeVisible();
+  expect(errors).toEqual([]);
 });
 
 test('garage picks a car and paint, then opens the test track', async ({ page }) => {
@@ -373,7 +410,7 @@ test('parts are bought, fitted and kept per car', async ({ page }) => {
   await expect(garage.getByRole('button', { name: 'Buy the car first' })).toBeDisabled();
 
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('flatout.save') ?? '{}'));
-  expect(saved.version).toBe(5);
+  expect(saved.version).toBe(6);
   expect(saved.parts['civic-type-r']).toEqual({
     owned: ['street-tune'],
     fitted: { engine: 'street-tune' },

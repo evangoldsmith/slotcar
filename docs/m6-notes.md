@@ -56,8 +56,8 @@ home button go straight to the title.
 - `public/manifest.webmanifest` with 192 and 512 px icons: phones can add the game to the home
   screen and launch it full screen in landscape. `og:` and Twitter tags use
   `public/og-image.png` (the title screen) as the link preview.
-- The Settings testing tools (+100 coins, unlock all) show only in the dev server, or on the live
-  site with `?testing` in the address.
+- The testing tools (+1000 coins, unlock all) are in the debug menu, which shows only in the dev
+  server, or on the live site with `?testing` in the address. See `docs/performance-notes.md`.
 
 ## No text selection on phones
 

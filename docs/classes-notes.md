@@ -61,7 +61,7 @@ That pace car replaces the class default on that track only. It sets the rival's
 - Completing a stage opens the next class's cars for purchase. Class B is open from the start.
 - A win counts for the class the car raced in, parts included. So a built-up B car that races as class A counts toward the A stage. A completed higher stage also opens the classes below it.
 - Save data version 4 adds `classWins` (per class, the stage tracks won). Old saves start with no stage won, and cars already owned are kept.
-- The Settings "Unlock all" testing button also completes every stage.
+- The debug menu's "Unlock all cars and tracks" button also completes every stage.
 
 ## To look at next
 

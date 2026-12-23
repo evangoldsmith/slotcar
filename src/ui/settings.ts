@@ -3,18 +3,11 @@
 // mode, embedded frames) the defaults simply apply each visit.
 
 import { CAMERA_NAMES, type CameraName } from '../render/camera';
+import { GRAPHICS_MODES, type GraphicsMode } from '../render/graphics';
 
 /** Every key this game stores starts with this, so a reset can find them all. */
-const STORAGE_PREFIX = 'flatout.';
+export const STORAGE_PREFIX = 'flatout.';
 const SETTINGS_KEY = STORAGE_PREFIX + 'settings';
-
-/**
- * 'quality' always draws at the screen's full resolution. 'performance'
- * lowers the resolution while frames run slow, which is easier on phones
- * and laptops; it is the default on touch screens.
- */
-export type GraphicsMode = 'quality' | 'performance';
-export const GRAPHICS_MODES: readonly GraphicsMode[] = ['quality', 'performance'];
 
 export interface Settings {
   muted: boolean;

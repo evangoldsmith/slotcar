@@ -76,6 +76,11 @@ export const SETTINGS_ICON = icon(
   2,
 );
 
+export const DEBUG_ICON = icon(
+  '<rect x="7" y="8" width="10" height="12" rx="5"/><path d="M12 8v12M9.5 8a2.5 2.5 0 0 1 5 0M8.5 3.5l2 2.2M15.5 3.5l-2 2.2M7 13H3M21 13h-4M7.6 10 4.5 8M16.4 10l3.1-2M7.6 17l-3.1 2M16.4 17l3.1 2"/>',
+  2,
+);
+
 const SPEAKER = '<path d="M4 10v4h4l5 4V6L8 10z"/>';
 export const SOUND_ON_ICON = icon(SPEAKER + '<path d="M16.5 8.5a5 5 0 0 1 0 7"/>');
 export const SOUND_OFF_ICON = icon(SPEAKER + '<path d="m17 9 5 6m0-6-5 6"/>');

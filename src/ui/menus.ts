@@ -1,7 +1,7 @@
 // The menu screens over the title backdrop: the title (see titleScreen.ts),
 // the quick-race and time-trial setup (see raceSetup.ts), Settings
 // (sound, starting camera, graphics, reset), and any screen another part of
-// the game builds, like the cup screens (see cup/cupFlow.ts). This file keeps the choices
+// the game builds, like the cup screens (see cup/cupFlow.ts) and the debug menu (see debug/). This file keeps the choices
 // between screens (players, track, laps, lane, rival, each player's car and
 // color) and moves between the screens.
 
@@ -17,17 +17,13 @@ import { byId } from './dom';
 import { button, element, group, screenHeader, segmented } from './menuKit';
 import type { PaintStore } from './paints';
 import { buildRaceSetup, type SetupState } from './raceSetup';
-import type { GraphicsMode, Settings } from './settings';
+import type { GraphicsMode } from '../render/graphics';
+import type { Settings } from './settings';
 import { buildTitle, type TitleInfo } from './titleScreen';
 import { formatCoins } from './unlocks';
 
 /** Player 2's color when both players pick the same car and color. */
 const CONTRAST_COLORS = ['#3a7bff', '#ff4d4d'];
-/** Coins the temporary testing button adds. */
-/** Testing tools show in the dev server, or anywhere with ?testing in the address. */
-const SHOW_TESTING_TOOLS =
-  import.meta.env.DEV || new URLSearchParams(location.search).has('testing');
-const TEST_COINS = 100;
 
 export interface Pick {
   car: CarDefinition;
@@ -57,9 +53,12 @@ export interface MenuActions {
   openCups(): void;
   openGarage(): void;
   openSettings(): void;
+  /** Opens the debug menu; left out when the debug tools aren't available. */
+  openDebug?(): void;
   isMuted(): boolean;
   setMuted(muted: boolean): void;
   setCamera(camera: CameraName): void;
+  /** Changes the graphics mode, which reloads the page. */
   setGraphics(mode: GraphicsMode): void;
   resetSavedData(): void;
 }
@@ -72,6 +71,8 @@ export interface Menus {
   showSettings(settings: Settings): void;
   /** Shows a screen built elsewhere; `back` is what Esc does there. */
   showScreen(build: () => HTMLElement[], back: () => void): void;
+  /** Draws the screen shown by showScreen again, keeping the scroll position. */
+  redrawScreen(build: () => HTMLElement[]): void;
   hide(): void;
   readonly isOpen: boolean;
   /** Esc: from a sub-screen back to the title. Returns false on the title itself. */
@@ -195,6 +196,7 @@ export function createMenus(
       timeTrial: () => menus.showTimeTrial(),
       garage: actions.openGarage,
       settings: actions.openSettings,
+      debug: actions.openDebug,
       toggleSound: () => {
         actions.setMuted(!actions.isMuted());
         redraw(title);
@@ -249,24 +251,6 @@ export function createMenus(
   function settingsScreen(settings: Settings): HTMLElement[] {
     const build = () => settingsScreen(settings);
 
-    /** The Testing section: the coin count, a coin top-up and an unlock-everything button. */
-    function testingTools(): HTMLElement[] {
-      return [
-        element('span', 'menu-label', 'Testing'),
-        element('p', 'menu-note', `You have ${formatCoins(progress.coins)}.`),
-        button(`+${TEST_COINS} coins`, 'big-btn', () => {
-          progress.addTestCoins(TEST_COINS);
-          redraw(build);
-        }),
-        button('Unlock all cars and tracks', 'big-btn', () => {
-          progress.unlockAll(
-            cars.map((car) => car.id),
-            raceTracks.map((track) => track.id),
-          );
-          redraw(build);
-        }),
-      ];
-    }
     const card = element('div', 'settings-card');
     card.append(
       group(
@@ -308,20 +292,15 @@ export function createMenus(
           ],
           settings.graphics,
           (mode) => {
-            settings.graphics = mode;
-            actions.setGraphics(mode);
-            redraw(build);
+            if (mode !== settings.graphics) actions.setGraphics(mode);
           },
         ),
       ),
       element(
         'p',
         'menu-note',
-        'Performance lowers the resolution when the frame rate drops. Easier on phones and laptops.',
+        'Performance runs smoother on phones and older laptops, with simpler shadows and a lower resolution. Changing this reloads the game.',
       ),
-      // Testing tools, so parts and cars can be tried without racing for coins: shown
-      // in the dev server, or on the live site with ?testing in the address.
-      ...(SHOW_TESTING_TOOLS ? testingTools() : []),
       element('span', 'menu-label', 'Saved data'),
       element(
         'p',
@@ -354,6 +333,7 @@ export function createMenus(
       otherBack = back;
       show('other', build);
     },
+    redrawScreen: redraw,
     hide() {
       screen = null;
       root.hidden = true;

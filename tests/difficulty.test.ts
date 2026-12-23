@@ -5,10 +5,12 @@
 
 import { describe, expect, it } from 'vitest';
 import { getCar } from '../src/sim/cars';
+import { rivalEntries } from '../src/modes/fourCar';
+import { createGroupRace, fourCarTrack } from '../src/sim/groupRace';
 import { createRace } from '../src/sim/race';
 import { pinewoodPark } from '../src/sim/tracks/pinewoodPark';
 import { summitHillClimb } from '../src/sim/tracks/summitHillClimb';
-import { AI_EASY_MISTAKE_CHANCE } from '../src/sim/tuning';
+import { AI_EASY_MISTAKES_PER_LAP } from '../src/sim/tuning';
 
 function rivalBestLap(level: { rivalSkill?: number; rivalExpertSlip?: number }): number {
   const car = getCar('civic-type-r');
@@ -27,7 +29,7 @@ function rivalBestLap(level: { rivalSkill?: number; rivalExpertSlip?: number }):
 /** Mean lap over three laps of `seeds` races on a track, and the rival's offs. */
 function rivalRaces(
   track: typeof pinewoodPark,
-  level: { rivalSkill?: number; rivalExpertSlip?: number; rivalMistakeChance?: number },
+  level: { rivalSkill?: number; rivalExpertSlip?: number; rivalMistakesPerLap?: number },
   seeds: number,
 ) {
   const car = getCar('civic-type-r');
@@ -53,7 +55,7 @@ describe('rival difficulty', () => {
       const { easy, normal, hard } = track.data.aiSkill;
       const easyRun = rivalRaces(
         track,
-        { rivalSkill: easy, rivalMistakeChance: AI_EASY_MISTAKE_CHANCE },
+        { rivalSkill: easy, rivalMistakesPerLap: AI_EASY_MISTAKES_PER_LAP },
         6,
       );
       const normalRun = rivalRaces(track, { rivalSkill: normal }, 6);
@@ -67,10 +69,35 @@ describe('rival difficulty', () => {
     const { easy } = summitHillClimb.data.aiSkill;
     const run = rivalRaces(
       summitHillClimb,
-      { rivalSkill: easy, rivalMistakeChance: AI_EASY_MISTAKE_CHANCE },
-      6,
+      { rivalSkill: easy, rivalMistakesPerLap: AI_EASY_MISTAKES_PER_LAP },
+      20,
     );
     expect(run.offs).toBeGreaterThan(0);
+  });
+
+  it('a rival put back after a mistake takes that corner normally', () => {
+    const car = getCar('civic-type-r');
+    const race = createGroupRace({
+      seed: 1,
+      track: fourCarTrack(pinewoodPark),
+      laps: 3,
+      // So many mistakes that every corner is overcooked, so any could repeat.
+      entrants: rivalEntries(pinewoodPark, car, car.defaultPaint, 0, 'easy').map((entrant) =>
+        entrant.driver.type === 'ai'
+          ? { ...entrant, driver: { ...entrant.driver, mistakesPerLap: 1000 } }
+          : entrant,
+      ),
+    });
+    const crashes: string[] = [];
+    for (let i = 0; i < 120 * 60; i++) {
+      for (const event of race.step([i === 0])) {
+        if (event.type !== 'deslot') continue;
+        const racer = race.racers[event.racer];
+        crashes.push(`car ${event.racer}, lap ${racer.car.laps}, corner ${racer.ai?.corner}`);
+      }
+    }
+    expect(crashes.length).toBeGreaterThan(3);
+    expect(crashes).toEqual([...new Set(crashes)]);
   });
 
   it('hard laps faster than normal, and normal faster than easy', () => {

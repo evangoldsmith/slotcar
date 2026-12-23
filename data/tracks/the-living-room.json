@@ -223,7 +223,7 @@
     "minRadius": 3.5,
     "maxGradePct": 21
   },
-  "aiSkill": { "easy": 0.777, "normal": 0.884, "hard": 0.85 },
+  "aiSkill": { "easy": 0.771, "normal": 0.884, "hard": 0.85 },
   "cupSkill": { "low": 0.817, "high": 0.9 },
   "timeTrial": {
     "bronze": 1.04,

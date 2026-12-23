@@ -192,7 +192,7 @@ export function createCupFlow(deps: CupFlowDeps): CupFlow {
             type: 'ai',
             skill: rivalSkill(driver, track),
             personality: driver.personality,
-            mistakeChance: 0,
+            mistakesPerLap: 0,
           },
     }));
     deps.startRace({

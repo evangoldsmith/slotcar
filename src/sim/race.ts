@@ -77,8 +77,8 @@ export interface RaceOptions {
   rivalExpertSlip?: number;
   /** How the AI rival takes corners (ai.ts), default balanced. */
   rivalPersonality?: Personality;
-  /** Chance per corner that the AI rival overcooks it (ai.ts), default 0. */
-  rivalMistakeChance?: number;
+  /** Corners the AI rival overcooks per lap on average (ai.ts), default 0. */
+  rivalMistakesPerLap?: number;
 }
 
 export interface RaceInput {
@@ -123,7 +123,7 @@ export function createRace({
   rivalSkill,
   rivalExpertSlip,
   rivalPersonality = 'balanced',
-  rivalMistakeChance = 0,
+  rivalMistakesPerLap = 0,
   track: definition,
   playerCar,
   rivalCar,
@@ -145,7 +145,7 @@ export function createRace({
           createRng(deriveSeed(seed, RNG_STREAM.rivalSkill)),
           rivalSkill,
           rivalPersonality,
-          rivalMistakeChance,
+          rivalMistakesPerLap,
         )
       : null;
   const crashRngs: Record<RacerId, Rng> = {

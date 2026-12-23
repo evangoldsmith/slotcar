@@ -27,6 +27,7 @@ For quick testing, the debug menu (bug button on the title; add `?testing` to th
 | Quick race is too hard or easy | `aiSkill` in each track, or `--calibrate` | `npm run difficulty` |
 | Cups are too hard or easy | `cupSkill` in each track, or `--calibrate-cup` | `npm run difficulty` |
 | Cup rivals stay too close or run away | `CATCH_UP_*` | `npm run catchup` |
+| Rivals crash too much or too little | `AI_EASY_MISTAKES_PER_LAP`, `AI_*_PUSH_CHANCE` | `npm run offs` |
 | Medals are too hard or easy | `timeTrial` in each track | driving a time trial |
 | Crashes look wrong | `DESLOT_*`, `TUMBLE_*` | driving |
 
@@ -94,7 +95,7 @@ Each track has its own setting in `data/tracks/<track>.json`:
 
 - `easy` and `normal` are the share of the safe speed the rival aims for. A change of 0.01 is worth roughly 1 to 1.5% of a lap.
 - `hard` is a different, expert driver. Its number is how much of its sliding limit it uses, from 0 to 1.
-- On easy, rivals also make mistakes: `AI_EASY_MISTAKE_CHANCE` (0.025, a chance per corner) in `tuning.ts`.
+- On easy, rivals also make mistakes: `AI_EASY_MISTAKES_PER_LAP` (0.08 per rival, the same on every track) in `tuning.ts`.
 
 Don't tune eighteen numbers by hand. Let the tool find them: see [`--calibrate`](#npm-run-difficulty).
 
@@ -200,9 +201,9 @@ npm run difficulty -- 12
 npm run difficulty -- 24 S
 ```
 
-Reading a cell: `26.78s / +30.1% / 0.67` is the average lap, 30.1% slower than the ideal lap, with 0.67 crashes per race. The last lines show the averages and the cup rivals.
+Reading a cell: `26.78s / +30.1% / 0.67` is the average lap, 30.1% slower than the ideal lap, with 0.67 crashes per race for that one rival. The last lines show the averages and the cup rivals.
 
-The averages over 12 races when this was written: easy +29.3%, normal +14.3%, hard -0.9%. Hard can be below zero because it slides a little.
+The averages over 12 races when this was written: easy +29.5%, normal +14.4%, hard -0.9%. Hard can be below zero because it slides a little.
 
 **To set the difficulty**, give the percentages you want for easy, normal and hard:
 
@@ -242,6 +243,16 @@ Each pair is catch-up off, then on.
 - **Rival offs much higher with it on?** Catch-up is pushing rivals too hard. Lower `CATCH_UP_MAX_FASTER`.
 
 `npm run catchup -- 12` runs more races per track for steadier numbers.
+
+### `npm run offs`
+
+Counts how often the three rivals crash in real four-car races: quick race at each difficulty, and cups. Changes nothing.
+
+```bash
+npm run offs -- 8 B
+```
+
+That is 8 races per track in class B, about half a minute. Leave out the class for all three. Easy should show about 1 crash a race between the three rivals, normal under 0.5, cups under 0.3 and hard none.
 
 ### `npm run validate-tracks`
 

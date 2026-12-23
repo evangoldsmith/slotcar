@@ -28,7 +28,7 @@ import { classRival, findClass, idealTrackLap, type CarClassId } from '../src/si
 import { DEMO_CAR_ID, getCar } from '../src/sim/cars';
 import { createRace } from '../src/sim/race';
 import { RACE_TRACKS } from '../src/sim/tracks';
-import { AI_EASY_MISTAKE_CHANCE, RESPAWN_DELAY, SIM_STEP } from '../src/sim/tuning';
+import { AI_EASY_MISTAKES_PER_LAP, RESPAWN_DELAY, SIM_STEP } from '../src/sim/tuning';
 
 const calibrateAt = process.argv.indexOf('--calibrate');
 const CALIBRATE =
@@ -99,7 +99,7 @@ function rivalRun(
       : {
           rivalSkill: skillOverride ?? skill[difficulty],
           rivalPersonality: cupRival ? 'balanced' : personalities[seed % personalities.length],
-          rivalMistakeChance: difficulty === 'easy' && !cupRival ? AI_EASY_MISTAKE_CHANCE : 0,
+          rivalMistakesPerLap: difficulty === 'easy' && !cupRival ? AI_EASY_MISTAKES_PER_LAP : 0,
         }),
   });
   let offs = 0;

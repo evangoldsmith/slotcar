@@ -37,7 +37,7 @@ import { COOL_DOWN_SKILL, JUMP_START_PENALTY, SIM_STEP } from './tuning';
 /** Who drives a car: a person, the AI at a skill and style, or the expert at a share of its slip limit. */
 export type GroupDriver =
   | { type: 'person' }
-  | { type: 'ai'; skill: number; personality: Personality; mistakeChance: number }
+  | { type: 'ai'; skill: number; personality: Personality; mistakesPerLap: number }
   | { type: 'expert'; slip: number };
 
 /** Four slots spread evenly over the 4.8-wide road every track has, units from its center. */
@@ -162,7 +162,7 @@ export function createGroupRace({
             createRng(deriveSeed(seed, driverStream(lane))),
             driver.skill,
             driver.personality,
-            driver.mistakeChance,
+            driver.mistakesPerLap,
           )
         : null;
     return { car: state, driver, ai, timing: createTiming(), standing: createStanding() };

@@ -80,6 +80,22 @@ The formulas are anchored on the demo car (speed 5, acceleration 4, handling 4),
 | BMW M2 | 6 | 6 | 6 | 130 mph | 58 mph | Win the Pinewood Cup or 2,000 coins |
 | Porsche 911 | 9 | 8 | 3 | 144 mph | 53 mph | Win the Summit Cup or 5,000 coins |
 
+The garage now has eleven cars. Ratings are from `carRating`:
+
+| Car | Speed / accel / handling | Class, rating | Coins |
+| --- | --- | --- | --- |
+| Honda Civic Type R | 3 / 4 / 5 | B, 438 | Starter |
+| Volkswagen Bus | 3 / 2 / 4 | B, 327 | 800 |
+| Mazda MX-5 | 3 / 3 / 7 | B, 462 | 1,000 |
+| Toyota AE86 | 3 / 4 / 6 | B, 469 | 1,500 |
+| BMW M3 | 6 / 6 / 7 | A, 681 | 2,000 |
+| Ford Mustang | 8 / 6 / 4 | A, 639 | 2,500 |
+| Toyota Supra | 8 / 6 / 5 | A, 674 | 3,000 |
+| Nissan Skyline GT-R | 7 / 7 / 6 | A, 707 | 3,500 |
+| Lamborghini Countach | 10 / 7 / 6 | S, 788 | 5,000 |
+| Porsche 911 | 9 / 8 / 7 | S, 824 | 6,000 |
+| Ferrari F40 | 9 / 9 / 8 | S, 882 | 8,000 |
+
 All numbers are starting values to tune in playtests. Each car gets its own low-poly model with recognizable proportions: the Civic's hatch and big rear wing, the M2's short, wide coupe shape, the 911's sloping rear.
 
 **Unlocks**

@@ -48,7 +48,7 @@ The rules are in `trackUnlocks` in `data/progression.json`.
 
 ## Medal times
 
-These are in each track's JSON under `timeTrial` (seconds), so they can be tweaked:
+Since the small-car rebalance, `timeTrial` in each track's JSON holds multiples of the pace car's ideal lap (see `small-cars-notes.md`). The original times, in seconds, were:
 
 | Track | Gold | Silver | Bronze |
 | --- | --- | --- | --- |

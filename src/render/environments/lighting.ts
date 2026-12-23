@@ -8,7 +8,10 @@ const SHADOW_MAP_SIZE = 2048;
 const SHADOW_EXTENT = 80;
 const SHADOW_NEAR = 10;
 const SHADOW_FAR = 200;
-const SHADOW_BIAS = -0.0008;
+/** Shadows start this far behind what casts them, so surfaces don't shade themselves, units. More lifts cars off their shadows. */
+const SHADOW_GAP = 0.1;
+/** ...and are looked up this far off each surface, for slopes, units. */
+const SHADOW_NORMAL_GAP = 0.06;
 
 export interface SunlightSettings {
   skyColor: number;
@@ -38,14 +41,16 @@ export function addSunlight(scene: THREE.Scene, settings: SunlightSettings): voi
   sun.castShadow = true;
   sun.shadow.mapSize.set(SHADOW_MAP_SIZE, SHADOW_MAP_SIZE);
   const extent = settings.shadowExtent ?? SHADOW_EXTENT;
+  const far = settings.shadowFar ?? SHADOW_FAR;
   Object.assign(sun.shadow.camera, {
     left: -extent,
     right: extent,
     top: extent,
     bottom: -extent,
     near: SHADOW_NEAR,
-    far: settings.shadowFar ?? SHADOW_FAR,
+    far,
   });
-  sun.shadow.bias = SHADOW_BIAS;
+  sun.shadow.bias = -SHADOW_GAP / (far - SHADOW_NEAR);
+  sun.shadow.normalBias = SHADOW_NORMAL_GAP;
   scene.add(sun);
 }

@@ -15,7 +15,7 @@ const LIGHT_COLOR = 0xfff1c0;
 export const TUNNEL_WALL_THICKNESS = 0.5;
 /** Lintels over the mouths: thickness along the road and drop below the roof, units. */
 const LINTEL_DEPTH = 0.6;
-const LINTEL_DROP = 0.8;
+const LINTEL_DROP = 0.5;
 /** Lintels stand this far proud of the roof and walls, so no faces share a plane and flicker, units. */
 const LINTEL_PROUD = 0.05;
 /** Ceiling lights: spacing along the tunnel, offset either side of the axis, size, units. */

@@ -59,10 +59,10 @@ export function createGroupSession(setup: GroupSessionSetup, deps: GroupSessionD
   view.camera.far = world.cameraFar;
   view.camera.updateProjectionMatrix();
   const puffs = createDustPuffs(world.scene);
-  const ground = race.track.terrain.height;
+  const { floor } = race.track;
   const tunnelEcho = setup.track.kind === 'path' && setup.track.data.tunnel?.echo === true;
   const cars = race.racers.map(({ car }, lane) => ({
-    view: createCarView(world.scene, car, entries[lane].paint, shadows, ground),
+    view: createCarView(world.scene, car, entries[lane].paint, shadows, floor),
     motion: createCarMotion(),
   }));
   const cameraRig = createCameraRig(

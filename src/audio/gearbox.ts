@@ -3,6 +3,7 @@
 // the sound picks a gear from road speed the way a driver would. Pure logic,
 // so it can be tested without audio.
 
+import { PACE } from '../sim/tuning';
 import type { EnginePreset } from './engines';
 
 /** Shift up when the revs pass this share of the redline (on throttle only). */
@@ -37,7 +38,8 @@ export interface Gearbox {
 }
 
 export function createGearbox(engine: EnginePreset): Gearbox {
-  const tops = engine.gearTopSpeeds;
+  // The presets' gear speeds are for cars at PACE 1.
+  const tops = engine.gearTopSpeeds.map((top) => top * PACE);
   const rpmInGear = (speed: number, gear: number) => (speed / tops[gear]) * engine.redlineRpm;
   let gear = 0;
   let shiftingUntil = -Infinity;

@@ -188,7 +188,7 @@ export function createGroupRace({
       SIM_STEP,
       started,
       crashRngs[racer],
-      track.terrain.height,
+      track.floor,
       barrier,
     )) {
       if (happened === 'lap') {

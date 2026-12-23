@@ -181,7 +181,7 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
   let race = newRace();
   const { shadows } = view.graphics;
   const world = buildWorld(race.track, shadows);
-  const ground = race.track.terrain.height;
+  const { floor } = race.track;
   view.camera.far = world.cameraFar;
   view.camera.updateProjectionMatrix();
   const puffs = createDustPuffs(world.scene);
@@ -191,11 +191,11 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
     race.player,
     setup.player.paint,
     shadows,
-    ground,
+    floor,
   );
   const rivalView: CarView | null =
     race.rival && setup.rival
-      ? createCarView(world.scene, race.rival, setup.rival.paint, shadows, ground)
+      ? createCarView(world.scene, race.rival, setup.rival.paint, shadows, floor)
       : null;
   const playerMotion = createCarMotion();
   const rivalMotion = createCarMotion();

@@ -66,11 +66,11 @@ function buildShow(shadows: ShadowMode): Show {
     0,
     (Math.min(...zs) + Math.max(...zs)) / 2,
   );
-  const ground = race.track.terrain.height;
+  const { floor } = race.track;
   const views = [
-    createCarView(world.scene, race.player, lane1Car.defaultPaint, shadows, ground),
+    createCarView(world.scene, race.player, lane1Car.defaultPaint, shadows, floor),
     ...(race.rival
-      ? [createCarView(world.scene, race.rival, lane2Car.defaultPaint, shadows, ground)]
+      ? [createCarView(world.scene, race.rival, lane2Car.defaultPaint, shadows, floor)]
       : []),
   ];
   return {

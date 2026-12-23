@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import type { CarState } from '../sim/car';
+import type { Floor } from '../sim/floor';
 import { CAR_SCALE, RESPAWN_DROP_HEIGHT } from '../sim/tuning';
 
 /** The spot's size, and how far behind the car's origin (its front pin) its middle is, units. */
@@ -42,11 +43,8 @@ function spotTexture(): THREE.CanvasTexture {
   return new THREE.CanvasTexture(canvas);
 }
 
-/** `groundHeight` gives the ground's height where a tumbling car is. */
-export function createGroundSpot(
-  scene: THREE.Scene,
-  groundHeight: (x: number, z: number) => number,
-): GroundSpot {
+/** `floor` is what a tumbling car lands on. */
+export function createGroundSpot(scene: THREE.Scene, floor: Floor): GroundSpot {
   const texture = spotTexture();
   const geometry = new THREE.PlaneGeometry(SPOT_WIDTH, SPOT_LENGTH)
     .rotateX(-Math.PI / 2)
@@ -70,7 +68,7 @@ export function createGroundSpot(
       // In its slot the car is as low as it goes, except while it drops in after a respawn.
       const above = slotted
         ? car.dropIn * car.dropIn * RESPAWN_DROP_HEIGHT
-        : Math.max(0, y - groundHeight(x, z));
+        : Math.max(0, y - floor(x, z, y + CAR_SCALE));
       mesh.position.set(x, y - above + SPOT_LIFT, z);
       mesh.rotation.set(slotted ? car.rotation.x : 0, car.rotation.y, 0);
       material.opacity = SPOT_OPACITY * Math.max(0, 1 - above / FADE_HEIGHT);

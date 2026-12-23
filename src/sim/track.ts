@@ -4,6 +4,7 @@
 // and hay bales use. Two kinds of definition produce the same Track: the demo
 // circuit's spline (flat) and the JSON tracks drawn as paths (see pathTrack.ts).
 
+import { createFloor, type Floor } from './floor';
 import { buildLane, loopNormals, type Lane } from './lane';
 import { buildPathTrackGeometry } from './pathTrack';
 import { evenlySpacedPoints } from './spline';
@@ -78,6 +79,8 @@ export interface Track extends TrackGeometry {
   readonly length: number;
   /** The ground around the track: flat, or a hillside with the road's ledge cut in. */
   readonly terrain: Terrain;
+  /** What a tumbling car lands on: the road, bridge decks and the ground as drawn. */
+  readonly floor: Floor;
 }
 
 const FLAT_TERRAIN: Terrain = { natural: () => 0, height: () => 0 };
@@ -106,6 +109,8 @@ export function buildTrack(definition: TrackDefinition): Track {
       : buildPathTrackGeometry(definition.data);
   const { centerline, normals, elevation } = geometry;
   const centerLane = buildLane(centerline, normals, 0, { capCurvature: false, elevation });
+  const data = definition.kind === 'path' ? definition.data : null;
+  const terrain = data ? createTerrain(data, geometry) : FLAT_TERRAIN;
   return {
     ...geometry,
     definition,
@@ -114,7 +119,8 @@ export function buildTrack(definition: TrackDefinition): Track {
     ),
     centerLane,
     length: centerLane.length,
-    terrain: definition.kind === 'path' ? createTerrain(definition.data, geometry) : FLAT_TERRAIN,
+    terrain,
+    floor: createFloor({ ...geometry, centerLane }, definition.width, terrain.height, data),
   };
 }
 

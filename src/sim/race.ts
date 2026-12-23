@@ -194,7 +194,7 @@ export function createRace({
       SIM_STEP,
       timing.started,
       crashRngs[id],
-      track.terrain.height,
+      track.floor,
       barrier,
     )) {
       if (happened === 'lap') {

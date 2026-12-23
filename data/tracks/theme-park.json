@@ -26,7 +26,7 @@
       0.989,
       -0.146
     ],
-    "height": 3.0,
+    "height": 1.9,
     "ramp": 150,
     "lowerRaise": 0,
     "style": "painted",
@@ -387,8 +387,8 @@
   "aiSkill": { "easy": 0.788, "normal": 0.887, "hard": 0.87 },
   "cupSkill": { "low": 0.824, "high": 0.903 },
   "timeTrial": {
-    "bronze": 28.3,
-    "silver": 26.5,
-    "gold": 25.4
+    "bronze": 1.035,
+    "silver": 0.97,
+    "gold": 0.93
   }
 }

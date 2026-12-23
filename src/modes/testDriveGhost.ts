@@ -6,6 +6,7 @@
 import type * as THREE from 'three';
 import type { CarState } from '../sim/car';
 import type { CarDefinition } from '../sim/carStats';
+import type { Floor } from '../sim/floor';
 import {
   createGhostReplay,
   createLapRecorder,
@@ -49,6 +50,7 @@ export function createTestDriveGhost(
   let lane: Track['lanes'][number] | null = null;
   let recorder = createLapRecorder();
   let lap: GhostLap | undefined;
+  let floor: Floor | undefined;
   let replay: GhostReplay | null = null;
   let view: CarView | null = null;
   const motion = createCarMotion();
@@ -58,7 +60,7 @@ export function createTestDriveGhost(
     if (!scene || !lane) return;
     const carChanged = next?.start.definition !== lap?.start.definition;
     lap = next;
-    replay = lap ? createGhostReplay(lap, lane) : null;
+    replay = lap ? createGhostReplay(lap, lane, floor) : null;
     if (carChanged || !lap) {
       view?.dispose();
       view = lap ? createGhostView(scene, lap.start, paints.get(lap.start.definition)) : null;
@@ -69,6 +71,7 @@ export function createTestDriveGhost(
     attach(targetScene, track) {
       scene = targetScene;
       lane = track.lanes[PLAYER_LANE];
+      floor = track.floor;
       useLap(records.ghostFor(car.id, previousCarId));
     },
     detach() {

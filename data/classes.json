@@ -2,7 +2,7 @@
   "classes": [
     {
       "id": "B",
-      "maxRating": 560,
+      "maxRating": 530,
       "paceCar": {
         "speed": 4,
         "acceleration": 4,
@@ -11,7 +11,7 @@
     },
     {
       "id": "A",
-      "maxRating": 760,
+      "maxRating": 735,
       "paceCar": {
         "speed": 7,
         "acceleration": 6,

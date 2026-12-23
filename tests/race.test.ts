@@ -80,14 +80,14 @@ describe('race determinism', () => {
       {
         "playerDeslots": 0,
         "playerLaps": [
-          13.366667,
-          12.741667,
-          12.775,
+          16.608333,
+          15.833333,
+          15.833333,
         ],
         "rivalDeslots": 0,
         "rivalLaps": [
-          14.2,
-          13.666667,
+          17.708333,
+          16.725,
         ],
       }
     `);
@@ -166,14 +166,14 @@ describe('Summit Hill Climb race', () => {
       {
         "playerDeslots": 0,
         "playerLaps": [
-          35.216667,
-          34.3,
-          34.166667,
+          44.283333,
+          43.141667,
+          43.108333,
         ],
-        "rivalDeslots": 1,
+        "rivalDeslots": 0,
         "rivalLaps": [
-          37.183333,
-          36.041667,
+          46.625,
+          44.083333,
         ],
       }
     `);
@@ -197,14 +197,14 @@ describe('Harbor Street Circuit race', () => {
       {
         "playerDeslots": 0,
         "playerLaps": [
-          26.091667,
-          25.358333,
-          25.433333,
+          32.616667,
+          31.725,
+          31.741667,
         ],
         "rivalDeslots": 0,
         "rivalLaps": [
-          27.141667,
-          26.15,
+          34.033333,
+          32.775,
         ],
       }
     `);

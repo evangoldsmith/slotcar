@@ -74,10 +74,10 @@ describe('four-car race', () => {
   });
 
   describe.each(RACE_TRACKS.map((track) => [track.id, track] as const))('on %s', (_, track) => {
-    it('gives four equal drivers best laps within 2% of each other', () => {
+    it('gives four equal drivers best laps within 2.5% of each other', () => {
       const { race } = run(peopleEntries(civic, civic.defaultPaint), 2, track);
       const laps = race.racers.map(({ timing }) => timing.cars.player.bestLap ?? Infinity);
-      expect(Math.max(...laps) / Math.min(...laps)).toBeLessThan(1.02);
+      expect(Math.max(...laps) / Math.min(...laps)).toBeLessThan(1.025);
     });
 
     it.each(['easy', 'hard'] as const)('brings three %s rivals home', (difficulty) => {

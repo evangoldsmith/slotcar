@@ -46,11 +46,11 @@ describe('Pinewood Park track rules', () => {
     expect(Math.abs(a.length - b.length) / a.length).toBeLessThan(TRACK_RULES.laneLengthBalance);
   });
 
-  it('gives both lanes ideal lap times within 1% (16.13 s / 16.04 s)', () => {
+  it('gives both lanes ideal lap times within 1% (20.34 s / 20.23 s)', () => {
     const physics = getCar(DEMO_CAR_ID).physics;
     const [a, b] = track.lanes.map((lane) => idealLapTime(lane, physics));
-    expect(a).toBeCloseTo(16.13, 1);
-    expect(b).toBeCloseTo(16.04, 1);
+    expect(a).toBeCloseTo(20.34, 1);
+    expect(b).toBeCloseTo(20.23, 1);
     expect(Math.abs(a - b) / Math.min(a, b)).toBeLessThan(TRACK_RULES.lapTimeBalance);
   });
 

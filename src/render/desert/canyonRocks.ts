@@ -6,6 +6,7 @@
 
 import * as THREE from 'three';
 import { inSampleRange, nearestSample, roadTunnelRange } from '../../sim/pathTrack';
+import { ridgeProfile } from '../../sim/floor';
 import type { Track } from '../../sim/track';
 import { mapToWorld, type TrackData } from '../../sim/trackData';
 import type { DesertScenery } from '../../sim/themes/desertData';
@@ -49,7 +50,6 @@ const RIDGE_ROW_STEP = 2;
 const RIDGE_MIN_RAISE = 0.03;
 /** At the top the ridge reaches this far past the road's edge and stands this high beside it, units. */
 const RIDGE_REACH = 6;
-const RIDGE_SHOULDER = 1.0;
 /** The rock under the road sits this far below its surface, units. */
 const RIDGE_UNDER_ROAD = 0.06;
 
@@ -292,29 +292,23 @@ function addCrestRidge(batch: RockBatch, track: Track, data: TrackData): void {
       const frame = frameAt(track, i);
       const road = track.elevation[i];
       const w = Math.min(1, road / peak);
-      const reach = edge + 0.8 + RIDGE_REACH * Math.pow(w, 0.7);
-      const shoulder = RIDGE_SHOULDER * w;
+      const side = ridgeProfile(road, peak, edge);
+      /** Lumpiness of each point of a side, from the border outward. */
+      const lumps = [0, 0.4, 1, 1, 0.2];
       const profile: [number, number, number][] = [
-        // across, height, lumpiness
-        [-reach, -0.3, 0.2],
-        [-(edge + (reach - edge) * 0.6), road * 0.5 + shoulder * 0.5, 1],
-        [-(edge + (reach - edge) * 0.25), road + shoulder, 1],
-        [-(edge + 0.5), road + shoulder * 0.6, 0.4],
-        [-edge, road - RIDGE_UNDER_ROAD, 0],
-        [0, road - RIDGE_UNDER_ROAD, 0],
-        [edge, road - RIDGE_UNDER_ROAD, 0],
-        [edge + 0.5, road + shoulder * 0.6, 0.4],
-        [edge + (reach - edge) * 0.25, road + shoulder, 1],
-        [edge + (reach - edge) * 0.6, road * 0.5 + shoulder * 0.5, 1],
-        [reach, -0.3, 0.2],
+        // across, height, lumpiness; the rock stays just under the road itself
+        ...side.map(([u, v], k): [number, number, number] => [-u, v, lumps[k]]).reverse(),
+        [0, road, 0],
+        ...side.map(([u, v], k): [number, number, number] => [u, v, lumps[k]]),
       ];
       rows.push(
-        profile.map(([u, v, lumps]) => {
+        profile.map(([u, v, lumpiness]) => {
           // Heights here are from the ground; the frame sits at road height.
+          const under = Math.abs(u) <= edge ? RIDGE_UNDER_ROAD : 0;
           const p = local(frame, u, v - road);
           const lump =
-            (rockNoise(p.x, 0, p.z, 1.4) * 0.8 + rockNoise(p.x, 9, p.z, 3.5) * 0.6) * lumps * w;
-          return local(frame, u + lump * 0.6, Math.max(-0.3, v + lump * 0.7) - road);
+            (rockNoise(p.x, 0, p.z, 1.4) * 0.8 + rockNoise(p.x, 9, p.z, 3.5) * 0.6) * lumpiness * w;
+          return local(frame, u + lump * 0.6, Math.max(-0.3, v - under + lump * 0.7) - road);
         }),
       );
     }

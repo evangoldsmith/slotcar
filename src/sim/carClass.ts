@@ -170,24 +170,20 @@ export function classRival(
 }
 
 /**
- * A track's medal times for a class. The times in the track's JSON are for
- * the first class; other classes scale them by how much faster their pace car
- * laps the track, rounded to CLASS_MEDAL_STEP.
+ * A track's medal times for a class, seconds. The track's JSON gives them as
+ * multiples of the class pace car's ideal lap, so they follow any change to
+ * the cars' speed. Rounded to CLASS_MEDAL_STEP.
  */
 export function classMedalTimes<T extends Record<string, number>>(
-  times: T,
+  multiples: T,
   trackId: string,
   carClass: CarClass,
 ): T {
-  const first = CAR_CLASSES[0];
-  if (carClass.id === first.id) return times;
-  const ratio =
-    idealTrackLap(paceCarFor(carClass, trackId), trackId) /
-    idealTrackLap(paceCarFor(first, trackId), trackId);
-  const scaled = Object.entries(times).map(([key, time]) => [
-    key,
+  const ideal = idealTrackLap(paceCarFor(carClass, trackId), trackId);
+  const times = Object.entries(multiples).map(([medal, multiple]) => [
+    medal,
     // toFixed drops the float noise the step multiply leaves (15.2, not 15.200000000000001).
-    Number((Math.round((time * ratio) / CLASS_MEDAL_STEP) * CLASS_MEDAL_STEP).toFixed(3)),
+    Number((Math.round((multiple * ideal) / CLASS_MEDAL_STEP) * CLASS_MEDAL_STEP).toFixed(3)),
   ]);
-  return Object.fromEntries(scaled) as T;
+  return Object.fromEntries(times) as T;
 }

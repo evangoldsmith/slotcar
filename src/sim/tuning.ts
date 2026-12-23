@@ -5,12 +5,23 @@
 // Units: distance in track units (a car is about 1.2 long), time in seconds,
 // angles in radians.
 
+import type { CarModelId } from './carStats';
+
 /**
  * Size of the cars on the track next to their models, fraction. Small cars leave
  * room for four slots on the road. It changes how cars look and tumble, not how
  * fast they are.
  */
 export const CAR_SCALE = 0.5;
+
+/**
+ * Overall speed of every car, everywhere, fraction. 1 is the speed from before
+ * the cars shrank; 0.8 is 20% slower. It works like slow motion: speeds are
+ * multiplied by it, and accelerations, grip and gravity by its square, so the
+ * same corners need braking and the classes keep their gaps. Lap times, medal
+ * times and rivals follow by themselves.
+ */
+export const PACE = 0.8;
 
 // ---------- simulation clock ----------
 
@@ -20,29 +31,31 @@ export const SIM_STEP = 1 / 120;
 // ---------- hills ----------
 
 /** Gravity along slopes and over crests (toy scale, tuned for feel), units/s². */
-export const GRAVITY = 30;
+export const GRAVITY = 30 * PACE ** 2;
 /** Smoothing of each lane's vertical curvature, ± samples. */
 export const VERTICAL_CURVATURE_SMOOTHING_SAMPLES = 20;
 /** Dips can raise grip to at most this multiple, fraction. */
 export const MAX_DIP_GRIP = 1.5;
 /** A car lifted off a crest is launched with this share of its speed upward, fraction. */
-export const CREST_LAUNCH_UP_SHARE = 0.35;
+export const CREST_LAUNCH_UP_SHARE = 0.18;
 
 // ---------- car stats (1 to 10) to physics ----------
 // Each car's speed, acceleration and handling stats set its top speed,
-// launch acceleration, grip and slide tolerance (see sim/carStats.ts). The
-// formulas are anchored on the demo car (speed 5, acceleration 4, handling 4),
-// which gets exactly the demo's values: 34 units/s, 30 units/s², 22 units/s², 0.42.
+// launch acceleration, grip and slide tolerance (see sim/carStats.ts).
+// To make fast cars less fast, lower a PER_POINT value (the gap between a 1 and
+// a 10); to slow every car, lower PACE above. Keep the three PER_POINT values in
+// step, or one stat becomes the only one worth buying: `npm run balance` shows
+// what each is worth.
 
 /** Top speed = base + per point × speed stat, units/s. */
-export const TOP_SPEED_BASE = 24;
-export const TOP_SPEED_PER_POINT = 2;
+export const TOP_SPEED_BASE = 27.2 * PACE;
+export const TOP_SPEED_PER_POINT = 1.1 * PACE;
 /** Launch acceleration at full throttle from rest = base + per point × acceleration stat, units/s². Fades to 0 at top speed. */
-export const LAUNCH_ACCELERATION_BASE = 14;
-export const LAUNCH_ACCELERATION_PER_POINT = 4;
+export const LAUNCH_ACCELERATION_BASE = 20.4 * PACE ** 2;
+export const LAUNCH_ACCELERATION_PER_POINT = 2.4 * PACE ** 2;
 /** Grip (lateral acceleration held before sliding) = base + per point × handling stat, units/s². */
-export const GRIP_BASE = 19.2;
-export const GRIP_PER_POINT = 0.7;
+export const GRIP_BASE = 20.3 * PACE ** 2;
+export const GRIP_PER_POINT = 0.42 * PACE ** 2;
 /** Slip limit (slip above which the car deslots) = base + per point × handling stat, slip units. */
 export const SLIP_LIMIT_BASE = 0.3;
 export const SLIP_LIMIT_PER_POINT = 0.03;
@@ -57,9 +70,9 @@ export const STAT_MAX = 10;
 // ---------- throttle and straight-line speed ----------
 
 /** Motor braking when off throttle, constant part, units/s². */
-export const LIFT_OFF_BRAKING = 9;
+export const LIFT_OFF_BRAKING = 9 * PACE ** 2;
 /** Motor braking when off throttle, part that grows with speed, (units/s²) per (unit/s). */
-export const LIFT_OFF_BRAKING_PER_SPEED = 0.45;
+export const LIFT_OFF_BRAKING_PER_SPEED = 0.45 * PACE;
 /** Throttle rise rate while held, throttle fraction per second (full in 0.25 s). */
 export const THROTTLE_RISE_RATE = 4;
 /** Throttle fall rate when released, throttle fraction per second (zero in about 0.08 s). */
@@ -68,9 +81,9 @@ export const THROTTLE_FALL_RATE = 12;
 // ---------- cornering and slip ----------
 
 /** Slip gained per second for each 1.0 of corner load above the limit, slip/s. */
-export const SLIP_GROWTH_RATE = 4;
+export const SLIP_GROWTH_RATE = 4 * PACE;
 /** Slip lost per second once corner load is back at or under 1, slip/s. */
-export const SLIP_HEAL_RATE = 2;
+export const SLIP_HEAL_RATE = 2 * PACE;
 /** Tightest corner radius the grip model sees; sharper geometry is capped to this, units. */
 export const MIN_CORNER_RADIUS = 5.2;
 /** Curvature is averaged over this many samples either side of each point, samples. */
@@ -90,15 +103,16 @@ export const TAIL_OUT_PER_SLIP = 0.9;
 export const TAIL_OUT_EASE_RATE = 12;
 
 // ---------- deslot, tumble and respawn ----------
+// Sized for the small cars: a crash covers as many car lengths as it did at full size.
 
 /** Share of speed kept along the heading at deslot, fraction. */
-export const DESLOT_FORWARD_SHARE = 0.75;
+export const DESLOT_FORWARD_SHARE = 0.5;
 /** Share of speed thrown outward from the corner at deslot, fraction. */
-export const DESLOT_OUTWARD_SHARE = 0.4;
+export const DESLOT_OUTWARD_SHARE = 0.27;
 /** Upward launch speed at deslot, constant part, units/s. */
-export const DESLOT_UP_SPEED = 3;
+export const DESLOT_UP_SPEED = 1.8;
 /** Upward launch speed at deslot per unit of speed, (units/s) per (unit/s). */
-export const DESLOT_UP_PER_SPEED = 0.15;
+export const DESLOT_UP_PER_SPEED = 0.1;
 /** Maximum roll-axis (x) spin at deslot, either way, rad/s. */
 export const DESLOT_SPIN_X_MAX = 6;
 /** Minimum yaw (y) spin at deslot, turning with the corner, rad/s. */
@@ -108,7 +122,7 @@ export const DESLOT_SPIN_Y_RANGE = 6;
 /** Maximum z-axis spin at deslot, either way, rad/s. */
 export const DESLOT_SPIN_Z_MAX = 7;
 /** Gravity while tumbling, units/s² (toy scale). */
-export const TUMBLE_GRAVITY = 28;
+export const TUMBLE_GRAVITY = 17;
 /** Vertical velocity kept on a bounce (sign flips), fraction. */
 export const BOUNCE_VERTICAL_RESTITUTION = 0.35;
 /** Horizontal velocity kept on a bounce, fraction. */
@@ -116,11 +130,11 @@ export const BOUNCE_HORIZONTAL_KEEP = 0.75;
 /** Spin kept on a bounce, fraction. */
 export const BOUNCE_SPIN_KEEP = 0.7;
 /** Landings faster than this bounce; slower contact is resting or sliding, units/s. */
-export const TUMBLE_IMPACT_SPEED = 1.5;
+export const TUMBLE_IMPACT_SPEED = 0.8;
 /** The body counts as touching the floor within this gap, units. */
-export const TUMBLE_CONTACT_GAP = 0.02;
+export const TUMBLE_CONTACT_GAP = 0.01;
 /** Sliding friction on the floor: slows a sliding car by this much each second, units/s². */
-export const TUMBLE_GROUND_FRICTION = 9;
+export const TUMBLE_GROUND_FRICTION = 6;
 /** Spin fades at this rate while touching the floor, 1/s (spin × e^(−rate·t)). */
 export const TUMBLE_GROUND_SPIN_DRAG = 2.5;
 /** Stiffness pulling a grounded car's roll and pitch onto its nearest flat side, 1/s². */
@@ -136,16 +150,29 @@ export const BARRIER_SEARCH_DISTANCE = 60;
 /** Time from deslot to being put back in the slot, seconds. */
 export const RESPAWN_DELAY = 1.7;
 /**
- * A flying car collides with the floor as this box, relative to its origin
- * (the front guide pin, facing +z, body extending back along -z), units.
- * It covers all the car models: about 1.4 wide, 0.85 tall and 2.45 long before scaling.
+ * A flying car collides with the floor as a box around its body, relative to
+ * its origin (the front guide pin, facing +z, body extending back along -z),
+ * units. Width and height are each model's own; they are given before scaling.
  */
-export const TUMBLE_BODY_HALF_WIDTH = 0.7 * CAR_SCALE;
-export const TUMBLE_BODY_HEIGHT = 0.85 * CAR_SCALE;
-export const TUMBLE_BODY_FRONT = 0.3 * CAR_SCALE;
-export const TUMBLE_BODY_REAR = -2.15 * CAR_SCALE;
-/** A flying car lands on a raised deck within this distance of its lane, units (the deck spans the lane ±1.2 to the track's edge ±3.4). */
-export const TUMBLE_DECK_REACH = 2.2;
+export const TUMBLE_BODY: Record<CarModelId, { halfWidth: number; height: number }> = {
+  civic: { halfWidth: 0.71, height: 0.92 },
+  miata: { halfWidth: 0.65, height: 0.76 },
+  m3: { halfWidth: 0.75, height: 0.93 },
+  skyline: { halfWidth: 0.74, height: 0.93 },
+  '911': { halfWidth: 0.68, height: 0.85 },
+  f40: { halfWidth: 0.7, height: 0.8 },
+  demo: { halfWidth: 0.7, height: 0.85 },
+};
+export const TUMBLE_BODY_FRONT = 0.32 * CAR_SCALE;
+export const TUMBLE_BODY_REAR = -2.28 * CAR_SCALE;
+/** The road's border reaches this far past each edge of the racing surface, on bridges too, units. */
+export const ROAD_BORDER = 1;
+/** The racing surface is drawn, and a tumbling car rests, this far above the road's height, units. */
+export const ROAD_SURFACE_LIFT = 0.04;
+/** Road raised at least this much by a bridge counts as its deck, units. */
+export const DECK_MIN_BUMP = 0.3;
+/** A tumbling car tips to match ground up to this steep, radians. */
+export const TUMBLE_MAX_TILT = 0.5;
 /** Height the marshal drops the car from when it is put back, units. */
 export const RESPAWN_DROP_HEIGHT = 1.6;
 /** How fast the drop-in finishes, drop fraction per second (0.25 s). */
@@ -158,7 +185,7 @@ export const PITCH_HALF_SPAN = 0.8 * CAR_SCALE;
 // ---------- rival AI ----------
 
 /** How far ahead the expert rival imagines lifting off, seconds (long enough to brake for any corner). */
-export const AI_EXPERT_LOOKAHEAD = 1.5;
+export const AI_EXPERT_LOOKAHEAD = 1.5 / PACE;
 /** The rival's profile stays under this share of the speed that lifts a car off a crest, squared, fraction. */
 export const AI_CREST_SHARE = 0.85;
 /** Share of grip the rival's speed profile plans to use in corners, fraction. */

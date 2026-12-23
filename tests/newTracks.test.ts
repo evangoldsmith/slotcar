@@ -16,6 +16,7 @@ import { desertCanyonRun } from '../src/sim/tracks/desertCanyonRun';
 import { RACE_TRACKS, RATING_TRACKS } from '../src/sim/tracks';
 import { theLivingRoom } from '../src/sim/tracks/theLivingRoom';
 import { themePark } from '../src/sim/tracks/themePark';
+import { PACE } from '../src/sim/tuning';
 
 const NEW_TRACKS = [desertCanyonRun, theLivingRoom, themePark];
 
@@ -33,9 +34,9 @@ describe('the new tracks', () => {
       buildTrack(definition).lanes.map((lane) => idealLapTime(lane, physics, true).toFixed(2)),
     );
     expect(laps).toEqual([
-      ['17.72', '17.66'],
-      ['18.61', '18.79'],
-      ['26.70', '26.79'],
+      ['22.36', '22.28'],
+      ['23.38', '23.60'],
+      ['33.54', '33.68'],
     ]);
   });
 
@@ -59,7 +60,9 @@ describe('Desert Canyon Run', () => {
   it('has crests that lift a car only above the rule speed', () => {
     const rule = desertCanyonRun.data.rules.minCrestLiftSpeed ?? 0;
     expect(rule).toBeGreaterThan(30);
-    for (const lane of track.lanes) expect(crestLiftSpeed(lane)).toBeGreaterThanOrEqual(rule);
+    // The rule is for cars at PACE 1.
+    for (const lane of track.lanes)
+      expect(crestLiftSpeed(lane)).toBeGreaterThanOrEqual(rule * PACE);
   });
 
   it('runs the rock tunnel over the road between its two ends', () => {

@@ -307,7 +307,7 @@ export interface TrackData {
    * quick-race skills so retuning quick race leaves cups alone.
    */
   cupSkill: { low: number; high: number };
-  /** Time-trial targets: the best lap that earns each medal, seconds (gold the fastest). */
+  /** Time-trial targets: the best lap that earns each medal, as a multiple of the class pace car's ideal lap (see classMedalTimes). */
   timeTrial: { bronze: number; silver: number; gold: number } | null;
 }
 

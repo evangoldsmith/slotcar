@@ -393,14 +393,13 @@ test('debug menu: driving physics sliders over a race', async ({ page }) => {
   await expect(panel).toHaveCount(0);
 
   await startQuickRace(page);
-  await panel.getByRole('button', { name: 'Smooth' }).click();
   const drag = panel.getByRole('slider', { name: 'Sliding slows the car' });
-  await expect(drag).toHaveValue('50');
-  await drag.fill('80');
-  await expect(panel.locator('.is-changed')).toHaveCount(3);
+  await expect(drag).toHaveValue('1');
+  await drag.fill('2');
+  await expect(panel.locator('.is-changed')).toHaveText(/200%/);
   // Presses on the panel are not the gas: the start lights still wait for one.
   await expect(page.locator('#intro')).toBeVisible();
-  await panel.getByRole('button', { name: 'Game' }).click();
+  await panel.getByRole('button', { name: 'Reset' }).click();
   await expect(panel.locator('.is-changed')).toHaveCount(0);
 });
 
@@ -517,11 +516,11 @@ test('a time trial runs on the centre slot and shows the medal times', async ({ 
 
   await page.goto('/');
   await page.getByRole('button', { name: 'Time trial' }).click();
-  await expect(page.locator('.medal-targets')).toContainText('0:19.40');
+  await expect(page.locator('.medal-targets')).toContainText('0:19.70');
   await page.getByRole('button', { name: 'Start time trial' }).click();
   await expect(page.locator('#introTrial')).toBeVisible();
-  await expect(page.locator('#introTrialTargets')).toContainText('0:21.60');
-  await expect(page.locator('#rival')).toHaveText('Bronze 0:21.60');
+  await expect(page.locator('#introTrialTargets')).toContainText('0:23.00');
+  await expect(page.locator('#rival')).toHaveText('Bronze 0:23.00');
 
   await pastLoading(page);
   await page.keyboard.down('Space');

@@ -15,6 +15,7 @@ import type { CarState } from './car';
 import type { CarPhysics } from './carStats';
 import { driving } from './driving';
 import { sampleLane, type Lane } from './lane';
+import { steadyLoadLimit } from './physics';
 import type { Rng } from './rng';
 import {
   AI_AGGRESSIVE_GRIP_SHARE,
@@ -70,10 +71,11 @@ export function buildSpeedProfile(
 ): SpeedProfile {
   const n = lane.count;
   const profile = new Float64Array(n);
+  // The most sideways pull it plans for, slides that hold steady included.
+  const grip = physics.grip * steadyLoadLimit(physics) * gripShare;
   for (let i = 0; i < n; i++) {
     const curvature = Math.max(AI_MIN_CURVATURE, Math.abs(lane.curvature[i]));
     const vertical = lane.verticalCurvature[i];
-    const grip = physics.grip * gripShare;
     // Fastest speed that keeps corner load at gripShare of the
     // limit, where grip itself is grip × (1 + v² kv / g), at most MAX_DIP_GRIP × grip:
     // v² k = grip (1 + v² kv / g)  gives  v² = grip / (k − grip kv / g).

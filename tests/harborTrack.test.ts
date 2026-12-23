@@ -53,8 +53,8 @@ describe('Harbor Street Circuit track rules', () => {
   it('balances lap times flat and with slope', () => {
     const physics = getCar(DEMO_CAR_ID).physics;
     const flat = track.lanes.map((lane) => idealLapTime(lane, physics));
-    expect(flat[0]).toBeCloseTo(29.44, 1);
-    expect(flat[1]).toBeCloseTo(29.31, 1);
+    expect(flat[0]).toBeCloseTo(27.79, 1);
+    expect(flat[1]).toBeCloseTo(27.61, 1);
     for (const slope of [false, true]) {
       const [a, b] = track.lanes.map((lane) => idealLapTime(lane, physics, slope));
       expect(Math.abs(a - b) / Math.min(a, b)).toBeLessThan(0.01);

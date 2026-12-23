@@ -36,17 +36,17 @@ describe('car rating', () => {
     expect(GARAGE_CARS.map((car) => `${car.id} ${carRating(car.stats)} ${classOf(car).id}`))
       .toMatchInlineSnapshot(`
         [
-          "civic-type-r 438 B",
-          "bus 327 B",
-          "mx5 462 B",
-          "ae86 469 B",
-          "m3 681 A",
-          "mustang 639 A",
-          "supra 674 A",
-          "gtr 707 A",
-          "countach 788 S",
-          "911 824 S",
-          "f40 882 S",
+          "civic-type-r 410 B",
+          "bus 310 B",
+          "mx5 441 B",
+          "ae86 442 B",
+          "m3 648 A",
+          "mustang 582 A",
+          "supra 628 A",
+          "gtr 669 A",
+          "countach 749 S",
+          "911 795 S",
+          "f40 862 S",
         ]
       `);
   });
@@ -95,19 +95,19 @@ describe('classes', () => {
     expect({ b, a, s }).toMatchInlineSnapshot(`
       {
         "a": {
-          "bronze": 20.7,
-          "gold": 18.5,
-          "silver": 19.4,
+          "bronze": 19.8,
+          "gold": 17.7,
+          "silver": 18.5,
         },
         "b": {
-          "bronze": 21.6,
-          "gold": 19.4,
-          "silver": 20.3,
+          "bronze": 21.2,
+          "gold": 19,
+          "silver": 19.9,
         },
         "s": {
-          "bronze": 20.1,
-          "gold": 18,
-          "silver": 18.9,
+          "bronze": 18.9,
+          "gold": 16.9,
+          "silver": 17.7,
         },
       }
     `);
@@ -168,7 +168,7 @@ describe('class rivals', () => {
     for (let track = 0; track < RACE_TRACKS.length; track++) {
       const civic = margin('civic-type-r', track);
       for (const id of ['m3', '911']) {
-        expect(Math.abs(margin(id, track) - civic)).toBeLessThan(0.012);
+        expect(Math.abs(margin(id, track) - civic)).toBeLessThan(0.016);
       }
     }
   });

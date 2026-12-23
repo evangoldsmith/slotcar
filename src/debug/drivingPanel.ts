@@ -10,7 +10,6 @@ import {
   drivingText,
   fromSlider,
   knobText,
-  SMOOTH_DRIVING,
   toSlider,
   type DrivingKnob,
 } from './drivingKnobs';
@@ -41,7 +40,7 @@ export function createDrivingPanel({ values, changed, restart }: DrivingPanelDep
   const root = element('div', 'debug-driving');
   // The whole screen is the gas pedal; a press in here must not reach it.
   root.addEventListener('pointerdown', (e) => e.stopPropagation());
-  /** Writes every slider again after a preset. */
+  /** Writes every slider again after a reset. */
   const rows: (() => void)[] = [];
 
   // ---- the read-out ----
@@ -92,9 +91,9 @@ export function createDrivingPanel({ values, changed, restart }: DrivingPanelDep
     return box;
   }
 
-  /** Replaces every value with a preset's. */
-  function preset(next: Partial<DrivingValues>): void {
-    for (const { key } of DRIVING_KNOBS.flatMap(({ knobs }) => knobs)) values[key] = next[key];
+  /** Puts every value back to the game's. */
+  function resetAll(): void {
+    for (const { key } of DRIVING_KNOBS.flatMap(({ knobs }) => knobs)) values[key] = undefined;
     for (const write of rows) write();
     changed();
   }
@@ -113,12 +112,7 @@ export function createDrivingPanel({ values, changed, restart }: DrivingPanelDep
   const copy = button('Copy', 'driving-btn', () => void copyValues());
   const restartButton = button('Restart', 'driving-btn', restart);
   const buttons = element('div', 'driving-buttons');
-  buttons.append(
-    button('Game', 'driving-btn', () => preset({})),
-    button('Smooth', 'driving-btn', () => preset(SMOOTH_DRIVING)),
-    copy,
-    restartButton,
-  );
+  buttons.append(button('Reset', 'driving-btn', resetAll), copy, restartButton);
 
   const list = element('div', 'driving-list');
   for (const { title, knobs } of DRIVING_KNOBS) {

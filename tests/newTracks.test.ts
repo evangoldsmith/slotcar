@@ -34,9 +34,9 @@ describe('the new tracks', () => {
       buildTrack(definition).lanes.map((lane) => idealLapTime(lane, physics, true).toFixed(2)),
     );
     expect(laps).toEqual([
-      ['22.36', '22.28'],
-      ['23.38', '23.60'],
-      ['33.54', '33.68'],
+      ['22.26', '22.12'],
+      ['22.30', '22.50'],
+      ['32.61', '32.74'],
     ]);
   });
 

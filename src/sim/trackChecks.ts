@@ -8,6 +8,7 @@ import { driving } from './driving';
 import { buildLane, type Lane } from './lane';
 import { smoothLoop } from './math';
 import { parsePath } from './path';
+import { cornerLoad, effectiveGrip, settledSlip, steadyLoadLimit } from './physics';
 import { crossingPasses, START_MAX_BUMP } from './pathTrack';
 import { footprintClearance } from './footprint';
 import { buildScenery, distanceToCenterline, lakeClearance, PROP_RADIUS } from './scenery';
@@ -69,15 +70,17 @@ export function tightestCornerRadius(lane: Lane): number {
 const IDEAL_LAP_MIN_SPEED = 1;
 
 /**
- * Fastest speed at which a corner holds, with grip scaled by the crest or dip
+ * Fastest speed at which a corner holds, in a slide that has levelled out at
+ * the car's slip limit if slides settle, with grip scaled by the crest or dip
  * (grip × (1 + v² kv / g), capped at MAX_DIP_GRIP × grip) and kept under the
  * crest lift speed, units/s.
  */
 function holdingSpeed(curvature: number, vertical: number, physics: CarPhysics): number {
   const k = Math.max(1e-4, Math.abs(curvature));
-  const denominator = k - (physics.grip * vertical) / GRAVITY;
-  let speed = denominator > 0 ? Math.sqrt(physics.grip / denominator) : physics.topSpeed;
-  speed = Math.min(speed, Math.sqrt((physics.grip * MAX_DIP_GRIP) / k));
+  const grip = physics.grip * steadyLoadLimit(physics);
+  const denominator = k - (grip * vertical) / GRAVITY;
+  let speed = denominator > 0 ? Math.sqrt(grip / denominator) : physics.topSpeed;
+  speed = Math.min(speed, Math.sqrt((grip * MAX_DIP_GRIP) / k));
   if (vertical < 0) speed = Math.min(speed, crestLiftSpeedAt(vertical));
   return Math.min(physics.topSpeed, speed);
 }
@@ -90,7 +93,8 @@ function crestLiftSpeedAt(vertical: number): number {
 /**
  * The fastest lap a car could do in a lane: the grip-limited speed at every
  * sample, then braking passes backwards and acceleration passes forwards with
- * the sim's own lift-off braking and drive, seconds. With `slope` the lap also
+ * the sim's own lift-off braking and drive, less what a slide scrubs off,
+ * seconds. With `slope` the lap also
  * feels gravity on climbs and descents and grip over crests and dips.
  */
 export function idealLapTime(lane: Lane, physics: CarPhysics, slope = false): number {
@@ -101,11 +105,21 @@ export function idealLapTime(lane: Lane, physics: CarPhysics, slope = false): nu
       ? holdingSpeed(lane.curvature[i], lane.verticalCurvature[i], physics)
       : holdingSpeed(lane.curvature[i], 0, physics);
   }
+  /** What the slide at this speed scrubs off, units/s². */
+  const scrub = (i: number) => {
+    const grip = effectiveGrip(physics.grip, speed[i], slope ? lane.verticalCurvature[i] : 0);
+    const load = cornerLoad(speed[i], lane.curvature[i], grip);
+    return load > 1 ? driving.slideDrag * settledSlip(load) : 0;
+  };
   const gravity = (i: number) => (slope ? GRAVITY * lane.slope[i] : 0);
   for (let pass = 0; pass < 2; pass++) {
     for (let i = n - 1; i >= 0; i--) {
       const next = speed[(i + 1) % n];
-      const braking = driving.liftOffBraking + driving.liftOffBrakingPerSpeed * next + gravity(i);
+      const braking =
+        driving.liftOffBraking +
+        driving.liftOffBrakingPerSpeed * next +
+        gravity(i) +
+        scrub((i + 1) % n);
       speed[i] = Math.min(
         speed[i],
         Math.sqrt(Math.max(0, next * next + 2 * braking * lane.segmentLength[i])),
@@ -114,7 +128,9 @@ export function idealLapTime(lane: Lane, physics: CarPhysics, slope = false): nu
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n;
       const drive =
-        physics.launchAcceleration * Math.max(0, 1 - speed[i] / physics.topSpeed) - gravity(i);
+        physics.launchAcceleration * Math.max(0, 1 - speed[i] / physics.topSpeed) -
+        gravity(i) -
+        scrub(i);
       speed[j] = Math.min(
         speed[j],
         Math.sqrt(

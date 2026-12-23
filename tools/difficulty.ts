@@ -6,18 +6,18 @@
 // Optional arguments: races per difficulty (default 24) and class (B, A or S).
 //
 // The ideal lap is the fastest lap the physics allows for the car: every
-// corner at exactly its grip limit, no slide, braking and accelerating
+// corner in the biggest slide it can hold steady, braking and accelerating
 // perfectly (idealLapTime in sim/trackChecks.ts). Nobody quite reaches it.
 //
-// To retune: `npm run difficulty -- --calibrate 30 15 2` searches each track
-// for the aiSkill values that put the rival's mean lap 30% (easy), 15%
-// (normal) and 2% (hard, optional) over the ideal lap, and writes them into
+// To retune: `npm run difficulty -- --calibrate 36 20 4` searches each track
+// for the aiSkill values that put the rival's mean lap 36% (easy), 20%
+// (normal) and 4% (hard, optional) over the ideal lap, and writes them into
 // data/tracks/*.json. Then run it plain to check. Hard is the expert driver:
 // its aiSkill.hard is the share of its slip limit it uses (0 to 1), so very
 // fast hard targets may be out of reach; the closest value is written.
 //
-// Cups: `npm run difficulty -- --calibrate-cup 22 13` sets each track's
-// cupSkill so a balanced rival at `low` is 22% and at `high` 13% over the
+// Cups: `npm run difficulty -- --calibrate-cup 28 19` sets each track's
+// cupSkill so a balanced rival at `low` is 28% and at `high` 19% over the
 // ideal lap. Star levels sit between them (starSkill in data/cups.json:
 // 0 is low, 1 is high, 5 stars is past high). Plain runs print a cup row too.
 

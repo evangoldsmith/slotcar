@@ -1,6 +1,6 @@
 // What the driving physics panel can change: each slider with its plain name,
-// range and the constants in sim/tuning.ts it stands for, a smoother set of
-// values to start from, and the text its Copy button gives.
+// range and the constants in sim/tuning.ts it stands for, and the text its
+// Copy button gives.
 
 import { GAME_DRIVING, type DrivingValues } from '../sim/driving';
 
@@ -11,7 +11,7 @@ export interface DrivingKnob {
   name: string;
   /** What moving it right does. */
   hint: string;
-  /** Range and step of the slider: a share of the game's own value, or the value itself if that is 0. */
+  /** Range and step of the slider, as shares of the game's own value. */
   min: number;
   max: number;
   step: number;
@@ -26,10 +26,10 @@ export const DRIVING_KNOBS: readonly { title: string; knobs: readonly DrivingKno
       {
         key: 'slipSettleRate',
         name: 'Slides settle',
-        hint: 'Right: a slide levels out and holds. Off: it keeps growing until you lift or fly off.',
+        hint: 'Right: a slide levels out sooner and smaller. At 0% it keeps growing until you lift or fly off.',
         min: 0,
-        max: 12,
-        step: 0.5,
+        max: 2,
+        step: 0.05,
         constants: 'SLIP_SETTLE_RATE',
       },
       {
@@ -37,8 +37,8 @@ export const DRIVING_KNOBS: readonly { title: string; knobs: readonly DrivingKno
         name: 'Sliding slows the car',
         hint: 'Right: a slide scrubs off speed, so the gas can stay on through more of a turn.',
         min: 0,
-        max: 150,
-        step: 5,
+        max: 5,
+        step: 0.05,
         constants: 'SLIDE_DRAG',
       },
       {
@@ -172,29 +172,15 @@ export const DRIVING_KNOBS: readonly { title: string; knobs: readonly DrivingKno
   },
 ];
 
-/**
- * A starting point for one lift per turn: slides level out and slow the car
- * instead of running away, on a little less grip so there is more sliding.
- * Holding the gas all the way round still throws every car off.
- */
-export const SMOOTH_DRIVING: Partial<DrivingValues> = {
-  slipSettleRate: 6,
-  slideDrag: 50,
-  gripScale: 0.9,
-};
-
-/** Where the slider stands for a value: a share of the game's own, or the value itself if that is 0. */
-export const toSlider = (key: DrivingKey, value: number): number =>
-  GAME_DRIVING[key] === 0 ? value : value / GAME_DRIVING[key];
+/** Where the slider stands for a value: its share of the game's own. */
+export const toSlider = (key: DrivingKey, value: number): number => value / GAME_DRIVING[key];
 
 export const fromSlider = (key: DrivingKey, position: number): number =>
-  GAME_DRIVING[key] === 0 ? position : position * GAME_DRIVING[key];
+  position * GAME_DRIVING[key];
 
-/** A slider's value in words: "110%" of the game's own, or a plain number that is "Off" at 0. */
-export function knobText(key: DrivingKey, value: number): string {
-  if (GAME_DRIVING[key] === 0) return value === 0 ? 'Off' : String(value);
-  return `${Math.round(toSlider(key, value) * 100)}%`;
-}
+/** A slider's value in words, e.g. "110%" of the game's own. */
+export const knobText = (key: DrivingKey, value: number): string =>
+  `${Math.round(toSlider(key, value) * 100)}%`;
 
 /** The changed values as lines to paste into a message or tuning.ts. */
 export function drivingText(values: Partial<DrivingValues>): string {

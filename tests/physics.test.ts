@@ -4,7 +4,14 @@
 import { describe, expect, it } from 'vitest';
 import { createCar, type CarState } from '../src/sim/car';
 import { buildLane, loopNormals, type Lane } from '../src/sim/lane';
-import { cornerSafeSpeed, rampThrottle, stepCar, updateSlip } from '../src/sim/physics';
+import {
+  cornerSafeSpeed,
+  rampThrottle,
+  settledSlip,
+  steadyLoadLimit,
+  stepCar,
+  updateSlip,
+} from '../src/sim/physics';
 import { createRng } from '../src/sim/rng';
 import { DEMO_CAR_ID, getCar } from '../src/sim/cars';
 import {
@@ -80,7 +87,7 @@ describe('straight-line speed', () => {
     const car = newCar();
     car.speed = 20;
     const rng = createRng(1);
-    for (let i = 0; i < 5 / SIM_STEP; i++) stepCar(car, lane, false, SIM_STEP, true, rng);
+    for (let i = 0; i < 7 / SIM_STEP; i++) stepCar(car, lane, false, SIM_STEP, true, rng);
     expect(car.speed).toBe(0);
   });
 });
@@ -102,10 +109,22 @@ describe('cornering on a constant-radius curve', () => {
     expect(result.maxSlip).toBe(0);
   });
 
-  it('deslots within a second at 130% of the safe speed', () => {
+  it('holds a steady slide just under the steady load limit', () => {
+    const speed = safeSpeed * Math.sqrt(0.97 * steadyLoadLimit(newCar().definition.physics));
+    expect(speed).toBeGreaterThan(1.2 * safeSpeed);
     const car = newCar();
-    car.speed = 1.3 * safeSpeed;
-    const result = cruise(car, lane, 1.3 * safeSpeed, 1);
+    car.speed = speed;
+    const result = cruise(car, lane, speed, 20);
+    expect(result.deslottedAfter).toBeNull();
+    expect(car.slip).toBeCloseTo(settledSlip(car.cornerLoad), 3);
+  });
+
+  it('deslots within a second when it comes in far over the steady load limit', () => {
+    // Only a little over, the slide scrubs off enough speed to save the car.
+    const speed = safeSpeed * Math.sqrt(1.3 * steadyLoadLimit(newCar().definition.physics));
+    const car = newCar();
+    car.speed = speed;
+    const result = cruise(car, lane, speed, 1);
     expect(result.deslottedAfter).not.toBeNull();
     expect(car.mode).toBe('tumbling');
   });
@@ -133,7 +152,8 @@ describe('deslot and respawn', () => {
   it('throws the car up and out, then puts it back where it left after RESPAWN_DELAY', () => {
     const lane = circleLane(10);
     const car = newCar();
-    car.speed = 1.4 * cornerSafeSpeed(1 / 10, GRIP);
+    // Well past the steady load limit, so the slide can't settle.
+    car.speed = 1.6 * cornerSafeSpeed(1 / 10, GRIP);
     cruise(car, lane, car.speed, 1);
     expect(car.mode).toBe('tumbling');
     expect(car.speed).toBe(0);

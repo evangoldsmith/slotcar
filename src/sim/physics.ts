@@ -104,6 +104,16 @@ export function updateSlip(slip: number, load: number, dt: number): number {
     : Math.max(0, slip - dt * driving.slipHealRate);
 }
 
+/** Slip a slide levels out at under a constant load; Infinity if slides never settle. */
+export function settledSlip(load: number): number {
+  return load <= 1 ? 0 : ((load - 1) * driving.slipGrowthRate) / driving.slipSettleRate;
+}
+
+/** Highest load a car can hold for good: the one whose slide levels out right at its slip limit. 1 if slides never settle. */
+export function steadyLoadLimit(physics: CarPhysics): number {
+  return 1 + (physics.slipLimit * driving.slipSettleRate) / driving.slipGrowthRate;
+}
+
 /** Highest speed at which a corner of this curvature stays at or under the grip limit, units/s. */
 export function cornerSafeSpeed(curvature: number, grip: number): number {
   return Math.sqrt(grip / Math.abs(curvature));

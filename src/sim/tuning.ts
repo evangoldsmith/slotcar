@@ -48,17 +48,17 @@ export const CREST_LAUNCH_UP_SHARE = 0.18;
 // what each is worth.
 
 /** Top speed = base + per point × speed stat, units/s. */
-export const TOP_SPEED_BASE = 27.2 * PACE;
-export const TOP_SPEED_PER_POINT = 1.1 * PACE;
+export const TOP_SPEED_BASE = 24.48 * PACE;
+export const TOP_SPEED_PER_POINT = 0.99 * PACE;
 /** Launch acceleration at full throttle from rest = base + per point × acceleration stat, units/s². Fades to 0 at top speed. */
-export const LAUNCH_ACCELERATION_BASE = 20.4 * PACE ** 2;
-export const LAUNCH_ACCELERATION_PER_POINT = 2.4 * PACE ** 2;
+export const LAUNCH_ACCELERATION_BASE = 12.24 * PACE ** 2;
+export const LAUNCH_ACCELERATION_PER_POINT = 1.44 * PACE ** 2;
 /** Grip (lateral acceleration held before sliding) = base + per point × handling stat, units/s². */
-export const GRIP_BASE = 20.3 * PACE ** 2;
-export const GRIP_PER_POINT = 0.42 * PACE ** 2;
+export const GRIP_BASE = 16.646 * PACE ** 2;
+export const GRIP_PER_POINT = 0.3444 * PACE ** 2;
 /** Slip limit (slip above which the car deslots) = base + per point × handling stat, slip units. */
-export const SLIP_LIMIT_BASE = 0.3;
-export const SLIP_LIMIT_PER_POINT = 0.03;
+export const SLIP_LIMIT_BASE = 0.21;
+export const SLIP_LIMIT_PER_POINT = 0.021;
 /** Tail-out scale = 1 + per point × (anchor − handling stat): low-handling cars swing out further, fraction. */
 export const TAIL_OUT_SCALE_PER_POINT = 0.1;
 /** Handling stat whose tail-out matches the demo (scale 1), stat points. */
@@ -70,7 +70,7 @@ export const STAT_MAX = 10;
 // ---------- throttle and straight-line speed ----------
 
 /** Motor braking when off throttle, constant part, units/s². */
-export const LIFT_OFF_BRAKING = 9 * PACE ** 2;
+export const LIFT_OFF_BRAKING = 1.8 * PACE ** 2;
 /** Motor braking when off throttle, part that grows with speed, (units/s²) per (unit/s). */
 export const LIFT_OFF_BRAKING_PER_SPEED = 0.45 * PACE;
 /** Throttle rise rate while held, throttle fraction per second (full in 0.25 s). */
@@ -81,7 +81,7 @@ export const THROTTLE_FALL_RATE = 12;
 // ---------- cornering and slip ----------
 
 /** Slip gained per second for each 1.0 of corner load above the limit, slip/s. */
-export const SLIP_GROWTH_RATE = 4 * PACE;
+export const SLIP_GROWTH_RATE = 3 * PACE;
 /** Slip lost per second once corner load is back at or under 1, slip/s. */
 export const SLIP_HEAL_RATE = 2 * PACE;
 /**
@@ -89,9 +89,9 @@ export const SLIP_HEAL_RATE = 2 * PACE;
  * a steady corner holds a slide of growth × overload ÷ settle. 0 is off, so a
  * slide keeps growing until the driver lifts or the car flies off.
  */
-export const SLIP_SETTLE_RATE = 0;
+export const SLIP_SETTLE_RATE = 8;
 /** Speed a slide scrubs off, (units/s²) per slip unit. 0 is off: sliding costs no speed. */
-export const SLIDE_DRAG = 0;
+export const SLIDE_DRAG = 20;
 /** Tightest corner radius the grip model sees; sharper geometry is capped to this, units. */
 export const MIN_CORNER_RADIUS = 5.2;
 /** Curvature is averaged over this many samples either side of each point, samples. */
@@ -104,11 +104,11 @@ export const TAIL_OUT_START_LOAD = 0.6;
 /** Extra load over which the load-driven swing reaches its maximum, load fraction. */
 export const TAIL_OUT_LOAD_RANGE = 0.5;
 /** Maximum tail angle caused by corner load alone, radians (times the car's tail-out scale). */
-export const TAIL_OUT_MAX_FROM_LOAD = 0.32;
+export const TAIL_OUT_MAX_FROM_LOAD = 0.176;
 /** Extra tail angle per unit of slip, radians per slip unit (times the car's tail-out scale). */
-export const TAIL_OUT_PER_SLIP = 0.9;
+export const TAIL_OUT_PER_SLIP = 0.45;
 /** How fast the tail angle eases toward its target, 1/s. */
-export const TAIL_OUT_EASE_RATE = 12;
+export const TAIL_OUT_EASE_RATE = 4.8;
 
 // ---------- deslot, tumble and respawn ----------
 // Sized for the small cars: a crash covers as many car lengths as it did at full size.
@@ -217,11 +217,11 @@ export const AI_SKILL_RANGE = 0.06;
 // ---------- rival personalities (see ai.ts) ----------
 
 /** Steady rivals plan corners at this share of grip instead of AI_CORNER_GRIP_SHARE: slower, never off, fraction. */
-export const AI_STEADY_GRIP_SHARE = 0.88;
+export const AI_STEADY_GRIP_SHARE = 0.87;
 /** Aggressive rivals plan corners at this share of grip: quicker everywhere, fraction. */
 export const AI_AGGRESSIVE_GRIP_SHARE = 0.98;
 /** Chance an aggressive rival pushes a given corner, fraction. */
-export const AI_AGGRESSIVE_PUSH_CHANCE = 0.08;
+export const AI_AGGRESSIVE_PUSH_CHANCE = 0.05;
 /** Chance a balanced rival pushes a given corner: rare, so it only now and then comes off, fraction. Steady never pushes. */
 export const AI_BALANCED_PUSH_CHANCE = 0.012;
 /** A pushed corner is taken at the profile speed times 1 + this at least, fraction. */
@@ -229,7 +229,7 @@ export const AI_PUSH_MIN = 0.01;
 /** ...plus up to this much more, rolled per corner: the top of the range can deslot, fraction. */
 export const AI_PUSH_RANGE = 0.05;
 /** Mistakes each easy quick-race rival makes per lap on average, on any track: it misses its braking point and overcooks a corner, mistakes per lap. */
-export const AI_EASY_MISTAKES_PER_LAP = 0.08;
+export const AI_EASY_MISTAKES_PER_LAP = 0.055;
 /** A mistaken corner is taken at this multiple of the full profile speed, whatever the rival's skill: usually a deslot, fraction. */
 export const AI_MISTAKE_OVERSPEED = 1.3;
 /** A lane sample is part of a corner (or its braking zone) when its profile speed is under this share of top speed, fraction. */

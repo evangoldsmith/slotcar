@@ -40,10 +40,12 @@ All in `src/sim/tuning.ts`.
 | Value | Now | What it does |
 | --- | --- | --- |
 | `PACE` | 0.8 | Overall speed. Works like slow motion, so corners need the same braking, and medals, rivals and the mph display follow by themselves. 1 is the speed before the cars shrank. |
-| `GRIP_BASE` | 20.3 | Cornering grip. Higher means faster corners. |
-| `SLIP_LIMIT_BASE` | 0.3 | How far a car may slide before it leaves the slot. Higher forgives more. |
-| `SLIP_GROWTH_RATE` | 4 | How fast a slide builds when you are over the limit. Lower gives more time to lift off. |
-| `LIFT_OFF_BRAKING` | 9 | How hard the car slows when you let go. |
+| `GRIP_BASE` | 16.646 | Cornering grip. Higher means faster corners. |
+| `SLIP_LIMIT_BASE` | 0.21 | How far a car may slide before it leaves the slot. Higher forgives more. |
+| `SLIP_GROWTH_RATE` | 3 | How fast a slide builds when you are over the limit. Lower gives more time to lift off. |
+| `SLIP_SETTLE_RATE` | 8 | How strongly a slide levels out and holds. Higher allows more speed in a slide. 0 is off: a slide grows until you lift or fly off. |
+| `SLIDE_DRAG` | 20 | How much speed a slide scrubs off. |
+| `LIFT_OFF_BRAKING` | 1.8 | How hard the car slows when you let go. |
 
 Leave the `* PACE` and `* PACE ** 2` parts of a line alone. Edit only the plain number.
 
@@ -53,9 +55,9 @@ Each stat runs from 1 to 10 and works as *base + per point × stat*. A smaller "
 
 | Value | Now | Stat |
 | --- | --- | --- |
-| `TOP_SPEED_PER_POINT` | 1.1 | Speed |
-| `LAUNCH_ACCELERATION_PER_POINT` | 2.4 | Acceleration |
-| `GRIP_PER_POINT` | 0.42 | Handling |
+| `TOP_SPEED_PER_POINT` | 0.99 | Speed |
+| `LAUNCH_ACCELERATION_PER_POINT` | 1.44 | Acceleration |
+| `GRIP_PER_POINT` | 0.3444 | Handling |
 
 Change all three by the same share. If you cut only one, that stat stops being worth buying.
 
@@ -65,11 +67,12 @@ Measured for the slowest and fastest garage cars. "Lap" is the ideal lap average
 
 | Change | Civic top speed, lap | F40 top speed, lap |
 | --- | --- | --- |
-| Now | 24.4, 28.5 s | 29.7, 26.4 s |
-| `PACE` 0.7 | 21.3, 32.6 s | 26.0, 30.2 s |
-| `PACE` 0.9 | 27.4, 25.3 s | 33.4, 23.5 s |
-| All three per-point values × 0.7 | 23.6, 29.2 s | 27.3, 27.5 s |
-| `GRIP_BASE` 22 | 24.4, 27.9 s | 29.7, 25.9 s |
+| Now | 22.0, 27.7 s | 26.7, 24.3 s |
+| `PACE` 0.7 | 19.2, 31.5 s | 23.4, 27.5 s |
+| `PACE` 0.9 | 24.7, 24.8 s | 30.1, 21.8 s |
+| All three per-point values × 0.7 | 21.2, 28.5 s | 24.6, 25.7 s |
+| `GRIP_BASE` 18 | 22.0, 27.2 s | 26.7, 23.8 s |
+| `SLIP_SETTLE_RATE` 6 | 22.0, 28.6 s | 26.7, 25.2 s |
 
 Top speed is in units per second; the HUD shows about 4.6 mph for each at the current pace. That mph rate rises as `PACE` falls, so the display hardly changes with `PACE`.
 
@@ -77,7 +80,8 @@ Top speed is in units per second; the HUD shows about 4.6 mph for each at the cu
 
 In the debug menu, switch **Driving physics** on and start a race. A panel of sliders appears over the track, and a change applies to every car at once, mid-corner included.
 
-- **Smooth** loads a starting point for one lift per turn. **Game** puts every slider back. Pressing a slider's value puts just that one back.
+- Sliders are percentages of the game's own values. **Reset** puts every slider back. Pressing a slider's value puts just that one back.
+- Once the values in `tuning.ts` change, sliders saved from before are dropped, as they would count twice.
 - **Lifts** counts how often you let go of the gas each lap, and the bar above it shows how much of the allowed slide you are using.
 - **Restart** starts the race over. Rivals plan their speeds when a race starts, so do this after a big change.
 - **Copy** copies the changed values, named after their constants in `tuning.ts`. A `×` line means multiply both constants by it.
@@ -91,7 +95,7 @@ For fewer taps per turn, these matter most:
 | Grip | `GRIP_*` | Less grip means more sliding. |
 | Slide before flying off | `SLIP_LIMIT_*` | How big a slide is safe. |
 
-The first two are 0 (off) in the game today. The panel changes only your own browser. While any value differs from the game's, races pay no coins and laps earn no medals or records; cups still count. Turning the switch off goes back to the real game and keeps your values for next time.
+The panel changes only your own browser. While any value differs from the game's, races pay no coins and laps earn no medals or records; cups still count. Turning the switch off goes back to the real game and keeps your values for next time.
 
 ## Cars, parts and classes
 
@@ -110,12 +114,12 @@ After changing stats or a per-point value, look at the car list at the end of `n
 Each track has its own setting in `data/tracks/<track>.json`:
 
 ```json
-"aiSkill": { "easy": 0.774, "normal": 0.873, "hard": 0.9 }
+"aiSkill": { "easy": 0.694, "normal": 0.793, "hard": 0.894 }
 ```
 
 - `easy` and `normal` are the share of the safe speed the rival aims for. A change of 0.01 is worth roughly 1 to 1.5% of a lap.
 - `hard` is a different, expert driver. Its number is how much of its sliding limit it uses, from 0 to 1.
-- On easy, rivals also make mistakes: `AI_EASY_MISTAKES_PER_LAP` (0.08 per rival, the same on every track) in `tuning.ts`.
+- On easy, rivals also make mistakes: `AI_EASY_MISTAKES_PER_LAP` (0.055 per rival, the same on every track) in `tuning.ts`.
 
 Don't tune eighteen numbers by hand. Let the tool find them: see [`--calibrate`](#npm-run-difficulty).
 
@@ -125,9 +129,9 @@ In `tuning.ts`. Easy rivals are steady or balanced; normal adds aggressive. Each
 
 | Style | Values | Now |
 | --- | --- | --- |
-| Steady: slower, never off | `AI_STEADY_GRIP_SHARE` | 0.88 |
+| Steady: slower, never off | `AI_STEADY_GRIP_SHARE` | 0.87 |
 | Balanced: rarely off | `AI_BALANCED_PUSH_CHANCE` | 0.012 per corner |
-| Aggressive: faster, off more | `AI_AGGRESSIVE_GRIP_SHARE`, `AI_AGGRESSIVE_PUSH_CHANCE` | 0.98, 0.08 per corner |
+| Aggressive: faster, off more | `AI_AGGRESSIVE_GRIP_SHARE`, `AI_AGGRESSIVE_PUSH_CHANCE` | 0.98, 0.05 per corner |
 
 Raise a grip share to make that style faster. Raise a push chance to make it fly off more. Stay under 1.0 for grip shares, or the rival goes off at most corners.
 
@@ -162,10 +166,10 @@ Leave `CATCH_UP_SPEED_CAP` at 1. Above that, rivals who are behind take corners 
 `timeTrial` in each track is a multiple of the ideal lap of the class's pace car, so it follows any speed change:
 
 ```json
-"timeTrial": { "bronze": 1.05, "silver": 0.985, "gold": 0.94 }
+"timeTrial": { "bronze": 1.14, "silver": 1.03, "gold": 0.975 }
 ```
 
-A higher number is easier. Below 1 is possible because a player's car can beat the pace car, and because a small slide is quicker than the ideal lap allows. Keep gold below silver and silver below bronze, or the game won't load.
+A higher number is easier. Below 1 is possible because a player's car can beat the pace car, and because a short slide past the steady limit is quicker than the ideal lap allows. Keep gold below silver and silver below bronze, or the game won't load.
 
 Race coins, medal coins and the order tracks open in are in `data/progression.json`. Cup coins are in `data/cups.json`.
 
@@ -185,7 +189,7 @@ In `tuning.ts`, under "deslot, tumble and respawn".
 
 ## The tools
 
-"Ideal lap" means the fastest lap the physics allows without sliding: every corner at its exact limit, with perfect braking. The tools measure against it, so results stay comparable when the cars change.
+"Ideal lap" means the fastest lap the physics allows: every corner in the biggest slide the car can hold, with perfect braking. A near-perfect driver is about 2.5% slower. The tools measure against it, so results stay comparable when the cars change.
 
 Arguments go after `--`, as in `npm run difficulty -- 12`.
 
@@ -194,13 +198,13 @@ Arguments go after `--`, as in `npm run difficulty -- 12`.
 Shows how much each stat is worth, and every garage car's rating and class. Changes nothing.
 
 ```
-               mean gain                  5.4%                  4.9%                  4.9%
+               mean gain                  8.3%                  7.3%                  9.3%
 
-  civic-type-r  3/4/5  rating 438  class B
+  civic-type-r  3/4/5  rating 410  class B
 ```
 
 - **Mean gain:** how much faster a lap gets when that stat goes from 1 to 10. The columns are speed, acceleration and handling.
-- **Good:** the three are close together. A test wants each between 4% and 7%, and the largest under 1.2 times the smallest.
+- **Good:** the three are close together. A test wants each between 4% and 10%, and the largest under 1.3 times the smallest.
 - **One too low?** Raise that stat's per-point value a little and run it again.
 
 ### `npm run difficulty`
@@ -223,20 +227,20 @@ npm run difficulty -- 24 S
 
 Reading a cell: `26.78s / +30.1% / 0.67` is the average lap, 30.1% slower than the ideal lap, with 0.67 crashes per race for that one rival. The last lines show the averages and the cup rivals.
 
-The averages over 12 races when this was written: easy +29.5%, normal +14.4%, hard -0.9%. Hard can be below zero because it slides a little.
+The averages over 12 races when this was written: easy +36.0%, normal +19.7%, hard +4.0%.
 
 **To set the difficulty**, give the percentages you want for easy, normal and hard:
 
 ```bash
-npm run difficulty -- --calibrate 35 18 2
+npm run difficulty -- --calibrate 36 20 4
 ```
 
 This finds the right `aiSkill` for every track and **writes it into the track files**. It takes under a minute. Higher percentages mean slower rivals. Leave out the third number to keep hard as it is.
 
-**For cups**, give the percentages for the weakest and strongest end of the range (now about 22 and 13):
+**For cups**, give the percentages for the weakest and strongest end of the range (now about 28 and 19):
 
 ```bash
-npm run difficulty -- --calibrate-cup 25 15
+npm run difficulty -- --calibrate-cup 28 19
 ```
 
 Run the plain command afterwards to check. `git diff data/tracks` shows what changed, and this undoes it, along with any other unsaved change to the track files:
@@ -315,6 +319,6 @@ Players' saved best laps stay when you change the speed. If the cars get much sl
 
 **Bring S cars closer to B cars.** Multiply all three per-point values by 0.9. Run `npm run balance`, fix `maxRating` if a car changed class, then `npm run difficulty`.
 
-**Make quick race easier.** `npm run difficulty -- --calibrate 35 18` and drive it.
+**Make quick race easier.** `npm run difficulty -- --calibrate 40 23` and drive it.
 
 **Make one track easier.** Lower only that track's `aiSkill`, by 0.02 at a time.

@@ -4,7 +4,9 @@
 // the reload a graphics change needs. Without the tools, nothing here applies.
 
 import type { GraphicsProfile } from '../render/graphics';
-import { setDriving, type DrivingValues } from '../sim/driving';
+import { GAME_DRIVING, setDriving, type DrivingValues } from '../sim/driving';
+import { carPhysics } from '../sim/carStats';
+import { STAT_MAX, STAT_MIN } from '../sim/tuning';
 import { STORAGE_PREFIX } from '../ui/settings';
 
 const DEBUG_KEY = STORAGE_PREFIX + 'debug';
@@ -25,7 +27,21 @@ export interface DebugSettings {
   customDriving: boolean;
   /** Driving values that differ from the game's, kept while the panel is off. */
   driving: Partial<DrivingValues>;
+  /** The game's own values when `driving` was saved (see gameValues). */
+  drivingBase: string;
 }
+
+/**
+ * The game's own driving values as text. Saved sliders are relative to them,
+ * so once tuning.ts changes, sliders from before no longer mean the same.
+ * Worked out as the page loads, before anything changes how cars drive.
+ */
+const gameValues = JSON.stringify([
+  GAME_DRIVING,
+  ...[STAT_MIN, STAT_MAX].map((stat) =>
+    carPhysics({ speed: stat, acceleration: stat, handling: stat }),
+  ),
+]);
 
 const defaults = (): DebugSettings => ({
   showStats: false,
@@ -34,13 +50,15 @@ const defaults = (): DebugSettings => ({
   graphics: {},
   customDriving: false,
   driving: {},
+  drivingBase: gameValues,
 });
 
 export function loadDebugSettings(available: boolean): DebugSettings {
   if (!available) return defaults();
   try {
     const saved = JSON.parse(localStorage.getItem(DEBUG_KEY) ?? '{}') as Partial<DebugSettings>;
-    return { ...defaults(), ...saved };
+    if (saved.drivingBase !== gameValues) saved.driving = {};
+    return { ...defaults(), ...saved, drivingBase: gameValues };
   } catch {
     return defaults();
   }

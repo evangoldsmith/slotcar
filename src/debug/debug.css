@@ -15,10 +15,6 @@
     monospace;
   white-space: pre;
 }
-.debug-stats[hidden],
-.debug-rival[hidden] {
-  display: none;
-}
 .debug-stats {
   left: calc(env(safe-area-inset-left) + 8px);
   top: 50%;
@@ -32,7 +28,9 @@
 .debug-fps {
   font-size: 16px;
 }
-.debug-graph {
+/* The game's rule for every canvas pins it to the window. */
+canvas.debug-graph {
+  position: static;
   display: block;
   width: 120px;
   height: 36px;

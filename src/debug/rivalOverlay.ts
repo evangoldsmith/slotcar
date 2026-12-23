@@ -32,13 +32,14 @@ export interface RivalOverlay {
 
 export function createRivalOverlay(): RivalOverlay {
   const root = element('div', 'debug-rival');
-  root.hidden = true;
-  document.body.append(root);
   return {
     update(race) {
       const lines = race && rivalLines(race);
-      root.hidden = !lines;
-      if (!lines) return;
+      if (!lines) {
+        if (root.isConnected) root.remove();
+        return;
+      }
+      if (!root.isConnected) document.body.append(root);
       const text = lines.join('\n');
       if (root.textContent !== text) root.textContent = text;
     },

@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import type { CarState } from '../sim/car';
-import { RESPAWN_DROP_HEIGHT, RIDE_HEIGHT } from '../sim/tuning';
+import { RESPAWN_DROP_HEIGHT } from '../sim/tuning';
 
 /** The spot's size, and how far behind the car's origin (its front pin) its middle is, units. */
 const SPOT_WIDTH = 2.1;
@@ -12,8 +12,10 @@ const SPOT_LENGTH = 3.7;
 const SPOT_BACK = 1.05;
 /** Darkness in the middle, 0 to 1. */
 const SPOT_OPACITY = 0.5;
-/** Height above the surface it lies on, units. */
-const SPOT_LIFT = 0.03;
+/** Height above the wheels' lowest point, clear of the road's painted layers, units. */
+const SPOT_LIFT = 0.02;
+/** Drawn over the road's layers at the same height (they use offsets up to 5, see trackMesh.ts). */
+const SPOT_LAYER = 8;
 /** A car this high above the ground has no spot, units. */
 const FADE_HEIGHT = 5;
 const TEXTURE_SIZE = 64;
@@ -55,8 +57,8 @@ export function createGroundSpot(
     depthWrite: false,
     opacity: SPOT_OPACITY,
     polygonOffset: true,
-    polygonOffsetFactor: -2,
-    polygonOffsetUnits: -2,
+    polygonOffsetFactor: -SPOT_LAYER,
+    polygonOffsetUnits: -SPOT_LAYER * 2,
   });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.rotation.order = 'YXZ';
@@ -65,9 +67,9 @@ export function createGroundSpot(
     update(car) {
       const { x, y, z } = car.position;
       const slotted = car.mode === 'slotted';
-      // In its slot the car rides a fixed height above the road, plus the respawn's drop-in.
+      // In its slot the car is as low as it goes, except while it drops in after a respawn.
       const above = slotted
-        ? RIDE_HEIGHT + car.dropIn * car.dropIn * RESPAWN_DROP_HEIGHT
+        ? car.dropIn * car.dropIn * RESPAWN_DROP_HEIGHT
         : Math.max(0, y - groundHeight(x, z));
       mesh.position.set(x, y - above + SPOT_LIFT, z);
       mesh.rotation.set(slotted ? car.rotation.x : 0, car.rotation.y, 0);

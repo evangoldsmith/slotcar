@@ -55,7 +55,9 @@ an inline snapshot: if you change tuning or track geometry on purpose, update th
 race from the start lights in the same way.
 
 Races run on Pinewood Park by default. `?track=demo-circuit` picks the demo circuit and `?laps=1`
-(1 to 10) shortens a race, which is handy for testing the results card.
+(1 to 10) shortens a race, which is handy for testing the results card. The dev server also has a
+debug menu (the bug button on the title); on the live site it needs `?testing`. See
+`docs/performance-notes.md`.
 
 The smoke test needs Playwright's Chromium (`npx playwright install chromium`). It runs WebGL in
 software with `--use-gl=swiftshader`.

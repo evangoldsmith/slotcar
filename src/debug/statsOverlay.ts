@@ -29,16 +29,15 @@ export interface StatsOverlay {
 
 export function createStatsOverlay(renderer: THREE.WebGLRenderer, mode: string): StatsOverlay {
   const root = element('div', 'debug-stats');
-  root.hidden = true;
   const fps = element('b', 'debug-fps', '–');
   const details = element('div', 'debug-details');
   const graph = element('canvas', 'debug-graph');
   graph.width = GRAPH_WIDTH;
   graph.height = GRAPH_HEIGHT;
   root.append(fps, graph, details);
-  document.body.append(root);
 
   let stats = createFrameStats();
+  let shown = false;
   let started: number | null = null;
   let previous: number | null = null;
   let textAt = 0;
@@ -72,8 +71,11 @@ export function createStatsOverlay(renderer: THREE.WebGLRenderer, mode: string):
   }
 
   return {
-    setShown(shown) {
-      root.hidden = !shown;
+    setShown(next) {
+      shown = next;
+      // Only in the page while shown, so a player's page never holds it.
+      if (shown) document.body.append(root);
+      else root.remove();
       stats = createFrameStats();
       previous = null;
       textAt = 0;
@@ -81,12 +83,12 @@ export function createStatsOverlay(renderer: THREE.WebGLRenderer, mode: string):
       renderer.info.autoReset = !shown;
     },
     frameStart(now) {
-      if (root.hidden) return;
+      if (!shown) return;
       started = now;
       renderer.info.reset();
     },
     frameEnd(now) {
-      if (root.hidden || started === null) return;
+      if (!shown || started === null) return;
       if (previous !== null && started - previous < PAUSE_MS) {
         stats.add(started - previous, now - started);
         drawGraph();

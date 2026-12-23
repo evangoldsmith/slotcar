@@ -100,8 +100,6 @@ export function createGarage(
   let target: PaintTarget = 'body';
   /** The part being looked at in the slot; undefined while it is the fitted one. */
   let looking: string | null | undefined;
-  /** What the shelf shows, so its cars are only rebuilt when they change. */
-  let shelfShown = '';
   /** The window and content the labels were last placed for; '' to place them again. */
   let placedFor = '';
 
@@ -275,11 +273,7 @@ export function createGarage(
     if (!bench) return;
     const onShelf = shelf.visible(bench.shelfSize);
     shelfView.update(onShelf, progress);
-    const cars = onShelf.map((car) => shown(car, progress.build(car)));
-    const key = JSON.stringify(cars.map(({ car, paint, build }) => [car.id, paint, build]));
-    if (key === shelfShown) return;
-    shelfShown = key;
-    bench.showShelf(cars);
+    bench.showShelf(onShelf.map((car) => shown(car, progress.build(car))));
   }
 
   /** Places every label and button for this window; the bench has to be drawn first. */
@@ -287,6 +281,7 @@ export function createGarage(
     const window = { width: innerWidth, height: innerHeight };
     const shape = windowShape(window);
     root.dataset.shape = shape;
+    carPanel.shortenName(shape === 'side');
     root.classList.toggle('short', isShortPhone(window));
     root.classList.toggle('low', shape === 'wide' && window.height < LOW_WINDOW);
     root.classList.toggle(

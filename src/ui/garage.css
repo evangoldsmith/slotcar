@@ -169,7 +169,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: 0 -8px 10px;
+  margin: 0 -8px 8px;
+}
+/* Room for a name on two lines, so the card keeps its height from car to car. */
+.garage[data-shape='wide'] .garage-card-head {
+  min-height: 62px;
 }
 .garage-card .round-btn,
 .garage-number .round-btn {

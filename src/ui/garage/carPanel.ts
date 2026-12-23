@@ -30,6 +30,8 @@ export interface CarPanelState {
 export interface CarPanel {
   readonly root: HTMLElement;
   update(state: CarPanelState): void;
+  /** Uses the car's short name, where the card is narrow. */
+  shortenName(short: boolean): void;
 }
 
 export function createCarPanel(step: (by: 1 | -1) => void): CarPanel {
@@ -48,13 +50,23 @@ export function createCarPanel(step: (by: 1 | -1) => void): CarPanel {
   );
   const stats = element('div', 'garage-stats');
   root.append(head, stats);
+  let shown: CarDefinition | null = null;
+  let shortName = false;
+  const showName = () => {
+    name.textContent = (shortName ? shown?.shortName : shown?.name) ?? '';
+  };
 
   return {
     root,
     update({ car, now, next }) {
-      name.textContent = car.name;
+      shown = car;
+      showName();
       rating.replaceChildren(...ratingParts(now.rated, next.rated));
       stats.replaceChildren(...STATS.map((stat) => statRow(stat, car, now.stats, next.stats)));
+    },
+    shortenName(short) {
+      shortName = short;
+      showName();
     },
   };
 }

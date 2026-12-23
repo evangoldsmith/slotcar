@@ -140,6 +140,8 @@ export function createWorkbenchScene(): WorkbenchScene {
   let carId: string | null = null;
   const carBox = new THREE.Box3();
   let shelfCars: readonly Shown[] = [];
+  /** The cars standing on the shelf, by their id and look. */
+  let shelfModels = new Map<string, THREE.Group>();
   let potColors: readonly string[] = [];
   let openPot = -1;
 
@@ -160,16 +162,23 @@ export function createWorkbenchScene(): WorkbenchScene {
     group.clear();
   }
 
+  /** Puts the shelf's cars in place, building only the ones that weren't there yet. */
   function fillShelf(): void {
-    empty(shelf);
+    const standingThere = shelfModels;
+    shelfModels = new Map();
+    shelf.clear();
     const { gap, scale, size: fits } = layout.shelf;
     shelfCars.slice(0, fits).forEach((shown, i, all) => {
-      const car = standing(shown);
+      const look = JSON.stringify([shown.car.id, shown.paint, shown.build]);
+      const car = standingThere.get(look) ?? standing(shown);
+      standingThere.delete(look);
+      shelfModels.set(look, car);
       car.scale.setScalar(scale);
       car.position.set((i - (all.length - 1) / 2) * gap, SHELF.y, SHELF.z);
       car.rotation.y = SHELF_TURN;
       shelf.add(car);
     });
+    for (const gone of standingThere.values()) disposeObject(gone);
   }
 
   const drawPots = () => pots.show(potColors, openPot, layout.pots);
@@ -246,6 +255,7 @@ export function createWorkbenchScene(): WorkbenchScene {
       fillShelf();
     },
     showPots(colors, open) {
+      if (open === openPot && colors.join() === potColors.join()) return;
       potColors = colors;
       openPot = open;
       drawPots();

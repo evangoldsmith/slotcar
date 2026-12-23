@@ -476,8 +476,8 @@ test('garage switches between Parts and Paint, and swaps cars with the shelf', a
   await expect(pots.getByRole('radio')).toHaveCount(12);
 
   // The shelf's car comes to the mat and the Civic takes its place.
-  await garage.getByRole('button', { name: 'VW Bus, 800 coins' }).click();
-  await expect(garage.getByRole('heading', { name: 'VW Bus' })).toBeVisible();
+  await garage.getByRole('button', { name: 'Volkswagen Bus, 800 coins' }).click();
+  await expect(garage.getByRole('heading', { name: 'Volkswagen Bus' })).toBeVisible();
   await expect(garage.getByRole('button', { name: /^Honda Civic.*class B/ })).toBeVisible();
   await garage.getByRole('button', { name: 'More cars' }).click();
   await expect(garage.getByRole('button', { name: /^Ferrari F40/ })).toBeVisible();

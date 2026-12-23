@@ -5,9 +5,15 @@
 
 import * as THREE from 'three';
 import { buildScenery } from '../../sim/scenery';
+import { createSite } from '../../sim/site';
 import type { Track } from '../../sim/track';
+import type { TracksideOptions } from '../../sim/trackside';
 import type { TrackData } from '../../sim/trackData';
-import { flatMaterial } from '../materials';
+import { groundMaterial, meadow } from '../textures/ground';
+import { addCableCar } from '../scenery/cableCar';
+import { addGroundCover, ALPINE_COVER } from '../scenery/groundCover';
+import { addGuardRails } from '../scenery/guardRails';
+import { addTrackLife } from '../scenery/trackLife';
 import { addWoodsProps } from '../scenery/woodsProps';
 import { addMountainHorizon } from './horizon';
 import { addSunlight } from './lighting';
@@ -27,6 +33,32 @@ const SUN_DIRECTION = new THREE.Vector3(50, 90, 40).normalize();
 /** A wide plane under everything, just below the outer terrain, size and height in units. */
 const UNDER_PLANE_SIZE = 5000;
 const UNDER_PLANE_HEIGHT = -0.3;
+const COVER_SEED = 67;
+const TRACKSIDE: TracksideOptions = {
+  seed: 73,
+  line: 5.2,
+  rows: 3,
+  crowdShare: 0.5,
+  fences: true,
+  tires: true,
+  marshals: true,
+  lights: true,
+  stalls: [
+    'screen',
+    'chalet',
+    'chalet',
+    'burgers',
+    'drinks',
+    'merch',
+    'camperRed',
+    'tentGreen',
+    'picnic',
+    'toilets',
+    'chalet',
+    'tentOrange',
+    'camper',
+  ],
+};
 /** Far plane for the mountains: the horizon ring stands about 1200 away, units. */
 export const MOUNTAIN_CAMERA_FAR = 3200;
 
@@ -55,7 +87,7 @@ export function addMountain(
 
   const under = new THREE.Mesh(
     new THREE.PlaneGeometry(UNDER_PLANE_SIZE, UNDER_PLANE_SIZE),
-    flatMaterial(data.scenery.ground),
+    groundMaterial({ ...meadow(1), mown: undefined }),
   );
   under.rotation.x = -Math.PI / 2;
   under.position.y = UNDER_PLANE_HEIGHT;
@@ -63,7 +95,17 @@ export function addMountain(
   scene.add(under);
   addTerrain(scene, terrain, track.terrain.height, track.terrain.natural);
 
-  const animate = addWoodsProps(scene, buildScenery(data, track), track.terrain.height);
+  const ground = track.terrain.height;
+  const scenery = buildScenery(data, track);
+  const site = createSite(track, scenery);
+  addGuardRails(scene, track);
+  const fans = addTrackLife(scene, track, site, TRACKSIDE);
+  const props = addWoodsProps(scene, scenery, ground, { fans });
+  addGroundCover(scene, track, site, ALPINE_COVER, COVER_SEED, ground);
+  const cableCar = addCableCar(scene, ground, site);
   addMountainHorizon(scene);
-  return animate;
+  return (time) => {
+    props(time);
+    cableCar(time);
+  };
 }

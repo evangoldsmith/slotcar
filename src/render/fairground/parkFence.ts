@@ -6,6 +6,7 @@
 // wherever the track runs close. One merged mesh.
 
 import * as THREE from 'three';
+import { chunked } from '../chunks';
 import type { FencePost } from '../../sim/themes/fairgroundLayout';
 import { createColorBatch, type ColorBatch } from '../scenery/colorBatch';
 
@@ -116,7 +117,7 @@ export function addParkFence(scene: THREE.Scene, posts: readonly FencePost[]): v
   ball.dispose();
   pennant.dispose();
   const fence = batch.build();
-  if (fence) scene.add(fence);
+  if (fence) scene.add(chunked(fence, 32));
 }
 
 type Place = (

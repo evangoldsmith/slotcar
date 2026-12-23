@@ -4,7 +4,10 @@
 // group. These use smooth shading, unlike the flat-shaded outdoor props.
 
 import * as THREE from 'three';
-import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import {
+  mergeBufferGeometries,
+  mergeVertices,
+} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /** Bevel steps on a soft box's rounded edges. */
 const BEVEL_SEGMENTS = 3;
@@ -120,7 +123,8 @@ export function stripeTexture(
   count: number,
   vertical: boolean,
 ): THREE.CanvasTexture {
-  return canvasTexture(256, 64, (c, w, h) => {
+  const [width, height] = vertical ? [2048, 32] : [32, 2048];
+  return canvasTexture(width, height, (c, w, h) => {
     for (let i = 0; i < count; i++) {
       c.fillStyle = i % 2 ? second : first;
       if (vertical) c.fillRect((i * w) / count, 0, w / count + 1, h);
@@ -146,4 +150,86 @@ export function signTexture(
     c.textBaseline = 'middle';
     c.fillText(text, w / 2, h / 2 + 2);
   });
+}
+
+/** Materials that differ only in color can share one mesh; anything special keeps to its own. */
+function fuseKey(mesh: THREE.Mesh, material: THREE.Material): string {
+  const shadows = `${mesh.castShadow} ${mesh.receiveShadow}`;
+  const m = material as THREE.MeshPhongMaterial;
+  const special =
+    Object.prototype.hasOwnProperty.call(material, 'onBeforeCompile') ||
+    m.map ||
+    material.transparent ||
+    material.polygonOffset ||
+    material.vertexColors ||
+    (m.emissive && m.emissive.getHex() !== 0);
+  return special
+    ? `${material.uuid} ${shadows}`
+    : `${material.type} ${m.shininess ?? 0} ${material.side} ${shadows}`;
+}
+
+/**
+ * Joins the still meshes under `root` into as few as their materials allow,
+ * so a ride or a sofa made of fifty parts costs a few draw calls. Objects in
+ * `apart`, and everything under them, move on their own and are left alone.
+ */
+export function fuse<T extends THREE.Object3D>(root: T, apart: readonly THREE.Object3D[] = []): T {
+  root.updateMatrixWorld(true);
+  const toRoot = root.matrixWorld.clone().invert();
+  const buckets = new Map<string, THREE.Mesh[]>();
+  const visit = (object: THREE.Object3D) => {
+    if (apart.includes(object)) return;
+    const mesh = object as THREE.Mesh;
+    if (
+      object !== root &&
+      mesh.isMesh &&
+      !(mesh as THREE.InstancedMesh).isInstancedMesh &&
+      !Array.isArray(mesh.material) &&
+      mesh.children.length === 0
+    ) {
+      const key = fuseKey(mesh, mesh.material);
+      const bucket = buckets.get(key);
+      if (bucket) bucket.push(mesh);
+      else buckets.set(key, [mesh]);
+    }
+    for (const child of object.children) visit(child);
+  };
+  visit(root);
+  for (const meshes of buckets.values()) {
+    if (meshes.length < 2) continue;
+    const material = meshes[0].material as THREE.MeshPhongMaterial;
+    const plain = meshes.some((mesh) => mesh.material !== material);
+    const pieces = meshes.map((mesh) => {
+      const source = mesh.geometry;
+      const piece = source.index ? source.toNonIndexed() : source.clone();
+      for (const name of Object.keys(piece.attributes)) {
+        const wanted = name === 'position' || name === 'normal' || (name === 'uv' && material.map);
+        if (!wanted) piece.deleteAttribute(name);
+      }
+      if (plain) {
+        const { r, g, b } = (mesh.material as THREE.MeshPhongMaterial).color;
+        const count = piece.getAttribute('position').count;
+        const colors = new Float32Array(count * 3);
+        for (let i = 0; i < count; i++) colors.set([r, g, b], i * 3);
+        piece.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      }
+      return piece.applyMatrix4(toRoot.clone().multiply(mesh.matrixWorld));
+    });
+    const merged = mergeBufferGeometries(pieces);
+    for (const piece of pieces) piece.dispose();
+    if (!merged) continue;
+    let shared: THREE.Material = material;
+    if (plain) {
+      const copy = material.clone();
+      copy.color.set(0xffffff);
+      copy.vertexColors = true;
+      shared = copy;
+    }
+    const whole = new THREE.Mesh(merged, shared);
+    whole.castShadow = meshes[0].castShadow;
+    whole.receiveShadow = meshes[0].receiveShadow;
+    for (const mesh of meshes) mesh.removeFromParent();
+    root.add(whole);
+  }
+  return root;
 }

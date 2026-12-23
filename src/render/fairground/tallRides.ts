@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import type { FairgroundScenery } from '../../sim/themes/fairgroundData';
 import { mapToWorld, type TrackData } from '../../sim/trackData';
-import { matte, part, put, shadowed, shiny, softBox, stripeTexture } from '../softShapes';
+import { fuse, matte, part, put, shadowed, shiny, softBox, stripeTexture } from '../softShapes';
 
 /** The wheel's two rims stand this far either side of its middle, units. */
 const RIM_OFFSET = 1.0;
@@ -139,6 +139,9 @@ export function addFerrisWheel(
     put(cap, side * (RIM_OFFSET + 0.3), 0, 0, wheel);
   }
   shadowed(group);
+  for (const cab of gondolas) fuse(cab);
+  fuse(wheel, gondolas);
+  fuse(group, [wheel]);
   return (time) => {
     wheel.rotation.x = time * wheelData.spin;
     for (const cab of gondolas) cab.rotation.x = -wheel.rotation.x;
@@ -240,6 +243,8 @@ export function addDropTower(
     ring.add(seat);
   }
   shadowed(group);
+  fuse(ring);
+  fuse(group, [ring]);
   const low = SEATS_BOTTOM;
   const high = height - SEATS_TOP_GAP;
   const climbEnd = CYCLE_WAIT + CYCLE_CLIMB;

@@ -1,5 +1,4 @@
-// Small trackside props for a JSON track: flags that flap in the breeze and
-// parked cars. Flags return an animation step.
+// Flags on poles beside a JSON track, flapping in the breeze.
 
 import * as THREE from 'three';
 import type { Rng } from '../../sim/rng';
@@ -14,20 +13,10 @@ const FLAG_COLORS = [0xff5a4e, 0x3a7bff, 0xffd23f, 0x2ec4b6, 0xffffff];
 const FLAP_ANGLE = 0.45;
 const FLAP_RATE = 0.7;
 
-const CAR_COLORS = [0xff5a4e, 0x3a7bff, 0xffd23f, 0xffffff, 0x2b2f3a, 0x8fd16a, 0xc0c4cc];
-const CAR_GLASS_COLOR = 0x4b6a7a;
-const WHEEL_COLOR = 0x1d1f24;
-
 export interface TracksideObject {
   object: THREE.Object3D;
   /** Animation step for props that move, given seconds since the scene was built. */
   update?: (time: number) => void;
-}
-
-function block(width: number, height: number, depth: number, color: number): THREE.Mesh {
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), flatMaterial(color));
-  mesh.castShadow = mesh.receiveShadow = true;
-  return mesh;
 }
 
 export function flag(random: Rng): TracksideObject {
@@ -58,25 +47,4 @@ export function flag(random: Rng): TracksideObject {
       hinge.rotation.y = swing * FLAP_ANGLE + Math.sin(time * 3.1 + phase) * 0.08;
     },
   };
-}
-
-export function parkedCar(random: Rng): TracksideObject {
-  const car = new THREE.Group();
-  const color = CAR_COLORS[Math.floor(random() * CAR_COLORS.length)];
-  // Nose to the row's front: the car's length runs across the row (local z).
-  const body = block(1.3, 0.55, 2.4, color);
-  body.position.y = 0.5;
-  const cabin = block(1.1, 0.45, 1.2, color);
-  cabin.position.set(0, 0.98, 0.15);
-  const glass = block(1.12, 0.3, 1.0, CAR_GLASS_COLOR);
-  glass.position.set(0, 1.0, 0.15);
-  car.add(body, cabin, glass);
-  for (const x of [-0.62, 0.62]) {
-    for (const z of [-0.75, 0.75]) {
-      const wheel = block(0.15, 0.45, 0.45, WHEEL_COLOR);
-      wheel.position.set(x, 0.23, z);
-      car.add(wheel);
-    }
-  }
-  return { object: car };
 }

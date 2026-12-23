@@ -169,7 +169,11 @@ export function recordMatch(run: CupRun, match: CupMatch, a: MatchSide, b: Match
 function entrant(run: CupRun, seed: number, round: number) {
   const track = findTrack(run.tracks[round]);
   const who = driver(run, seed);
-  return { car: rivalCarOn(who, run.classId, track.id), skill: rivalSkill(who, track) };
+  return {
+    car: rivalCarOn(who, run.classId, track.id),
+    skill: rivalSkill(who, track),
+    personality: who.personality,
+  };
 }
 
 /** Runs one race the player is not in. Returns false if there is none to run. */

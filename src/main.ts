@@ -290,6 +290,8 @@ const cupFlow = createCupFlow({
       laps: raceLaps(race.laps),
       lane: 0,
       rivalSkill: race.rivalSkill,
+      rivalPersonality: race.rivalPersonality,
+      rivalCatchUp: true,
       onCupFinish: race.finish,
     });
   },

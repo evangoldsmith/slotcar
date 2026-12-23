@@ -94,7 +94,7 @@ describe('the field', () => {
     }
     expect(rivalSkill(top, track)).toBeGreaterThan(rivalSkill(last, track));
     if (track.kind === 'path') {
-      expect(rivalSkill(last, track)).toBeGreaterThanOrEqual(track.data.aiSkill.easy);
+      expect(rivalSkill(last, track)).toBeGreaterThanOrEqual(track.data.cupSkill.low);
     }
   });
 });
@@ -106,6 +106,7 @@ describe('headless AI races', () => {
     const entry = (seed: number) => ({
       car: rivalCarOn(driver(run, seed), run.classId, track.id),
       skill: rivalSkill(driver(run, seed), track),
+      personality: 'aggressive' as const,
     });
     const one = runAiMatch(track, 2, entry(1), entry(8), 99);
     const two = runAiMatch(track, 2, entry(1), entry(8), 99);

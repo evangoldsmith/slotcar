@@ -3,6 +3,7 @@
 // coins for each finishing place out of 8, the rival names, how skilled each
 // seed's driver is and the builds their cars can have. Checked on load.
 
+import { PERSONALITIES, type Personality } from '../ai';
 import cupsJson from '../../../data/cups.json';
 import type { CarClassId } from '../carClass';
 import type { CarStats } from '../carStats';
@@ -30,6 +31,8 @@ export interface CupDefinition {
 export interface RivalName {
   name: string;
   nickname: string | null;
+  /** How they take corners (ai.ts); balanced when left out of the JSON. */
+  personality: Personality;
 }
 
 /** A rival car's setup: stats moved from its class's pace car. */
@@ -128,7 +131,15 @@ export function parseCupConfig(json: unknown): CupConfig {
     if (nickname !== undefined && typeof nickname !== 'string') {
       fail(`rivals[${i}].nickname must be text`);
     }
-    return { name: raw.name as string, nickname: (nickname as string | undefined) ?? null };
+    const personality = raw.personality ?? 'balanced';
+    if (!PERSONALITIES.includes(personality as Personality)) {
+      fail(`rivals[${i}].personality must be one of ${PERSONALITIES.join(', ')}`);
+    }
+    return {
+      name: raw.name as string,
+      nickname: (nickname as string | undefined) ?? null,
+      personality: personality as Personality,
+    };
   });
   if (!Array.isArray(root.builds) || root.builds.length === 0) fail('builds must be a list');
   const builds = (root.builds as Record<string, unknown>[]).map((raw, i): RivalBuild => {

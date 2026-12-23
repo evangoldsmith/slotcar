@@ -2,8 +2,8 @@
 // the ideal lap time its stats allow on each race track (both lanes, with
 // hills and crests), averaged as laps per second and placed on a scale from
 // an all-1s car (100) to an all-10s car (999). So the rating follows the
-// physics, parts included: handling counts for more than top speed on
-// twisty tracks. Only the rating tracks count, so new tracks never move a car's class. Ratings fall into classes (data/classes.json); each class
+// physics, parts included: each stat is worth about the same (see
+// tools/balance.ts). Only the rating tracks count, so new tracks never move a car's class. Ratings fall into classes (data/classes.json); each class
 // has a pace car whose stats the AI rival drives with and whose pace scales
 // the time-trial medal times; a track can swap in its own pace car per class.
 

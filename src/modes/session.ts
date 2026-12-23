@@ -13,7 +13,8 @@
 
 import { createRace, type Race, type RaceEvent } from '../sim/race';
 import type { RacerId } from '../sim/timing';
-import type { Difficulty } from '../sim/ai';
+import type { Difficulty, Personality } from '../sim/ai';
+import { AI_EASY_MISTAKE_CHANCE } from '../sim/tuning';
 import type { CarDefinition, CarPaint } from '../sim/carStats';
 import type { TrackDefinition } from '../sim/track';
 import { carInTunnel } from '../sim/tunnel';
@@ -88,6 +89,10 @@ export interface SessionSetup {
   difficulty?: Difficulty;
   /** Race only: the AI rival's base skill, in place of the track's for the difficulty. */
   rivalSkill?: number;
+  /** Race only: how the AI rival takes corners; when left out, a quick race rolls one (see rivalLevel). */
+  rivalPersonality?: Personality;
+  /** Race only: the rival's pace follows the gap (cup races). */
+  rivalCatchUp?: boolean;
   /** Race only: a cup race. No restarts, and its finish goes to `onCupFinish`, not the results card. */
   onCupFinish?(race: Race, order: readonly RacerId[]): void;
 }
@@ -116,19 +121,40 @@ export interface Session {
 /** A fresh seed per race. Math.random is fine here: the sim only sees the seed. */
 const newSeed = () => Math.floor(Math.random() * 2 ** 32);
 
+/** Quick-race rival personalities per difficulty: an easy rival is never the aggressive one. */
+const QUICK_RACE_PERSONALITIES: Record<'easy' | 'normal', readonly Personality[]> = {
+  easy: ['steady', 'balanced'],
+  normal: ['steady', 'balanced', 'aggressive'],
+};
+/** A personality for a fresh quick race; Math.random is fine, the sim only sees the choice. */
+function rollPersonality(difficulty: 'easy' | 'normal'): Personality {
+  const choices = QUICK_RACE_PERSONALITIES[difficulty];
+  return choices[Math.floor(Math.random() * choices.length)];
+}
+
 export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
   const { view, hud, intro, sound, lights, results, duoHud } = deps;
   const racing = setup.kind === 'race';
   const twoPlayer = racing && !!setup.twoPlayer && setup.rival !== null;
   /** The track's rival settings for the chosen difficulty; hard is the expert driver. */
   const rivalLevel = () => {
-    if (setup.rivalSkill !== undefined) return { rivalSkill: setup.rivalSkill };
+    if (setup.rivalSkill !== undefined) {
+      return {
+        rivalSkill: setup.rivalSkill,
+        rivalPersonality: setup.rivalPersonality,
+        rivalCatchUp: setup.rivalCatchUp,
+      };
+    }
     if (setup.track.kind !== 'path') return {};
     const skill = setup.track.data.aiSkill;
     const difficulty = setup.difficulty ?? 'normal';
     return difficulty === 'hard'
       ? { rivalExpertSlip: skill.hard }
-      : { rivalSkill: skill[difficulty] };
+      : {
+          rivalSkill: skill[difficulty],
+          rivalPersonality: rollPersonality(difficulty),
+          rivalMistakeChance: difficulty === 'easy' ? AI_EASY_MISTAKE_CHANCE : 0,
+        };
   };
   const newRace = (): Race =>
     createRace({

@@ -28,14 +28,14 @@ export const CREST_LAUNCH_UP_SHARE = 0.35;
 // which gets exactly the demo's values: 34 units/s, 30 units/s², 22 units/s², 0.42.
 
 /** Top speed = base + per point × speed stat, units/s. */
-export const TOP_SPEED_BASE = 28;
-export const TOP_SPEED_PER_POINT = 1.2;
+export const TOP_SPEED_BASE = 24;
+export const TOP_SPEED_PER_POINT = 2;
 /** Launch acceleration at full throttle from rest = base + per point × acceleration stat, units/s². Fades to 0 at top speed. */
-export const LAUNCH_ACCELERATION_BASE = 20;
-export const LAUNCH_ACCELERATION_PER_POINT = 2.5;
+export const LAUNCH_ACCELERATION_BASE = 14;
+export const LAUNCH_ACCELERATION_PER_POINT = 4;
 /** Grip (lateral acceleration held before sliding) = base + per point × handling stat, units/s². */
-export const GRIP_BASE = 16;
-export const GRIP_PER_POINT = 1.5;
+export const GRIP_BASE = 19.2;
+export const GRIP_PER_POINT = 0.7;
 /** Slip limit (slip above which the car deslots) = base + per point × handling stat, slip units. */
 export const SLIP_LIMIT_BASE = 0.3;
 export const SLIP_LIMIT_PER_POINT = 0.03;
@@ -166,6 +166,46 @@ export const AI_START_SKILL = 0.89;
 export const AI_SKILL_MIN = 0.86;
 /** Width of the skill roll range above AI_SKILL_MIN, fraction (so 0.86 to 0.92). */
 export const AI_SKILL_RANGE = 0.06;
+
+// ---------- rival personalities (see ai.ts) ----------
+
+/** Steady rivals plan corners at this share of grip instead of AI_CORNER_GRIP_SHARE: slower, never off, fraction. */
+export const AI_STEADY_GRIP_SHARE = 0.88;
+/** Aggressive rivals plan corners at this share of grip: quicker everywhere, fraction. */
+export const AI_AGGRESSIVE_GRIP_SHARE = 0.98;
+/** Chance an aggressive rival pushes a given corner, fraction. */
+export const AI_AGGRESSIVE_PUSH_CHANCE = 0.08;
+/** Chance a balanced rival pushes a given corner: rare, so it only now and then comes off, fraction. Steady never pushes. */
+export const AI_BALANCED_PUSH_CHANCE = 0.012;
+/** A pushed corner is taken at the profile speed times 1 + this at least, fraction. */
+export const AI_PUSH_MIN = 0.01;
+/** ...plus up to this much more, rolled per corner: the top of the range can deslot, fraction. */
+export const AI_PUSH_RANGE = 0.05;
+/** Chance an easy quick-race rival makes a mistake at a corner: it misses its braking point and overcooks it, fraction. */
+export const AI_EASY_MISTAKE_CHANCE = 0.025;
+/** A mistaken corner is taken at this multiple of the full profile speed, whatever the rival's skill: usually a deslot, fraction. */
+export const AI_MISTAKE_OVERSPEED = 1.3;
+/** A lane sample is part of a corner (or its braking zone) when its profile speed is under this share of top speed, fraction. */
+export const AI_CORNER_SPEED_SHARE = 0.97;
+
+// ---------- cup catch-up (rival pace follows the gap; see ai.ts) ----------
+
+/** No catch-up while the gap to the player is within this, s. */
+export const CATCH_UP_DEAD_ZONE = 1.0;
+/** Pace change per second of gap beyond the dead zone, fraction of the rival's skill per s. */
+export const CATCH_UP_PER_SECOND = 0.04;
+/** Most the rival slows when the player is far behind, fraction. */
+export const CATCH_UP_MAX_SLOWER = 0.06;
+/** Most the rival speeds up when the player is far ahead, fraction. */
+export const CATCH_UP_MAX_FASTER = 0.04;
+/**
+ * Catch-up never lifts the rival's pace above this share of its speed profile
+ * (the profile already keeps some grip spare), whatever CATCH_UP_MAX_FASTER
+ * says: a rival sped up past its safe speed would fly off at every corner, fraction.
+ */
+export const CATCH_UP_SPEED_CAP = 1;
+/** How fast the rival's pace eases toward its catch-up target, fraction per s. */
+export const CATCH_UP_EASE = 0.05;
 
 // ---------- race flow ----------
 

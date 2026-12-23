@@ -168,10 +168,10 @@ describe('race to the flag', () => {
         "playerTime": 52.358333,
         "rivalLaps": [
           18.591667,
-          17.866667,
-          18.383333,
+          18.341667,
+          18.541667,
         ],
-        "rivalTime": 54.841667,
+        "rivalTime": 55.475,
       }
     `);
   });

@@ -24,9 +24,9 @@ describe('stat mapping', () => {
   // grip better than the spec's first roster, so the 911 is quick around a lap; its top speed is 144 mph since the later stat tweaks.
   it('matches the roster: top speed and safe speed through a radius-10 corner', () => {
     const table = {
-      'civic-type-r': { topSpeedMph: 117, safeMph: 57 },
-      m3: { topSpeedMph: 130, safeMph: 60 },
-      '911': { topSpeedMph: 144, safeMph: 60 },
+      'civic-type-r': { topSpeedMph: 111, safeMph: 56 },
+      m3: { topSpeedMph: 133, safeMph: 57 },
+      '911': { topSpeedMph: 155, safeMph: 57 },
     };
     for (const [id, expected] of Object.entries(table)) {
       const { physics } = getCar(id);

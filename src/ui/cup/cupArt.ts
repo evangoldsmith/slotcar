@@ -2,6 +2,7 @@
 // trophy, a track thumbnail with its round label, a rival's car chip
 // (paint colour and race number), skill stars and a driver's label.
 
+import type { Personality } from '../../sim/ai';
 import type { CupDriver } from '../../sim/cup/field';
 import { MAX_STARS } from '../../sim/cup/cups';
 import { findTrack } from '../../sim/tracks';
@@ -86,6 +87,24 @@ export function stars(count: number): HTMLElement {
   const box = element('span', 'cup-stars', '★'.repeat(count) + '☆'.repeat(MAX_STARS - count));
   box.setAttribute('aria-label', `Skill ${count} of ${MAX_STARS}`);
   return box;
+}
+
+const PERSONALITY_LABELS: Record<Personality, string> = {
+  steady: 'Steady',
+  balanced: 'Balanced',
+  aggressive: 'Aggressive',
+};
+const PERSONALITY_HINTS: Record<Personality, string> = {
+  steady: 'Careful in the corners and never comes off',
+  balanced: 'Quick and tidy',
+  aggressive: 'Fastest through the corners, but can fly off',
+};
+
+/** A small tag saying how a rival drives. */
+export function personalityTag(personality: Personality): HTMLElement {
+  const tag = element('span', `cup-style ${personality}`, PERSONALITY_LABELS[personality]);
+  tag.title = PERSONALITY_HINTS[personality];
+  return tag;
 }
 
 /** "(3) Michael Shoemaker", or "(5) You". */

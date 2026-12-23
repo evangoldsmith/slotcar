@@ -13,6 +13,9 @@ import {
   buildSpeedProfile,
   createRivalDriver,
   rollRivalSkill,
+  rivalWantsThrottle,
+  updateCatchUp,
+  type Personality,
   type RivalDriver,
   type SpeedProfile,
 } from './ai';
@@ -25,6 +28,7 @@ import { createRng, deriveSeed, type Rng } from './rng';
 import {
   createStandings,
   finishOrder,
+  gapToRival,
   recordDeslot,
   recordLap,
   recordSplits,
@@ -73,6 +77,12 @@ export interface RaceOptions {
    * share of its slip limit it lets itself use, 0 to 1; rivalSkill is ignored.
    */
   rivalExpertSlip?: number;
+  /** How the AI rival takes corners (ai.ts), default balanced. */
+  rivalPersonality?: Personality;
+  /** Chance per corner that the AI rival overcooks it (ai.ts), default 0. */
+  rivalMistakeChance?: number;
+  /** True for cup races: the AI rival's pace follows the gap to the player (ai.ts updateCatchUp). */
+  rivalCatchUp?: boolean;
 }
 
 export interface RaceInput {
@@ -116,6 +126,9 @@ export function createRace({
   seed,
   rivalSkill,
   rivalExpertSlip,
+  rivalPersonality = 'balanced',
+  rivalMistakeChance = 0,
+  rivalCatchUp = false,
   track: definition,
   playerCar,
   rivalCar,
@@ -136,6 +149,8 @@ export function createRace({
           rivalCar.physics,
           createRng(deriveSeed(seed, RNG_STREAM.rivalSkill)),
           rivalSkill,
+          rivalPersonality,
+          rivalMistakeChance,
         )
       : null;
   const crashRngs: Record<RacerId, Rng> = {
@@ -252,6 +267,9 @@ export function createRace({
       rival: rivalHuman && (input.rivalThrottle ?? false),
     };
     stepStart(held, events);
+    if (rivalDriver && rivalCatchUp && timing.started) {
+      updateCatchUp(rivalDriver, gapToRival(standings), SIM_STEP);
+    }
     const rivalThrottle = !rival
       ? false
       : rivalDriver
@@ -262,7 +280,7 @@ export function createRace({
               rival.definition.physics,
               rivalExpertSlip,
             )
-          : aiWantsThrottle(rival, track.lanes[rivalLane], rivalDriver.profile, rivalDriver.skill)
+          : rivalWantsThrottle(rival, track.lanes[rivalLane], rivalDriver)
         : humanThrottle('rival', held.rival);
     stepOneCar(player, 'player', humanThrottle('player', held.player), events);
     if (rival) stepOneCar(rival, 'rival', rivalThrottle, events);

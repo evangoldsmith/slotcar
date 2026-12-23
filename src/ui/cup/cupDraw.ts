@@ -9,7 +9,15 @@ import type { CupDriver } from '../../sim/cup/field';
 import { carIcon } from '../carArt';
 import { classBadge } from '../classBadge';
 import { button, element, screenHeader } from '../menuKit';
-import { fullName, levelBadge, ROUND_TAGS, stars, trackName, trackThumb } from './cupArt';
+import {
+  fullName,
+  levelBadge,
+  personalityTag,
+  ROUND_TAGS,
+  stars,
+  trackName,
+  trackThumb,
+} from './cupArt';
 
 export interface CupDrawContext {
   run: CupRun;
@@ -50,7 +58,7 @@ function driverCard(driver: CupDriver, classId: string): HTMLElement {
   paint.append(carIcon(driver.car), element('span', 'cup-number', '#' + driver.paint.number));
   const skill = element('span', 'cup-driver-skill');
   if (driver.isPlayer) skill.append('Your build');
-  else skill.append('Skill ', stars(driver.stars));
+  else skill.append('Skill ', stars(driver.stars), ' ', personalityTag(driver.personality));
   card.append(
     top,
     paint,

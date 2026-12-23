@@ -301,6 +301,12 @@ export interface TrackData {
    * for. Hard is the expert driver: share of its slip limit it dares to use.
    */
   aiSkill: { easy: number; normal: number; hard: number };
+  /**
+   * Cup rival skill range, share of the safe speed: a 1-star rival drives near
+   * `low`, a 4-star one near `high` (see cup/field.ts). Kept apart from the
+   * quick-race skills so retuning quick race leaves cups alone.
+   */
+  cupSkill: { low: number; high: number };
   /** Time-trial targets: the best lap that earns each medal, seconds (gold the fastest). */
   timeTrial: { bronze: number; silver: number; gold: number } | null;
 }
@@ -503,6 +509,7 @@ export function parseTrackData(json: unknown): TrackData {
   const tents = s.tents === undefined ? [] : s.tents;
   if (!Array.isArray(tents)) fail(id, 'scenery.tents', 'must be a list');
   const skill = object(json.aiSkill, 'aiSkill');
+  const cupSkill = object(json.cupSkill, 'cupSkill');
   const trial = optionalObject(json.timeTrial, 'timeTrial');
   const width = number(json.width, 'width', 1);
 
@@ -760,6 +767,10 @@ export function parseTrackData(json: unknown): TrackData {
       easy: number(skill.easy, 'aiSkill.easy', 0),
       normal: number(skill.normal, 'aiSkill.normal', 0),
       hard: number(skill.hard, 'aiSkill.hard', 0),
+    },
+    cupSkill: {
+      low: number(cupSkill.low, 'cupSkill.low', 0),
+      high: number(cupSkill.high, 'cupSkill.high', 0),
     },
     timeTrial: trial ? medalTimes(trial) : null,
   };

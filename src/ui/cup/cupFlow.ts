@@ -5,6 +5,7 @@
 // player reads the round intro or the screen says the round is finishing,
 // so the page never freezes for long.
 
+import type { Personality } from '../../sim/ai';
 import { classOf, type CarClassId } from '../../sim/carClass';
 import type { CarDefinition } from '../../sim/carStats';
 import {
@@ -59,6 +60,7 @@ export interface CupRaceSetup {
   player: Pick;
   rival: Pick;
   rivalSkill: number;
+  rivalPersonality: Personality;
   laps: number;
   finish(race: Race, order: readonly RacerId[]): void;
 }
@@ -170,6 +172,7 @@ export function createCupFlow(deps: CupFlowDeps): CupFlow {
       player: { car: you.car, paint: you.paint },
       rival: { car: rival.car, paint: rival.driver.paint },
       rivalSkill: rival.skill,
+      rivalPersonality: rival.personality,
       laps: current.laps,
       finish(raceDone) {
         const side = (id: RacerId): MatchSide => ({

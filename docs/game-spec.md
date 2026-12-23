@@ -66,11 +66,11 @@ Each car has three stats rated 1–10 (speed, acceleration, handling), and each 
 
 | Stat | Drives | Formula (stat S, 1–10) |
 | --- | --- | --- |
-| Speed | Top speed VMAX | 28 + 1.2 × S units/s |
-| Acceleration | Launch force ACC | 20 + 2.5 × S units/s² |
-| Handling | Grip GRIP and slide tolerance SLIPMAX | GRIP = 16 + 1.5 × S; SLIPMAX = 0.30 + 0.03 × S |
+| Speed | Top speed VMAX | 24 + 2 × S units/s |
+| Acceleration | Launch force ACC | 14 + 4 × S units/s² |
+| Handling | Grip GRIP and slide tolerance SLIPMAX | GRIP = 19.2 + 0.7 × S; SLIPMAX = 0.30 + 0.03 × S |
 
-The formulas are anchored on the demo car (speed 5, acceleration 4, handling 4). Low-handling cars also swing their tail out further, so the difference shows as well as feels.
+The formulas are anchored on the demo car (speed 5, acceleration 4, handling 4), which keeps the demo's exact values. They are set so each stat is worth about the same: moving one stat from 1 to 10 cuts the ideal lap by about 8–9% on average, checked by `npm run balance` and `tests/statBalance.test.ts`. Handling still has the extra job of slide tolerance, so it is the forgiving stat rather than the fast one. Low-handling cars also swing their tail out further, so the difference shows as well as feels.
 
 **Starting roster**
 
@@ -182,7 +182,8 @@ Every track is a JSON file, so new tracks need no code changes:
   "rMin": 5.2,
   "laps": 5,
   "props": [{ "type": "grandstand", "at": 0.05, "side": "outer", "offset": 9 }],
-  "aiSkill": { "easy": 0.84, "normal": 0.9, "hard": 0.96 }
+  "aiSkill": { "easy": 0.77, "normal": 0.873, "hard": 0.9 },
+  "cupSkill": { "low": 0.942, "high": 0.985 }
 }
 ```
 
@@ -207,6 +208,7 @@ Every race is two cars, one per lane, over several laps, as in real slot racing.
 - Two cups of three tracks each: the **Pinecone Cup** (Pinewood Park, Summit Hill Climb, Harbor Street Circuit) and the **Carousel Cup** (Desert Canyon Run, The Living Room, Theme Park). Each runs at class B, A and S; the player enters with an owned car of that class.
 - A field of eight. The player is always seed 5; the seven rivals are named after racing legends (Max Firstappen, Ayrton Sennett and friends), seeded with one to five stars of skill, and drive their class's pace car for that track with a small build tweak (short gears, grip tyres and so on).
 - Quarter-final, semi-final and final, one on each of the cup's tracks, 3 laps each. Each round is two-car races; the other matches are simulated headless with the same physics. Lose a race and the cup ends, with a one-click retry and a fresh draw.
+- **Catch-up (your cup races only):** the rival's pace follows the gap. Within 1 s nothing changes. Beyond that the rival eases off by 4% of its pace per extra second (at most 6%) when you are behind, or speeds up the same way (at most 4%) when you are ahead, blending in at 5% per second. Measured with `npm run catchup`: one off at equal pace costs about 2.8 s without catch-up and about 1.5 s with it. All `CATCH_UP_*` values are in `src/sim/tuning.ts`. AI-vs-AI cup matches don't use it.
 - Places: winner 1st, beaten finalist 2nd, beaten semi-finalists 3rd–4th, beaten quarter-finalists 5th–8th. Ties inside a round go to the better best lap. Points 10 / 7 / 5 / 5 / 2 / 2 / 2 / 2.
 - Coins by place (1600 for a win down to 300), times 1.5 at class A and 2 at class S.
 - Unlocks come only from winning: a win opens the next class of the same cup, Pinecone B opens Carousel B, and a win opens any of the cup's tracks not yet open in quick race and time trial.
@@ -215,8 +217,18 @@ Every race is two cars, one per lane, over several laps, as in real slot racing.
 **AI rivals**
 
 - Rivals drive with exactly the same physics and car stats as the player. They follow a precomputed speed profile for their lane (the fastest safe speed at each point, with braking zones worked backwards) scaled by a skill factor.
-- Skill tiers: about 0.84 (easy), 0.90 (normal), 0.96 (hard). The demo rival now runs 0.86–0.92, varying each lap.
-- Each rival has a name, a car, a color and a personality. A **steady** rival never deslots but is never quick. An **aggressive** rival is fast but overcooks a corner about once a race. A **streaky** rival's pace swings from lap to lap.
+- Quick-race difficulty, per track in `aiSkill` and calibrated with `npm run difficulty` so every track has the same gaps. The rival's mean lap over 3 laps compared to the ideal lap for its car:
+  - **Easy:** about 30% slower. It also makes mistakes: at each corner a 2.5% chance it overcooks it at 1.3× the safe speed, so it flies off now and then (rarely on Pinewood, whose corners are gentle; about once a race on Summit). Meant to be beatable by a new player who comes off three or four times.
+  - **Normal:** about 15% slower.
+  - **Hard:** the expert driver, at about the ideal lap.
+- Cup rivals use the track's separate `cupSkill` range, so tuning quick race leaves cups alone. It is calibrated with `npm run difficulty -- --calibrate-cup 22 13`: `low` is 22% and `high` 13% over the ideal lap. Star levels sit between them (`starSkill` in `data/cups.json`): 1 star about +21%, 3 stars about +16% (quick-race normal), 5 stars about +12%. Plain `npm run difficulty` prints where the cup sits.
+- Each rival has a personality (`src/sim/ai.ts`, values in `tuning.ts`):
+  - **Steady** plans corners at 88% of grip instead of 92%. About 1% slower over a lap and never comes off.
+  - **Balanced** drives the plain speed profile and pushes about 1 corner in 80 (1.2%). It comes off in about 3–15% of races.
+  - **Aggressive** plans corners at 98% of grip and pushes 8% of corners. About 1.5% quicker over a lap than balanced; it flies off in about half of 3-lap races.
+  - A pushed corner is aimed at 101–106% of the full safe speed whatever the rival's skill, so pushing is a real risk for slow and fast rivals alike.
+  - Head to head at equal skill, aggressive beats balanced about 50–60% of the time, and balanced beats steady about 70%.
+  - Cup rivals have a fixed personality in `data/cups.json`, shown as a tag on the draw and matchup screens. A quick-race rival rolls one per race: steady or balanced on easy, any of the three on normal. Hard is the expert driver.
 - No rubber-banding: times stay honest, so a ghost or leaderboard means something.
 
 ## Controls, camera, HUD and menus

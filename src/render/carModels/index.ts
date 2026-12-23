@@ -8,6 +8,7 @@ import { createDemoCarModel } from './demoCar';
 import { createF40Model } from './f40';
 import { createM3Model } from './m3';
 import { createMiataModel } from './miata';
+import { mergeParts } from './mergeParts';
 import type { CarModel } from './parts';
 import { applyPartLooks } from './partLooks';
 import { createPorsche911Model } from './porsche911';
@@ -32,6 +33,7 @@ const BUILDERS: Record<CarModelId, (paint: CarPaint) => CarModel> = {
 export function createCarModel(model: CarModelId, paint: CarPaint, build: Build = {}): CarModel {
   const car = BUILDERS[model](paint);
   applyPartLooks(car, build, paint);
+  mergeParts(car);
   return car;
 }
 

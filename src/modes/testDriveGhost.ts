@@ -16,6 +16,7 @@ import type { LapRecords } from '../sim/lapRecords';
 import type { RaceEvent } from '../sim/race';
 import { PLAYER_LANE } from '../sim/race';
 import type { Track } from '../sim/track';
+import { createCarMotion } from '../render/carMotion';
 import { createGhostView, type CarView } from '../render/cars';
 import { formatLapTime } from '../ui/format';
 import type { PaintStore } from '../ui/paints';
@@ -25,8 +26,8 @@ export interface TestDriveGhost {
   detach(): void;
   /** Call after every race step. */
   afterStep(throttle: boolean, player: CarState, events: readonly RaceEvent[]): void;
-  /** Positions the ghost model. */
-  frame(): void;
+  /** Positions the ghost model; `stepShare` is how far the frame falls between the last two steps. */
+  frame(stepShare: number): void;
   /** Back to the grid after a restart. */
   reset(): void;
   /** The current car's best lap this visit, seconds. */
@@ -50,6 +51,7 @@ export function createTestDriveGhost(
   let lap: GhostLap | undefined;
   let replay: GhostReplay | null = null;
   let view: CarView | null = null;
+  const motion = createCarMotion();
 
   /** Shows `next` as the ghost, rebuilding the model if the car changed. */
   function useLap(next: GhostLap | undefined): void {
@@ -76,6 +78,7 @@ export function createTestDriveGhost(
     },
     afterStep(throttle, player, events) {
       // Advance the ghost alongside the player first, then restart it if a lap began.
+      if (replay) motion.beforeStep(replay.car);
       replay?.step();
       const finished = recorder.afterStep(throttle, player, events);
       if (finished && records.submit(finished)) {
@@ -87,11 +90,11 @@ export function createTestDriveGhost(
       );
       if (lapStarted) replay?.restart();
     },
-    frame() {
+    frame(stepShare) {
       if (!view) return;
       const visible = replay?.active ?? false;
       view.setVisible(visible);
-      if (visible && replay) view.update(replay.car);
+      if (visible && replay) view.update(motion.at(replay.car, stepShare));
     },
     reset() {
       recorder = createLapRecorder();

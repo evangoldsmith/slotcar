@@ -16,6 +16,8 @@ import { addMountain, MOUNTAIN_CAMERA_FAR } from './environments/mountain';
 import { addParkScenery, addSkyAndLights, PARK_CAMERA_FAR } from './environments/park';
 import { addWoods, WOODS_CAMERA_FAR } from './environments/woods';
 import { addStreetEdges } from './streetEdges';
+import type { ShadowMode } from './graphics';
+import { applyShadowMode } from './shadows';
 import { addTrackMesh } from './trackMesh';
 import { addTunnel } from './tunnel';
 
@@ -28,7 +30,7 @@ export interface World {
   dispose(): void;
 }
 
-export function buildWorld(track: Track): World {
+export function buildWorld(track: Track, shadows: ShadowMode = 'live'): World {
   const scene = new THREE.Scene();
   const definition = track.definition;
   let cameraFar = PARK_CAMERA_FAR;
@@ -73,6 +75,7 @@ export function buildWorld(track: Track): World {
     addTrackMesh(scene, track);
     addParkScenery(scene, track);
   }
+  applyShadowMode(scene, shadows);
   let time = 0;
   return {
     scene,

@@ -6,6 +6,7 @@
 import { MEDALS, type Medal } from '../progress/progression';
 import {
   CUP_ART,
+  DEBUG_ICON,
   FLAGS_ART,
   GARAGE_ART,
   SETTINGS_ICON,
@@ -38,6 +39,8 @@ export interface TitleActions {
   timeTrial(): void;
   garage(): void;
   settings(): void;
+  /** Left out when the debug tools aren't available. */
+  debug?(): void;
   toggleSound(): void;
 }
 
@@ -89,6 +92,7 @@ export function buildTitle(info: TitleInfo, actions: TitleActions): HTMLElement[
   const top = element('div', 'title-top');
   const corner = element('div', 'corner-buttons');
   corner.append(
+    ...(actions.debug ? [iconButton('Debug', DEBUG_ICON, actions.debug)] : []),
     iconButton(
       info.muted ? 'Sound off' : 'Sound on',
       info.muted ? SOUND_OFF_ICON : SOUND_ON_ICON,

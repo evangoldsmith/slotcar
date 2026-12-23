@@ -20,6 +20,7 @@ import type { TrackDefinition } from './sim/track';
 import { demoTrack } from './sim/tracks/demoTrack';
 import { findTrack, RACE_TRACKS } from './sim/tracks';
 import { createGarageScene } from './render/garageScene';
+import { graphicsProfile } from './render/graphics';
 import { createView } from './render/renderer';
 import { createTitleScene } from './render/titleScene';
 import { createHud } from './ui/hud';
@@ -35,6 +36,9 @@ import { createInput } from './ui/input';
 import { createMenus, type Pick, type QuickRaceChoice, type TimeTrialChoice } from './ui/menus';
 import { createPaintStore, samePaint } from './ui/paints';
 import { clearSavedData, loadSettings, saveSettings } from './ui/settings';
+import { reloadTo, takeReopenedScreen } from './ui/reopen';
+import { createDebugTools } from './debug/debugTools';
+import { debugAvailable, loadDebugSettings } from './debug/debugSettings';
 import { createSound } from './audio/sound';
 import { createSession, type Session, type SessionSetup } from './modes/session';
 import { createCupFlow } from './ui/cup/cupFlow';
@@ -46,7 +50,12 @@ import { loadSave, writeSave } from './save/storage';
 import { formatLapTime } from './ui/format';
 import { formatCoins, MEDAL_ICONS, MEDAL_NAMES } from './ui/unlocks';
 
-const view = createView();
+const settings = loadSettings();
+const withDebug = debugAvailable();
+const debugSettings = loadDebugSettings(withDebug);
+const view = createView(
+  graphicsProfile(settings.graphics, devicePixelRatio || 1, debugSettings.graphics),
+);
 const hud = createHud();
 const intro = createIntro();
 const sound = createSound();
@@ -57,8 +66,6 @@ const lapRecords = createLapRecords();
 const trialRecords = new Map<string, LapRecords>();
 const garageScene = createGarageScene();
 const titleScene = createTitleScene();
-const settings = loadSettings();
-view.setAdaptiveResolution(settings.graphics === 'performance');
 const results = createResults({
   raceAgain: () => restart(),
   openMenu: () => showTitle(),
@@ -254,6 +261,7 @@ const menus = createMenus(GARAGE_CARS, RACE_TRACKS, paints, progress, {
   openCups: () => cupFlow.show(),
   openGarage,
   openSettings: () => menus.showSettings(settings),
+  openDebug: withDebug ? () => debug.open(() => menus.showTitle()) : undefined,
   isMuted: () => sound.muted,
   setMuted(muted) {
     if (sound.muted !== muted) buttons.showMuted(sound.toggleMute());
@@ -267,12 +275,23 @@ const menus = createMenus(GARAGE_CARS, RACE_TRACKS, paints, progress, {
   setGraphics(mode) {
     settings.graphics = mode;
     saveSettings(settings);
-    view.setAdaptiveResolution(mode === 'performance');
+    reloadTo('settings');
   },
   resetSavedData() {
     clearSavedData();
     location.reload();
   },
+});
+
+const debug = createDebugTools({
+  settings: debugSettings,
+  graphicsMode: settings.graphics,
+  renderer: view.renderer,
+  progress,
+  carIds: GARAGE_CARS.map((car) => car.id),
+  trackIds: RACE_TRACKS.map((track) => track.id),
+  showScreen: (build, back) => menus.showScreen(build, back),
+  redrawScreen: (build) => menus.redrawScreen(build),
 });
 
 const cupFlow = createCupFlow({
@@ -368,6 +387,8 @@ const pause = createPause({
     pause.hide();
     showTitle();
   },
+  // Over the paused race; Back returns to the pause card.
+  openDebug: withDebug ? () => debug.open(() => menus.hide()) : undefined,
 });
 
 /** Pauses a race or drive in progress; the results card needs no pause. */
@@ -449,33 +470,52 @@ const input = createInput({
 });
 
 if (settings.muted) buttons.showMuted(sound.toggleMute());
-menus.showTitle();
+if (withDebug) {
+  // The key left of 1 shows and hides the frame-rate counter, also mid-race.
+  addEventListener('keydown', (e) => {
+    if (e.code === 'Backquote' && !e.repeat) debug.toggleStats();
+  });
+}
+const reopen = takeReopenedScreen();
+if (reopen === 'settings') menus.showSettings(settings);
+else if (reopen === 'debug' && withDebug) debug.open(() => menus.showTitle());
+else menus.showTitle();
 
 addEventListener('resize', () => {
   view.resize();
   session?.snapCamera();
 });
 
+/** Draws whatever is up: the race, the frozen race behind the pause card, the garage or the title. */
+function drawFrame(dt: number, stepShare: number): void {
+  if (session && driving()) {
+    const held = [input.isThrottleHeld(0), input.isThrottleHeld(1)] as const;
+    session.frame(dt * debug.raceSpeed, held, stepShare);
+    return;
+  }
+  if (session && pause.isOpen) {
+    // Keep drawing the race, frozen on its latest step and quiet, behind the pause card.
+    session.frame(0, [false, false], 1, true);
+    return;
+  }
+  sound.updateEngines([]);
+  sound.setEcho(false);
+  if (garage.isOpen) garageScene.render(view.renderer, dt, garage.freeArea());
+  else titleScene.render(view, dt, stepShare);
+}
+
 startLoop({
   step() {
-    const throttles = [input.takeThrottleForStep(0), input.takeThrottleForStep(1)] as const;
-    if (driving()) session?.step(throttles);
+    const pressed = input.takeThrottleForStep(0);
+    const second = input.takeThrottleForStep(1);
+    if (session && driving()) session.step([debug.throttle(session.race, pressed), second]);
     else if (!garage.isOpen) titleScene.step();
   },
-  frame(dt) {
+  speed: () => (driving() ? debug.raceSpeed : 1),
+  frame(dt, stepShare) {
+    debug.frameStart();
     view.adaptResolution(dt);
-    if (session && driving()) {
-      session.frame(dt, [input.isThrottleHeld(0), input.isThrottleHeld(1)]);
-      return;
-    }
-    if (session && pause.isOpen) {
-      // Keep drawing the race, frozen and quiet, behind the pause card.
-      session.frame(0, [false, false], true);
-      return;
-    }
-    sound.updateEngines([]);
-    sound.setEcho(false);
-    if (garage.isOpen) garageScene.render(view.renderer, dt, garage.freeArea());
-    else titleScene.render(view, dt);
+    drawFrame(dt, debugSettings.smoothMotion ? stepShare : 1);
+    debug.frameEnd(driving() ? (session?.race ?? null) : null);
   },
 });

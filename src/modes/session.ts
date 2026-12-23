@@ -20,6 +20,7 @@ import type { TrackDefinition } from '../sim/track';
 import { carInTunnel } from '../sim/tunnel';
 import * as THREE from 'three';
 import { createCameraRig, type CameraName } from '../render/camera';
+import { createCarMotion } from '../render/carMotion';
 import { createCarView, type CarView } from '../render/cars';
 import { createDustPuffs } from '../render/particles';
 import type { View } from '../render/renderer';
@@ -99,6 +100,8 @@ export interface SessionSetup {
 
 export interface Session {
   readonly kind: SessionKind;
+  /** The race being driven; a restart replaces it. */
+  readonly race: Race;
   readonly player: Entrant;
   readonly cameraName: CameraName;
   readonly twoPlayer: boolean;
@@ -106,9 +109,12 @@ export interface Session {
   readonly canRestart: boolean;
   /** One fixed simulation step with each player's throttle. */
   step(throttles: Throttles): void;
-  /** Positions models, updates HUD and sound, and draws. */
-  /** Draws a frame; `paused` keeps the engines quiet while the race stands still. */
-  frame(dt: number, held: Throttles, paused?: boolean): void;
+  /**
+   * Positions models, updates HUD and sound, and draws. `stepShare` is how far
+   * the frame falls between the last two steps. `paused` keeps the engines
+   * quiet while the race stands still.
+   */
+  frame(dt: number, held: Throttles, stepShare: number, paused?: boolean): void;
   /** Starts over on the grid, with the intro card up. */
   restart(): void;
   /** Switches camera (split screen and table view in two-player) and returns its name. */
@@ -170,14 +176,26 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
     });
 
   let race = newRace();
-  const world = buildWorld(race.track);
+  const { shadows } = view.graphics;
+  const world = buildWorld(race.track, shadows);
+  const ground = race.track.terrain.height;
   view.camera.far = world.cameraFar;
   view.camera.updateProjectionMatrix();
   const puffs = createDustPuffs(world.scene);
   const tunnelEcho = setup.track.kind === 'path' && setup.track.data.tunnel?.echo === true;
-  const playerView: CarView = createCarView(world.scene, race.player, setup.player.paint);
+  const playerView: CarView = createCarView(
+    world.scene,
+    race.player,
+    setup.player.paint,
+    shadows,
+    ground,
+  );
   const rivalView: CarView | null =
-    race.rival && setup.rival ? createCarView(world.scene, race.rival, setup.rival.paint) : null;
+    race.rival && setup.rival
+      ? createCarView(world.scene, race.rival, setup.rival.paint, shadows, ground)
+      : null;
+  const playerMotion = createCarMotion();
+  const rivalMotion = createCarMotion();
   const cameraRig = createCameraRig(
     view.camera,
     race.track,
@@ -291,6 +309,9 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
 
   return {
     kind: setup.kind,
+    get race() {
+      return race;
+    },
     player: setup.player,
     get cameraName() {
       if (twoPlayer) return split ? 'Follow cam' : 'Table view';
@@ -299,27 +320,32 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
     twoPlayer,
     canRestart: !setup.onCupFinish,
     step([throttle, secondThrottle]) {
+      playerMotion.beforeStep(race.player);
+      if (race.rival) rivalMotion.beforeStep(race.rival);
       const events = race.step({ playerThrottle: throttle, rivalThrottle: secondThrottle });
       ghost?.afterStep(throttle, race.player, events);
       for (const event of events) handleEvent(event);
     },
-    frame(dt, held, paused = false) {
+    frame(dt, held, stepShare, paused = false) {
+      // The cars as drawn this frame; the HUD and sound read the race itself.
+      const player = playerMotion.at(race.player, stepShare);
+      const rival = race.rival && rivalMotion.at(race.rival, stepShare);
       puffs.update(dt);
       world.update(dt);
-      playerView.update(race.player);
-      playerView.shade(carInTunnel(race.track, race.player), dt);
-      if (rivalView && race.rival) {
-        rivalView.update(race.rival);
-        rivalView.shade(carInTunnel(race.track, race.rival), dt);
+      playerView.update(player);
+      playerView.shade(carInTunnel(race.track, player), dt);
+      if (rivalView && rival) {
+        rivalView.update(rival);
+        rivalView.shade(carInTunnel(race.track, rival), dt);
       }
-      ghost?.frame();
+      ghost?.frame(stepShare);
       if (race.lights?.phase === 'lights') intro.hide();
       lights.update(race.lights, race.timing.clock);
       // In two-player races the table view keeps both cars in frame.
-      cameraRig.update(dt, race.player, twoPlayer && race.rival ? [race.rival] : []);
-      if (race.rival) {
-        splitRigs[0]?.update(dt, race.player);
-        splitRigs[1]?.update(dt, race.rival);
+      cameraRig.update(dt, player, twoPlayer && rival ? [rival] : []);
+      if (rival) {
+        splitRigs[0]?.update(dt, player);
+        splitRigs[1]?.update(dt, rival);
       }
       if (twoPlayer) duoHud.update(race, held, split && innerHeight > innerWidth * 0.9);
       else {

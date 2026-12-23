@@ -8,6 +8,8 @@ export interface PauseActions {
   resume(): void;
   restart(): void;
   openMenu(): void;
+  /** Opens the debug menu; left out when the debug tools aren't available. */
+  openDebug?(): void;
 }
 
 export interface Pause {
@@ -18,10 +20,12 @@ export interface Pause {
 
 export function createPause(actions: PauseActions): Pause {
   const panel = byId('pause');
+  byId('pDebug').hidden = !actions.openDebug;
   for (const [id, action] of [
     ['pResume', actions.resume],
     ['pRestart', actions.restart],
     ['pMenu', actions.openMenu],
+    ['pDebug', () => actions.openDebug?.()],
   ] as const) {
     const button = byId(id);
     button.addEventListener('click', (e) => {

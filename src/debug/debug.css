@@ -1,0 +1,44 @@
+/* The debug tools' overlays and menu headings. */
+.debug-stats,
+.debug-rival {
+  position: fixed;
+  z-index: 20;
+  pointer-events: none;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(20, 24, 34, 0.78);
+  color: #fff;
+  font:
+    500 11px/1.35 ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
+  white-space: pre;
+}
+.debug-stats[hidden],
+.debug-rival[hidden] {
+  display: none;
+}
+.debug-stats {
+  left: calc(env(safe-area-inset-left) + 8px);
+  top: 50%;
+  transform: translateY(-50%);
+}
+.debug-rival {
+  right: calc(env(safe-area-inset-right) + 8px);
+  top: 50%;
+  transform: translateY(-50%);
+}
+.debug-fps {
+  font-size: 16px;
+}
+.debug-graph {
+  display: block;
+  width: 120px;
+  height: 36px;
+  margin: 3px 0;
+}
+.debug-heading {
+  margin: 8px 0 -4px;
+  font-size: 20px;
+}

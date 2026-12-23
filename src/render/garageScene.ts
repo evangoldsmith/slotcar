@@ -1,7 +1,7 @@
-// The garage's 3D view: the chosen car, with the look of its parts, turning
+// The garage's 3D view, also used to pick a car for a cup: the chosen car, with the look of its parts, turning
 // slowly on a turntable under studio lights. Dragging turns the table by hand.
 // The view is shifted so the car sits in the stage the garage layout leaves
-// free between its panels.
+// free between its panels. A cup puts its own picture behind the turntable.
 
 import * as THREE from 'three';
 import type { Build, CarDefinition, CarPaint } from '../sim/carStats';
@@ -26,6 +26,8 @@ const LOOK_AT = new THREE.Vector3(0, 0.45, 0);
 
 export interface GarageScene {
   showCar(car: CarDefinition, paint: CarPaint, build: Build): void;
+  /** The picture behind the turntable (an image's URL), or null for the garage's plain wall. */
+  setBackdrop(url: string | null): void;
   /** Turns the table by hand, radians; it rests a moment before turning on its own again. */
   turnBy(radians: number): void;
   /**
@@ -38,7 +40,6 @@ export interface GarageScene {
 
 export function createGarageScene(): GarageScene {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(BACKDROP_COLOR);
   addSunlight(scene, {
     skyColor: 0xffffff,
     groundColor: 0x6b5a4a,
@@ -66,6 +67,20 @@ export function createGarageScene(): GarageScene {
   table.add(top, rim);
   scene.add(table);
 
+  const plainWall = new THREE.Color(BACKDROP_COLOR);
+  const pictures = new Map<string, THREE.Texture>();
+  let picture: THREE.Texture | null = null;
+  scene.background = plainWall;
+
+  /** Fits the picture to the window like CSS "cover": filled, centered and cropped. */
+  function coverWindow(texture: THREE.Texture): void {
+    const image = texture.image as { width: number; height: number } | undefined;
+    if (!image) return;
+    const shape = innerWidth / innerHeight / (image.width / image.height);
+    texture.repeat.set(Math.min(1, shape), Math.min(1, 1 / shape));
+    texture.offset.set((1 - texture.repeat.x) / 2, (1 - texture.repeat.y) / 2);
+  }
+
   let model: CarModel | null = null;
   let restFor = 0;
 
@@ -83,6 +98,11 @@ export function createGarageScene(): GarageScene {
       table.add(holder);
       model = { ...model, root: holder };
     },
+    setBackdrop(url) {
+      picture = url === null ? null : (pictures.get(url) ?? new THREE.TextureLoader().load(url));
+      if (url && picture) pictures.set(url, picture);
+      scene.background = picture ?? plainWall;
+    },
     turnBy(radians) {
       table.rotation.y += radians;
       restFor = SPIN_RESUME_DELAY;
@@ -90,6 +110,7 @@ export function createGarageScene(): GarageScene {
     render(renderer, dt, freeArea) {
       if (restFor > 0) restFor -= dt;
       else table.rotation.y += SPIN_RATE * dt;
+      if (picture) coverWindow(picture);
       const width = innerWidth;
       const height = innerHeight;
       camera.aspect = width / height;

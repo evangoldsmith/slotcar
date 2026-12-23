@@ -11,6 +11,7 @@ import type { TrackDefinition } from '../src/sim/track';
 import {
   fourCarTrack,
   createGroupRace,
+  finishRace,
   runningOrder,
   type GroupRaceEvent,
 } from '../src/sim/groupRace';
@@ -76,6 +77,43 @@ describe('four-car race', () => {
       true,
       false,
     ]);
+  });
+
+  it('runs on to the finish without people, for a cup', () => {
+    const entrants = rivalEntries(pinewoodPark, civic, civic.defaultPaint, 0, 'normal');
+    const race = createGroupRace({
+      seed: 2,
+      track: fourCarTrack(pinewoodPark),
+      entrants,
+      laps: 1,
+      catchUp: true,
+    });
+    while (race.racers[0].standing.finishTime === null) {
+      race.step([
+        race.lights.phase === 'green'
+          ? expertWantsThrottle(race.racers[0].car, race.track.lanes[0], civic.physics, 0.6)
+          : race.lights.phase === 'grid',
+      ]);
+    }
+    finishRace(race);
+    expect(race.over).toBe(true);
+  });
+
+  it('eases AI cars off for a person far behind, only with catch-up on', () => {
+    const paces = [true, false].map((catchUp) => {
+      const race = createGroupRace({
+        seed: 2,
+        track: fourCarTrack(pinewoodPark),
+        entrants: rivalEntries(pinewoodPark, civic, civic.defaultPaint, 0, 'normal'),
+        laps: 3,
+        catchUp,
+      });
+      // Under half the time on the throttle: slow, but it keeps reaching splits.
+      for (let i = 0; i < 120 * 40; i++) race.step([i === 0 || i % 120 < 50]);
+      return race.racers[1].ai?.pace;
+    });
+    expect(paces[0]).toBeLessThan(1);
+    expect(paces[1]).toBe(1);
   });
 
   describe.each(RACE_TRACKS.map((track) => [track.id, track] as const))('on %s', (_, track) => {

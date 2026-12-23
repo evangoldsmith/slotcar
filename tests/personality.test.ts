@@ -6,15 +6,39 @@ import { describe, expect, it } from 'vitest';
 import type { Personality } from '../src/sim/ai';
 import { classRival, findClass } from '../src/sim/carClass';
 import { DEMO_CAR_ID, getCar } from '../src/sim/cars';
-import { runAiMatch } from '../src/sim/cup/aiMatch';
 import { parseCupConfig } from '../src/sim/cup/cups';
 import cupsJson from '../data/cups.json';
 import { createRace } from '../src/sim/race';
+import type { TrackDefinition } from '../src/sim/track';
 import { RACE_TRACKS } from '../src/sim/tracks';
 
 const SEEDS = 6;
 
-/** Over a few seeds on every track, `who` against a balanced twin: their offs and mean best-lap ratio. */
+/** Longest a race may take before a test gives up, steps (three minutes). */
+const MAX_STEPS = 120 * 180;
+
+/** One race with this rival, the player's car sitting still: the rival's offs and best lap. */
+function rivalRace(track: TrackDefinition, seed: number, skill: number, who: Personality) {
+  const car = classRival(getCar(DEMO_CAR_ID), findClass('B'), track.id);
+  const race = createRace({
+    seed,
+    track,
+    playerCar: car,
+    rivalCar: car,
+    laps: 3,
+    playerLane: seed % 2,
+    rivalSkill: skill,
+    rivalPersonality: who,
+  });
+  for (let i = 0; i < MAX_STEPS && race.standings.rival.finishTime === null; i++) {
+    // One press starts the race.
+    race.step({ playerThrottle: i === 0 });
+  }
+  const { deslots, bestLap } = race.timing.cars.rival;
+  return { deslots, bestLap: bestLap ?? Infinity };
+}
+
+/** Over a few seeds on every track, `who` against a balanced driver: their offs and mean best-lap ratio. */
 function against(who: Personality) {
   let offs = 0;
   let racesWithOff = 0;
@@ -22,18 +46,10 @@ function against(who: Personality) {
   let races = 0;
   for (const track of RACE_TRACKS) {
     if (track.kind !== 'path') continue;
-    const car = classRival(getCar(DEMO_CAR_ID), findClass('B'), track.id);
     const skill = track.data.aiSkill.normal;
     for (let seed = 0; seed < SEEDS; seed++) {
-      // Swap lanes every other seed so neither lane favours one side.
-      const mine = { car, skill, personality: who };
-      const twin = { car, skill, personality: 'balanced' as const };
-      const swap = seed % 2 === 1;
-      const result = swap
-        ? runAiMatch(track, 3, twin, mine, seed)
-        : runAiMatch(track, 3, mine, twin, seed);
-      const me = result.sides[swap ? 1 : 0];
-      const other = result.sides[swap ? 0 : 1];
+      const me = rivalRace(track, seed, skill, who);
+      const other = rivalRace(track, seed, skill, 'balanced');
       offs += me.deslots;
       if (me.deslots > 0) racesWithOff++;
       lapRatio += me.bestLap / other.bestLap;

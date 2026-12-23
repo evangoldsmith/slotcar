@@ -1,8 +1,8 @@
-// A cup's field of 8: the player at seed 5 and seven rivals drawn from the
-// name list, each with a car of the cup's class, a build that moves its stats
-// a little from the class pace car, a paint, a race number and a skill of 1
-// to 5 stars set by their seed. Everything comes from the run's seed, so a
-// field can be rebuilt exactly.
+// The four drivers of a cup: the player and three rivals drawn from the name
+// list, each with a car of the cup's class, a build that moves its stats a
+// little from the class pace car, a paint, a race number and a skill of 1 to
+// 5 stars. Everything comes from the cup's seed, so a field can be rebuilt
+// exactly.
 
 import type { Personality } from '../ai';
 import { findClass, paceCarFor, type CarClassId } from '../carClass';
@@ -10,7 +10,7 @@ import { carPhysics, type CarDefinition, type CarPaint, type CarStats } from '..
 import { createRng, deriveSeed, type Rng } from '../rng';
 import type { TrackDefinition } from '../track';
 import { STAT_MAX, STAT_MIN } from '../tuning';
-import { CUP_CONFIG, FIELD_SIZE, PLAYER_SEED, type CupConfig, type RivalBuild } from './cups';
+import { CUP_CONFIG, type CupConfig, type RivalBuild } from './cups';
 
 /** Paint colours rivals are given (the garage palette's brighter ones). */
 const RIVAL_COLORS = [
@@ -28,12 +28,10 @@ const RIVAL_COLORS = [
 /** Race numbers rivals are given, 2 to 99 (the player keeps their own). */
 const LOWEST_NUMBER = 2;
 const HIGHEST_NUMBER = 99;
-/** Random stream for drawing the field (bracket races use their own). */
+/** Random stream for drawing the field. */
 const FIELD_STREAM = 50;
 
 export interface CupDriver {
-  /** 1 (favourite) to 8. */
-  seed: number;
   name: string;
   nickname: string | null;
   isPlayer: boolean;
@@ -44,7 +42,7 @@ export interface CupDriver {
   build: RivalBuild | null;
   /** Rival skill, 1 to 5 stars; 0 for the player. */
   stars: number;
-  /** How a rival takes corners; balanced for the player (only used when the player is simulated). */
+  /** How a rival takes corners; not used for the player. */
   personality: Personality;
 }
 
@@ -96,8 +94,9 @@ export function rivalSkill(
 }
 
 /**
- * Draws the field. `looks` are the cars rivals may drive (their model and
- * name); `classId` is the cup level's class, which sets every rival's pace.
+ * Draws the field: the player first, then the rivals from best to weakest.
+ * `looks` are the cars rivals may drive (their model and name); `classId` is
+ * the cup level's class, which sets every rival's pace.
  */
 export function createField(
   seed: number,
@@ -108,50 +107,37 @@ export function createField(
 ): CupDriver[] {
   const rng = createRng(deriveSeed(seed, FIELD_STREAM));
   const names = shuffled(rng, config.rivals);
-  const colors = shuffled(rng, RIVAL_COLORS);
+  // No rival is painted like the player.
+  const colors = shuffled(rng, RIVAL_COLORS).filter((color) => color !== player.paint.body);
   const pace = findClass(classId).paceCar;
-  const drivers: CupDriver[] = [];
-  let rivalIndex = 0;
   const usedNumbers = new Set([player.paint.number]);
-  for (let seedNumber = 1; seedNumber <= FIELD_SIZE; seedNumber++) {
-    if (seedNumber === PLAYER_SEED) {
-      drivers.push({
-        seed: seedNumber,
-        name: 'You',
-        nickname: null,
-        isPlayer: true,
-        car: player.car,
-        paint: player.paint,
-        build: null,
-        stars: 0,
-        personality: 'balanced',
-      });
-      continue;
-    }
+  const you: CupDriver = {
+    name: 'You',
+    nickname: null,
+    isPlayer: true,
+    car: player.car,
+    paint: player.paint,
+    build: null,
+    stars: 0,
+    personality: 'balanced',
+  };
+  const rivals = config.rivalStars.map((stars, i): CupDriver => {
     const look = pick(rng, looks);
     const build = pick(rng, config.builds);
     let number = LOWEST_NUMBER + Math.floor(rng() * (HIGHEST_NUMBER - LOWEST_NUMBER + 1));
     while (usedNumbers.has(number)) number = number === HIGHEST_NUMBER ? LOWEST_NUMBER : number + 1;
     usedNumbers.add(number);
-    const paint: CarPaint = {
-      body: colors[rivalIndex % colors.length],
-      accent: look.defaultPaint.accent,
-      number,
-    };
+    const paint: CarPaint = { body: colors[i], accent: look.defaultPaint.accent, number };
     const stats = buildStats(pace, build);
-    const { name, nickname, personality } = names[rivalIndex];
-    drivers.push({
-      seed: seedNumber,
-      name,
-      nickname,
+    return {
+      ...names[i],
       isPlayer: false,
       car: { ...look, stats, physics: carPhysics(stats), defaultPaint: paint },
       paint,
       build,
-      stars: config.seedStars[rivalIndex],
-      personality,
-    });
-    rivalIndex++;
-  }
-  return drivers;
+      stars,
+      personality: names[i].personality,
+    };
+  });
+  return [you, ...rivals];
 }

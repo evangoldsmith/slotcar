@@ -1,1089 +1,1815 @@
-/* The cup screens: Cups (car strip, a card per cup with its tracks and class
-   rows), the draw, the bracket, the round intro, knocked out and champion.
-   They sit in the menu panel and share its cards, buttons and badges. */
+/* The cup screens (src/ui/cup/). Laid out on a 1280 x 720 page that scales
+   to the window through the root font size: 1rem is 20px of that page. Tall
+   windows get a stacked layout on a 390 x 800 page instead. */
 
+/* A cup race has to be raced to the end. */
 body.mode-cup #bReset,
 body.mode-cup #pRestart {
   display: none;
 }
 
-.mode-tile.green .mode-art {
-  background: #4f9a5a;
+html.cup-screens {
+  font-size: clamp(14.4px, min(100vw / 64, 100dvh / 36), 28px);
 }
-.mode-tile.green .mode-note {
-  background: #e7f3df;
-  color: #2f6b3a;
+html.cup-screens .menu {
+  padding: 0;
+}
+html.cup-screens .menu-screen {
+  max-width: none;
+  min-height: 100dvh;
 }
 
-/* ---------- Shared ---------- */
-
-.cup-kicker {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-}
-.cup-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 16px;
-}
-.cup-head.center {
-  flex-direction: column;
-  justify-content: center;
-  text-align: center;
-}
-.cup-shout {
-  margin: 0;
-  font-size: clamp(40px, 6vw, 64px);
-  line-height: 1;
-  color: var(--card);
-  -webkit-text-stroke: 2px var(--ink);
-  text-shadow: 0 5px 0 var(--ink);
-  text-transform: uppercase;
-}
-.cup-thumb {
+.cup-screen {
+  --line: 0.2rem solid var(--ink);
+  --muted: #555b6b;
+  --gold: #ffd23f;
+  --silver: #dfe4ec;
+  --bronze: #eeb887;
+  --b: #8fcf6f;
+  --a: #6fb3ff;
+  --s: #ffc93c;
   position: relative;
-  border: 3px solid var(--ink);
-  border-radius: 12px;
-  overflow: hidden;
-  background: var(--sky);
-  aspect-ratio: 2 / 1;
+  flex: 1;
+  box-sizing: border-box;
+  padding: calc(env(safe-area-inset-top) + 1.2rem) calc(env(safe-area-inset-right) + 2rem)
+    calc(env(safe-area-inset-bottom) + 1.4rem) calc(env(safe-area-inset-left) + 2rem);
+  display: flex;
+  flex-direction: column;
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
 }
-.cup-thumb img {
+.cup-screen > * {
+  position: relative;
+}
+.cup-screen [hidden] {
+  display: none;
+}
+.cup-screen :is(h2, h3, p) {
+  margin: 0;
+}
+.cup-screen :is(b, h2, h3) {
+  font-weight: 700;
+}
+.cup-screen small {
+  font-size: inherit;
+}
+.cup-screen button {
+  color: inherit;
+  cursor: pointer;
+}
+.cup-screen svg {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
 }
-.cup-thumb.tiny {
-  flex: none;
-  width: 48px;
-  border-width: 2px;
-  border-radius: 8px;
-  aspect-ratio: 3 / 2;
+.cup-screen > .cup-backdrop {
+  position: fixed;
+  inset: 0;
+  background: #9fd8f0 center / cover;
 }
-.cup-thumb.small {
-  flex: none;
-  width: 86px;
-  border-radius: 10px;
-  aspect-ratio: 3 / 2;
+
+/* ---------- Shared pieces ---------- */
+
+.cup-head {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
 }
-.cup-thumb.wide {
-  flex: none;
-  width: 140px;
-  aspect-ratio: 16 / 10;
+.cup-screen .round-btn {
+  box-sizing: border-box;
+  width: 2.6rem;
+  height: 2.6rem;
+  padding: 0.55rem;
+  border: var(--line);
+  box-shadow: 0 0.2rem 0 var(--ink);
 }
-.cup-thumb-tag {
-  position: absolute;
-  left: 5px;
-  top: 5px;
-  background: var(--ink);
+.cup-badge {
+  transform: rotate(-2deg);
+  padding: 0.1rem 1rem 0.25rem;
+  border: var(--line);
+  border-radius: 0.8rem;
+  background: var(--red);
   color: var(--card);
-  border-radius: 7px;
-  padding: 0 7px;
-  font-size: 13px;
+  box-shadow: 0.2rem 0.25rem 0 var(--ink);
+  font-size: 1.6rem;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.cup-screen .coin-badge,
+.cup-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.2rem 0.8rem 0.2rem 0.4rem;
+  min-height: 2.1rem;
+  box-sizing: border-box;
+  border: 0.15rem solid var(--ink);
+  border-radius: 99rem;
+  background: var(--card);
+  font-size: 0.95rem;
   font-weight: 700;
+  white-space: nowrap;
+  box-shadow: none;
+}
+.cup-emblem {
+  flex: none;
+  box-sizing: border-box;
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0.18rem;
+  border: 0.15rem solid var(--ink);
+  border-radius: 50%;
+  background: var(--card);
 }
 .cup-class {
   flex: none;
-  width: 46px;
-  height: 46px;
-  border-radius: 12px;
-  border: 3px solid var(--ink);
-  display: grid;
+  box-sizing: border-box;
+  width: 1.4rem;
+  height: 1.4rem;
+  display: inline-grid;
   place-items: center;
-  font-size: 24px;
-  font-weight: 700;
+  border: 0.12rem solid var(--ink);
+  border-radius: 0.35rem;
+  background: var(--b);
   color: var(--ink);
-}
-.cup-class.class-b {
-  background: #8fcf6f;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1;
 }
 .cup-class.class-a {
-  background: #6fb3ff;
+  background: var(--a);
 }
 .cup-class.class-s {
-  background: #ffc93c;
+  background: var(--s);
 }
-.cup-class.track {
-  background: var(--sky);
+.cup-icon {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
 }
-.cup-stars {
-  color: #e0864e;
-  letter-spacing: 2px;
+.cup-trophy {
+  flex: none;
+  width: 1.6rem;
+  height: 1.6rem;
 }
-.cup-number {
-  position: absolute;
-  right: 8px;
-  bottom: 6px;
-  background: var(--ink);
-  color: var(--card);
-  border-radius: 8px;
-  padding: 0 8px;
-  font-size: 15px;
-  font-weight: 700;
-}
-.cup-go {
-  padding: 14px 30px;
-  font-size: 22px;
-  border: 4px solid var(--ink);
-  box-shadow: 0 5px 0 var(--ink);
-}
-.cup-stats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-.cup-stats.three {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.cup-stat {
-  display: flex;
-  flex-direction: column;
-  background: #eef6fb;
-  border-radius: 14px;
-  padding: 8px 12px;
-}
-.cup-stat .label {
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted-ink);
-}
-.cup-stat .value {
-  font-size: 28px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.cup-buttons {
-  display: flex;
-  gap: 14px;
-}
-.cup-buttons .big-btn {
-  flex: 1;
-  border: 4px solid var(--ink);
-  box-shadow: 0 5px 0 var(--ink);
-  font-size: 20px;
-}
-.cup-buttons.column {
-  flex-direction: column;
-  margin-top: auto;
-}
-.cup-buttons .cup-retry {
-  flex: 1.4;
-  font-size: 26px;
-}
-.cup-placings {
+.cup-panel {
+  box-sizing: border-box;
+  border: var(--line);
+  border-radius: 1.4rem;
   background: var(--card);
-  border: 4px solid var(--ink);
-  border-radius: 22px;
-  box-shadow: 0 6px 0 var(--ink);
-  padding: 16px 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  box-shadow: 0 0.35rem 0 var(--ink);
 }
-.cup-placings h3 {
-  margin: 0;
-  font-size: 22px;
+.cup-note {
+  box-sizing: border-box;
+  padding: 0.6rem 0.9rem;
+  border: 0.15rem solid var(--ink);
+  border-radius: 0.8rem;
+  background: var(--card);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.cup-cta {
+  box-sizing: border-box;
+  min-height: 3.2rem;
+  padding: 0.35rem 1.5rem 0.55rem;
+  border: var(--line);
+  border-radius: 1rem;
+  background: var(--red);
+  box-shadow: 0 0.3rem 0 var(--ink);
+  font-size: 1.35rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.cup-screen .cup-cta {
+  color: var(--card);
+}
+.cup-screen .cup-cta.plain {
+  background: var(--card);
+  color: var(--ink);
+}
+.cup-cta:active {
+  transform: translateY(0.2rem);
+  box-shadow: 0 0.1rem 0 var(--ink);
+}
+.cup-foot {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.2rem;
+}
+.cup-shout {
+  color: var(--card);
+  -webkit-text-stroke: 0.5rem var(--ink);
+  paint-order: stroke fill;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  text-align: center;
+  white-space: nowrap;
+}
+.cup-rays,
+.cup-rays svg {
+  position: absolute;
+  inset: 0;
+  opacity: 0.36;
+}
+.cup-bar {
+  box-sizing: border-box;
+  height: 0.8rem;
+  overflow: hidden;
+  border: 0.15rem solid var(--ink);
+  border-radius: 99rem;
+  background: #e6e1d3;
+}
+.cup-bar i {
+  display: block;
+  height: 100%;
+  background: var(--red);
+}
+.cup-car-picture {
+  display: block;
+  height: auto;
+}
+.place-1 {
+  background: var(--gold);
+}
+.place-2 {
+  background: var(--silver);
+}
+.place-3 {
+  background: var(--bronze);
+}
+.place-4 {
+  background: var(--card);
+}
+.cup-place {
+  flex: none;
+  box-sizing: border-box;
+  width: 2.3rem;
+  height: 2.3rem;
+  display: grid;
+  place-items: center;
+  border: 0.15rem solid var(--ink);
+  border-radius: 50%;
+  font-size: 1.15rem;
+  font-weight: 700;
 }
 
 /* ---------- Cups ---------- */
 
-.cup-cars {
+.cup-classes,
+.cup-switch {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.cup-car-row {
-  display: flex;
-  gap: 10px;
-  overflow-x: auto;
-  padding-bottom: 4px;
-}
-.cup-car-row .car-card {
-  flex: 0 0 150px;
-}
-.cup-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
-}
-.cup-card {
+  gap: 0.3rem;
+  box-sizing: border-box;
+  padding: 0.3rem;
+  border: var(--line);
+  border-radius: 1.1rem;
   background: var(--card);
-  border: 4px solid var(--ink);
-  border-radius: 24px;
-  box-shadow: 0 8px 0 var(--ink);
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
+  box-shadow: 0 0.25rem 0 var(--ink);
 }
-.cup-band {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 14px 22px;
-  color: var(--card);
+.cup-classes {
+  align-self: center;
+  width: 32rem;
+  margin-top: 0.4rem;
 }
-.cup-emblem {
-  flex: none;
-  width: 72px;
-  height: 72px;
-  border-radius: 50%;
-  background: var(--card);
-  border: 3px solid var(--ink);
-  display: grid;
-  place-items: center;
-}
-.cup-emblem svg {
-  width: 56px;
-  height: 56px;
-}
-.cup-band-text {
-  display: flex;
-  flex-direction: column;
-}
-.cup-band-number {
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-}
-.cup-band h3 {
-  margin: 0;
-  font-size: 32px;
-  line-height: 1.1;
-}
-.cup-band-tagline {
-  font-size: 15px;
-  font-weight: 500;
-}
-.cup-tracks {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  padding: 14px 22px 12px;
-}
-.cup-track {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-.cup-track figcaption {
-  border-radius: 8px;
-  padding: 2px 4px;
-  text-align: center;
-  font-size: 14px;
-  font-weight: 600;
-}
-.cup-levels {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 0 22px 20px;
-}
-.cup-level {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  padding: 8px 14px;
-  text-align: left;
-  border: 3px solid var(--ink);
-  border-radius: 16px;
-  background: #fff;
-  color: var(--ink);
-  box-shadow: 0 4px 0 var(--ink);
-  cursor: pointer;
-}
-.cup-level.fits {
-  border-color: var(--red);
-  box-shadow: 0 4px 0 var(--red);
-}
-.cup-level:disabled {
-  cursor: not-allowed;
-  box-shadow: 0 4px 0 #c9c6bd;
-  border-color: #c9c6bd;
-}
-.cup-level.locked {
-  background: #eceae3;
-  border: 3px dashed #8a8f9c;
-  box-shadow: none;
-  color: #5b6070;
-  cursor: default;
-}
-.cup-level.locked .cup-class {
-  background: #c9c6bd;
-  border-color: #8a8f9c;
-  color: #fff;
-}
-.cup-level-text {
+.cup-class-tab,
+.cup-switch button {
   flex: 1;
+  border: 0;
+  border-radius: 0.7rem;
+  background: transparent;
+}
+.cup-class-tab {
+  min-height: 2.6rem;
+  padding: 0.3rem 0.7rem;
   display: flex;
-  flex-direction: column;
-}
-.cup-level-text b {
-  font-size: 19px;
-}
-.cup-level-text small {
-  font-size: 14px;
-  color: var(--muted-ink);
-}
-.cup-level-lock svg {
-  width: 22px;
-  height: 22px;
-}
-.cup-level-trophy svg {
-  width: 34px;
-  height: 34px;
-}
-.cup-level-tag {
-  flex: none;
-  border-radius: 10px;
-  padding: 6px 12px;
-  font-size: 14px;
-  font-weight: 700;
-  background: #eceae3;
-  color: var(--muted-ink);
-}
-.cup-level-tag.enter {
-  background: var(--red);
-  color: #fff;
-  font-size: 16px;
-}
-.cup-foot {
-  text-align: center;
-}
-
-/* ---------- The draw ---------- */
-
-.cup-round-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.cup-round-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--card);
-  border: 3px solid var(--ink);
-  border-radius: 12px;
-  padding: 3px 12px 3px 3px;
-  font-size: 15px;
-  font-weight: 600;
-  opacity: 0.8;
-}
-.cup-round-chip.current {
-  opacity: 1;
-  box-shadow: 0 3px 0 var(--ink);
-}
-.cup-field {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-}
-.cup-driver {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 14px;
-  background: var(--card);
-  border: 4px solid var(--ink);
-  border-radius: 20px;
-  box-shadow: 0 6px 0 var(--ink);
-}
-.cup-driver.you {
-  background: #fff4c2;
-  border-color: var(--red);
-}
-.cup-driver-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.cup-seed {
-  background: var(--ink);
-  color: var(--card);
-  border-radius: 8px;
-  padding: 1px 9px;
-  font-size: 14px;
-  font-weight: 700;
-  text-transform: uppercase;
-}
-.cup-driver-paint,
-.cup-side-paint {
-  position: relative;
-  border: 3px solid var(--ink);
-  border-radius: 12px;
-  display: grid;
-  place-items: center;
-  padding: 4px 8px;
-}
-.cup-driver-paint .car-art {
-  max-width: 130px;
-}
-.cup-driver-name {
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.1;
-}
-.cup-driver-car,
-.cup-driver-skill {
-  font-size: 14px;
-  color: var(--muted-ink);
-  font-weight: 500;
-}
-.cup-foot-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-.cup-foot-text {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 500;
-}
-
-/* ---------- Bracket ---------- */
-
-.cup-through {
-  background: #4f9a5a;
-  color: #fff;
-  border: 3px solid var(--ink);
-  border-radius: 12px;
-  padding: 6px 14px;
-  font-weight: 700;
-}
-.cup-bracket {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
-  gap: 24px;
-}
-.cup-columns {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
-}
-.cup-col {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.cup-col-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 15px;
-  font-weight: 700;
-}
-.cup-col-head .cup-thumb.small {
-  width: 58px;
-}
-.cup-col-matches {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-around;
-  gap: 12px;
-}
-.cup-match {
-  background: var(--card);
-  border: 3px solid var(--ink);
-  border-radius: 14px;
-  box-shadow: 0 4px 0 var(--ink);
-  overflow: hidden;
-  font-size: 15px;
-}
-.cup-match.mine {
-  border-color: var(--red);
-}
-.cup-match.waiting {
-  border-style: dashed;
-  border-color: #8a8f9c;
-  box-shadow: none;
-  color: #5b6070;
-  text-align: center;
-  padding: 12px;
-}
-.cup-match-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 6px 12px;
-  font-weight: 600;
-}
-.cup-match-row + .cup-match-row {
-  border-top: 2px dashed #d9d5ca;
-}
-.cup-match-row.win {
-  background: #e7f3df;
-  font-weight: 700;
-}
-.cup-match-row.lose {
-  color: #6b7080;
-  text-decoration: line-through;
-}
-.cup-match-row .time {
-  font-variant-numeric: tabular-nums;
-}
-.cup-match-note {
-  padding: 2px 12px 8px;
-  font-size: 13px;
-  font-weight: 700;
-  color: #a33a2f;
-  text-transform: uppercase;
-}
-.cup-col-trophy {
-  display: grid;
-  place-items: center;
-}
-.cup-col-trophy svg {
-  width: 72px;
-  height: 72px;
-}
-.cup-placing,
-.cup-standing {
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 8px;
-  border-radius: 10px;
-  font-size: 16px;
-}
-.cup-placing {
-  border-bottom: 2px solid #eceae3;
-}
-.cup-placing .lap,
-.cup-standing .how {
-  font-size: 14px;
-  color: var(--muted-ink);
-}
-.cup-placing .pts,
-.cup-standing .pts {
-  font-weight: 700;
-  font-size: 14px;
-}
-.cup-standing.you {
-  background: #fff4c2;
-  font-weight: 700;
-}
-.cup-scale {
-  margin: auto 0 0;
-  font-size: 14px;
-  color: var(--muted-ink);
-}
-
-/* ---------- Round intro ---------- */
-
-.cup-versus {
-  display: flex;
-  align-items: center;
-  gap: 28px;
-}
-.cup-side {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 20px;
-  background: var(--card);
-  border: 4px solid var(--ink);
-  border-radius: 24px;
-  box-shadow: 0 8px 0 var(--ink);
-}
-.cup-side.you {
-  background: #fff4c2;
-  border-color: var(--red);
-}
-.cup-side-top {
-  display: flex;
-  justify-content: space-between;
-  font-weight: 600;
-}
-.cup-side-paint .car-art {
-  max-width: 220px;
-}
-.cup-side-name {
-  font-size: 30px;
-  font-weight: 700;
-  line-height: 1.1;
-}
-.cup-side-car {
-  font-size: 17px;
-}
-.cup-side-path {
-  font-size: 15px;
-  color: var(--muted-ink);
-}
-.cup-vs {
-  flex: none;
-  width: 88px;
-  height: 88px;
-  border-radius: 50%;
-  background: var(--ink);
-  color: #ffd23f;
-  display: grid;
-  place-items: center;
-  font-size: 34px;
-  font-weight: 700;
-}
-.cup-track-strip {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  background: var(--card);
-  border: 3px solid var(--ink);
-  border-radius: 18px;
-  padding: 12px 16px;
-}
-.cup-track-text {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.cup-track-text b {
-  font-size: 22px;
-}
-.cup-track-text span {
-  font-size: 15px;
-  color: var(--muted-ink);
-}
-.cup-race {
-  flex: none;
-  padding: 14px 44px;
-  font-size: 26px;
-  border: 4px solid var(--ink);
-  box-shadow: 0 5px 0 var(--ink);
-  text-transform: uppercase;
-}
-
-/* ---------- Knocked out ---------- */
-
-.cup-out {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-  gap: 28px;
-}
-.cup-out-main {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.cup-out-line {
-  margin: 6px 0 0;
-  font-size: 19px;
-  font-weight: 500;
-}
-.cup-out-card {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  padding: 20px;
-  background: var(--card);
-  border: 4px solid var(--ink);
-  border-radius: 22px;
-  box-shadow: 0 8px 0 var(--ink);
-}
-.cup-out-card .cup-stats {
-  flex: 1;
-}
-.cup-place-badge {
-  flex: none;
-  width: 116px;
-  height: 116px;
-  border-radius: 50%;
-  background: #e0864e;
-  border: 4px solid var(--ink);
-  color: #fff;
-  display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  line-height: 1;
-}
-.cup-place-badge b {
-  font-size: 44px;
-}
-.cup-place-badge span {
-  font-size: 15px;
-  font-weight: 600;
-}
-.cup-note {
-  margin: 0;
-  padding: 10px 14px;
-  background: #fff4c2;
-  border: 2px solid var(--ink);
-  border-radius: 12px;
-  font-size: 16px;
-}
-.cup-standings {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-/* ---------- Champion ---------- */
-
-.cup-champ-screen {
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 18px 24px 24px;
-  background: #ffd23f;
-  border: 4px solid var(--ink);
-  border-radius: 28px;
-  box-shadow: 0 8px 0 var(--ink);
-}
-.cup-confetti {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.cup-confetti span {
-  position: absolute;
-  width: 10px;
-  height: 20px;
-  border: 2px solid var(--ink);
-  border-radius: 2px;
-  transform: rotate(var(--turn));
-  animation: confetti-fall 0.9s ease-out backwards;
-}
-.cup-confetti span.dot {
-  width: 13px;
-  height: 13px;
-  border-radius: 50%;
-}
-@keyframes confetti-fall {
-  from {
-    transform: translateY(-120px) rotate(0deg);
-    opacity: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .cup-confetti span {
-    animation: none;
-  }
-}
-.cup-champ-screen > :not(.cup-confetti) {
-  position: relative;
-}
-.cup-shout.champion {
-  font-size: clamp(48px, 7vw, 76px);
-  -webkit-text-stroke: 3px var(--ink);
-  text-shadow: 0 7px 0 var(--ink);
-}
-.cup-champ {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 0.95fr);
-  gap: 24px;
-  align-items: stretch;
-}
-.cup-champ-left,
-.cup-champ-right {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.cup-road {
-  background: var(--card);
-  border: 4px solid var(--ink);
-  border-radius: 22px;
-  box-shadow: 0 8px 0 var(--ink);
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.cup-road h3 {
-  margin: 0;
-  font-size: 20px;
-}
-.cup-road-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 6px;
-  border-radius: 14px;
-  background: #f3f7ee;
-}
-.cup-road-row.final {
-  background: #fff4c2;
-}
-.cup-road-text {
-  display: flex;
-  flex-direction: column;
-  font-size: 14px;
-  color: var(--muted-ink);
-}
-.cup-road-text b {
-  font-size: 16px;
-  color: var(--ink);
-}
-.cup-road-text .won-by {
-  font-weight: 700;
-  color: #2f6b3a;
-}
-.cup-champ-left .cup-stat {
-  background: var(--card);
-  border: 3px solid var(--ink);
-}
-.cup-podium {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  min-height: 360px;
-}
-.cup-sunburst {
-  position: absolute;
-  left: 50%;
-  top: 0;
-  width: 360px;
-  height: 360px;
-  margin-left: -180px;
-  border-radius: 50%;
-  background: repeating-conic-gradient(#ffe485 0deg 9deg, #ffd23f 9deg 18deg);
-}
-.cup-big-trophy {
-  position: relative;
-}
-.cup-big-trophy svg {
-  display: block;
-  width: 170px;
-  height: 170px;
-}
-.cup-steps {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
-  padding-bottom: 12px;
-  border-bottom: 12px solid var(--ink);
-}
-.cup-step {
-  width: 120px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-}
-.cup-step.p1 {
-  width: 140px;
-}
-.cup-car-chip {
-  border: 3px solid var(--ink);
-  border-radius: 10px;
-  padding: 1px 10px;
-  font-weight: 700;
-  font-size: 17px;
-}
-.cup-step-name {
-  min-height: 2.2em;
-  display: flex;
-  align-items: flex-end;
-  text-align: center;
-  font-weight: 700;
-  font-size: 15px;
-  line-height: 1.1;
-}
-.cup-step.p1 .cup-step-name {
-  font-size: 20px;
-}
-.cup-step-block {
-  width: 100%;
-  display: grid;
-  place-items: center;
-  border: 4px solid var(--ink);
-  border-bottom: 0;
-  border-radius: 12px 12px 0 0;
-  font-weight: 700;
-  font-size: 36px;
-}
-.cup-step.p1 .cup-step-block {
-  height: 124px;
-  background: var(--red);
-  color: var(--card);
-  font-size: 54px;
-  -webkit-text-stroke: 2px var(--ink);
-}
-.cup-step.p2 .cup-step-block {
-  height: 88px;
-  background: #d9dde6;
-}
-.cup-step.p3 .cup-step-block {
-  height: 62px;
-  background: #e0a06e;
-}
-.cup-unlocked {
-  background: var(--ink);
-  color: var(--card);
-  border-radius: 22px;
-  padding: 14px 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  box-shadow: 0 8px 0 #7a5a00;
-}
-.cup-unlocked-label {
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #ffd23f;
-}
-.cup-unlocked-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.cup-unlocked-row b {
-  display: block;
-  font-size: 19px;
+  gap: 0.6rem;
+  text-align: left;
   line-height: 1.15;
 }
-.cup-unlocked-row small {
-  font-size: 14px;
-  opacity: 0.85;
+.cup-class-tab .cup-class {
+  width: 1.7rem;
+  height: 1.7rem;
+  font-size: 1rem;
 }
-.cup-unlocked-none {
-  margin: 0;
-  font-size: 15px;
-  opacity: 0.85;
+.cup-class-tab :is(b, small) {
+  display: block;
+  white-space: nowrap;
 }
-.cup-shelf {
-  background: var(--card);
-  border: 4px solid var(--ink);
-  border-radius: 22px;
-  box-shadow: 0 8px 0 var(--ink);
-  padding: 12px 16px;
+.cup-class-tab b {
+  font-size: 1rem;
+}
+.cup-class-tab small {
+  font-size: 0.72rem;
+}
+.cup-screen :is(.cup-class-tab, .cup-switch button)[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--card);
+}
+.cup-posters {
+  align-self: center;
+  display: flex;
+  gap: 2.2rem;
+  margin: 1.5rem 0;
+}
+.cup-poster {
+  box-sizing: border-box;
+  width: 25rem;
+  height: 20.5rem;
+  padding: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  border: var(--line);
+  border-radius: 1.4rem;
+  background: var(--card);
+  box-shadow: 0 0.35rem 0 var(--ink);
+  transition:
+    transform 0.18s,
+    box-shadow 0.18s;
 }
-.cup-shelf .cup-unlocked-label {
-  color: var(--ink);
+.cup-poster[aria-pressed='true'] {
+  transform: translateY(-0.3rem);
+  box-shadow:
+    0 0 0 0.35rem var(--red),
+    0 0.75rem 0 0.35rem var(--ink);
 }
-.cup-shelf-row {
+.cup-poster-top {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: 100%;
+  height: 9.8rem;
   display: flex;
-  justify-content: space-around;
+  align-items: center;
+  justify-content: center;
+  gap: 1.1rem;
+  overflow: hidden;
+  border-bottom: var(--line);
+  background: #3f8650;
+  color: var(--card);
 }
-.cup-shelf-slot {
+.cup-poster.carousel .cup-poster-top {
+  background: #b8602a;
+}
+.cup-poster .cup-emblem {
+  position: relative;
+  width: 6.6rem;
+  height: 6.6rem;
+  padding: 0.6rem;
+  border-width: 0.22rem;
+}
+.cup-poster-title {
+  position: relative;
+  width: 11.5rem;
+  text-align: left;
+}
+.cup-poster-title b {
+  display: block;
+  width: min-content;
+  font-size: 2.1rem;
+  line-height: 1;
+}
+.cup-poster-title small {
+  display: block;
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.cup-poster-tracks {
+  box-sizing: border-box;
+  width: 100%;
+  display: flex;
+  gap: 0.6rem;
+  padding: 0.8rem 1rem 0;
+}
+.cup-poster-track {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.cup-thumb {
+  display: block;
+  box-sizing: border-box;
+  border: 0.15rem solid var(--ink);
+  border-radius: 0.6rem;
+  object-fit: cover;
+}
+.cup-poster .cup-thumb {
+  width: 100%;
+  height: 4.2rem;
+  margin-bottom: 0.25rem;
+}
+.cup-poster-status {
+  align-self: stretch;
+  margin: auto 1rem 0.8rem;
+  min-height: 2.6rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.7rem;
+  background: #f0ede3;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+.cup-poster.locked .cup-poster-tracks {
+  opacity: 0.55;
+}
+.cup-select .cup-foot {
+  justify-content: center;
+}
+.cup-select .cup-cta,
+.cup-locked {
+  min-width: 16rem;
+}
+.cup-locked {
+  box-sizing: border-box;
+  min-height: 3.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 0.2rem dashed var(--muted);
+  border-radius: 1rem;
+  background: #e2dfd6;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* ---------- Choose your car ---------- */
+
+.cup-car-main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  gap: 1.4rem;
+}
+.cup-stage-row {
+  flex: 1;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+}
+.cup-stage {
+  flex: 1;
+  align-self: stretch;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.cup-stage:active {
+  cursor: grabbing;
+}
+.cup-stage-row .round-btn {
+  width: 3rem;
+  height: 3rem;
+  padding: 0.7rem;
+}
+.cup-car-panel {
+  flex: none;
+  width: 19rem;
+  padding: 1rem 1.2rem 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+.cup-car-panel h3 {
+  font-size: 1.7rem;
+  line-height: 1.1;
+}
+.cup-rating {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+.cup-stat-name {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.2rem;
+  font-weight: 600;
+}
+.cup-car-note {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.cup-strip {
+  display: flex;
+  gap: 0.7rem;
+}
+.cup-strip-car {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 5.8rem;
+  padding: 0.3rem 0.4rem;
   display: flex;
   flex-direction: column;
   align-items: center;
-  font-size: 15px;
+  justify-content: space-between;
+  border: var(--line);
+  border-radius: 0.9rem;
+  background: var(--card);
+  box-shadow: 0 0.25rem 0 var(--ink);
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
 }
-.cup-shelf-cup svg {
-  width: 44px;
-  height: 44px;
+.cup-strip-car .cup-car-picture {
+  max-width: 100%;
+  height: 3.1rem;
+  object-fit: contain;
 }
-.cup-shelf-slot small {
-  font-size: 13px;
+.cup-strip-car[aria-pressed='true'] {
+  background: #ffe9a8;
+  box-shadow: 0 0 0 0.25rem var(--red);
+}
+.cup-strip-car.not-owned .cup-car-picture {
+  opacity: 0.6;
+}
+.cup-strip-car.cup-strip-car:disabled {
+  border: 0.15rem dashed var(--muted);
+  background: #ebe8de;
+  box-shadow: none;
+  color: var(--muted);
+  font-size: 0.8rem;
+  cursor: not-allowed;
+}
+.cup-strip-car:disabled .cup-car-picture {
+  opacity: 0.5;
+  filter: grayscale(1);
+}
+
+/* ---------- The drivers ---------- */
+
+.cup-grid {
+  display: flex;
+  gap: 1.1rem;
+  margin: 1.5rem 0 1.3rem;
+}
+.cup-driver {
+  flex: 1;
+  min-width: 0;
+  height: 15.5rem;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.cup-driver.you {
+  box-shadow:
+    0 0 0 0.3rem var(--red),
+    0 0.65rem 0 0.3rem var(--ink);
+}
+.cup-driver-top {
+  position: relative;
+  flex: none;
+  height: 7.9rem;
+  overflow: hidden;
+  border-bottom: var(--line);
+  /* The driver's color, washed out so the car stands clear of it. */
+  background: linear-gradient(rgb(255 253 247 / 68%) 0 0) var(--paint);
+}
+.cup-driver-top .cup-car-picture {
+  position: absolute;
+  left: 50%;
+  bottom: 0.5rem;
+  width: 12rem;
+  margin-left: -6rem;
+}
+.cup-number {
+  position: absolute;
+  left: 0.6rem;
+  top: 0.6rem;
+  min-width: 2.3rem;
+  box-sizing: border-box;
+  padding: 0.05rem 0.4rem;
+  border: 0.15rem solid var(--ink);
+  border-radius: 0.45rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-align: center;
+}
+.cup-driver-text {
+  flex: 1;
+  padding: 0.7rem 0.8rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.cup-driver-text h3 {
+  font-size: 1.25rem;
+  line-height: 1.1;
+}
+.cup-driver-text p {
+  color: var(--muted);
+  font-size: 0.8rem;
   font-weight: 600;
-  color: var(--muted-ink);
 }
-.cup-shelf-slot small.new {
-  color: #c0392b;
+.cup-driver-style {
+  margin-top: auto;
+  min-height: 1.4rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
-.cup-finishing {
+.cup-style,
+.cup-lane {
+  padding: 0.1rem 0.6rem;
+  border-radius: 99rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.cup-lane {
+  background: var(--ink);
+  color: var(--card);
+}
+.cup-style.steady {
+  background: #d5ecd0;
+  color: #24592f;
+}
+.cup-style.balanced {
+  background: #d8e8fb;
+  color: #1f4f86;
+}
+.cup-style.aggressive {
+  background: #ffdcd6;
+  color: #9c2519;
+}
+.cup-stars {
+  color: #b65a1f;
+  letter-spacing: 0.08rem;
+}
+.cup-route {
+  margin: auto 0 1.3rem;
+  padding: 0.7rem 1.1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+.cup-route .cup-icon {
+  color: var(--muted);
+}
+.cup-leg {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  line-height: 1.15;
+}
+.cup-leg .cup-thumb {
+  flex: none;
+  width: 5.2rem;
+  height: 3.5rem;
+}
+.cup-leg :is(small, b) {
+  display: block;
+}
+.cup-leg small {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.cup-leg b {
+  font-size: 0.95rem;
+}
+.cup-pays,
+.cup-pay {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+.cup-pay {
+  gap: 0.35rem;
+}
+.cup-pay b {
+  padding: 0 0.4rem;
+  border: 0.1rem solid var(--ink);
+  border-radius: 0.4rem;
+}
+.cup-drivers .cup-cta {
+  min-width: 15rem;
+}
+
+/* ---------- After a race ---------- */
+
+.cup-post-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.cup-post-left,
+.cup-post-right {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.cup-post-right {
+  justify-content: flex-end;
+}
+.cup-switch {
+  width: 20rem;
+}
+.cup-switch button {
+  min-height: 2.2rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.cup-pips span {
+  box-sizing: border-box;
+  width: 1.6rem;
+  height: 1.6rem;
+  display: grid;
+  place-items: center;
+  border: 0.15rem solid var(--ink);
+  border-radius: 50%;
+  font-size: 0.8rem;
+}
+.cup-pips span.done {
+  background: var(--b);
+}
+.cup-pips .cup-icon {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+.cup-view {
+  flex: 1;
+  margin-top: 1.2rem;
+  display: flex;
+}
+.cup-row {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  border-radius: 0.9rem;
+  background: #f0ede3;
+}
+.cup-row.you {
+  border: 0.15rem solid var(--ink);
+  background: #ffe9a8;
+}
+.cup-row-name {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+/* This race */
+.cup-race-view {
+  flex-direction: column;
+  gap: 1rem;
+}
+.cup-race-main {
+  flex: 1;
+  display: flex;
+  gap: 1.6rem;
+}
+.cup-race-you {
+  flex: none;
+  width: 25rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.cup-race-hero {
+  position: relative;
+  height: 17.2rem;
+}
+.cup-race-hero .cup-shout {
+  font-size: 9.5rem;
+}
+.cup-race-hero .cup-car-picture {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 17.5rem;
+  margin-left: -8.75rem;
+}
+.cup-race-gain {
+  position: absolute;
+  right: 0.4rem;
+  top: 1.2rem;
+  transform: rotate(8deg);
+  padding: 0.1rem 0.7rem 0.3rem;
+  border: var(--line);
+  border-radius: 0.8rem;
+  background: var(--gold);
+  box-shadow: 0 0.25rem 0 var(--ink);
+  font-size: 1.6rem;
+  line-height: 1.2;
+}
+.cup-tiles {
+  display: flex;
+  gap: 0.6rem;
+}
+.cup-tile {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0.4rem 0.7rem 0.5rem;
+  border: var(--line);
+  border-radius: 0.9rem;
+  background: var(--card);
+  box-shadow: 0 0.25rem 0 var(--ink);
+}
+.cup-tile > * {
+  display: block;
+}
+.cup-tile small {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.cup-tile b {
+  font-size: 1.5rem;
+  line-height: 1.1;
+}
+.cup-tile i {
+  min-height: 1rem;
+  color: #24692f;
+  font-size: 0.75rem;
+  font-style: normal;
+  font-weight: 600;
+}
+.cup-order {
+  flex: 1;
+  min-width: 0;
+  padding: 0.9rem 1rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.cup-order-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.cup-order-head h3 {
+  font-size: 1.4rem;
+  line-height: 1.15;
+}
+.cup-order-head span {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.cup-result {
+  flex: 1;
+  gap: 0.8rem;
+  padding: 0 0.9rem;
+}
+.cup-result .cup-car-picture {
+  flex: none;
+  width: 5.2rem;
+}
+.cup-result .cup-row-name {
+  font-size: 1.1rem;
+}
+.cup-row-time {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.cup-result .cup-row-points {
+  width: 3.4rem;
+  font-size: 1.4rem;
+  text-align: right;
+}
+.cup-countdown {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  white-space: nowrap;
+}
+.cup-countdown .cup-bar {
+  flex: 1;
+  background: var(--card);
+}
+.cup-countdown .cup-bar i {
+  background: var(--gold);
+  animation: cup-fill linear both;
+}
+/* Turned back by hand: nothing is coming by itself any more. */
+.cup-race-view.held .cup-countdown {
+  visibility: hidden;
+}
+@keyframes cup-fill {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+.cup-race-view .cup-cta {
+  min-width: 13rem;
+}
+
+/* Cup standings */
+.cup-table-view {
+  gap: 1.4rem;
+}
+.cup-table-panel {
+  --row-step: 5.3rem;
+  flex: 1;
+  min-width: 0;
+  padding: 1rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+}
+.cup-table-head {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  line-height: 1.15;
+}
+.cup-table-head .cup-emblem {
+  width: 2.9rem;
+  height: 2.9rem;
+}
+.cup-table-head h3 {
+  font-size: 1.5rem;
+}
+.cup-table-head small {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.cup-table-labels {
+  display: flex;
+  gap: 0.7rem;
+  padding: 0.7rem 0.8rem 0.4rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.cup-row-race {
+  flex: none;
+  width: 2.9rem;
+  text-align: center;
+}
+.cup-table-view .cup-row-points {
+  flex: none;
+  width: 3.4rem;
+  text-align: right;
+}
+.cup-table {
+  position: relative;
+  height: calc(var(--row-step) * 4 - 0.4rem);
+}
+.cup-standing {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--row-step) - 0.4rem);
+  gap: 0.7rem;
+  padding: 0 0.8rem;
+  transform: translateY(calc(var(--row, 0) * var(--row-step)));
+  transition: transform 0.6s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+.cup-standing.you {
+  z-index: 1;
+}
+.cup-row-rank {
+  flex: none;
+  width: 1.2rem;
+  font-size: 1.6rem;
+  text-align: center;
+}
+.cup-row-move {
+  flex: none;
+  width: 1.1rem;
+  color: #24692f;
+  opacity: 0;
+  transition: opacity 0.3s 0.3s;
+}
+.cup-row-move.down {
+  color: #b8291d;
+}
+.cup-row-move .cup-icon {
+  width: 100%;
+  height: 1.1rem;
+}
+.settled .cup-row-move {
+  opacity: 1;
+}
+.cup-standing .cup-car-picture {
+  flex: none;
+  width: 4.8rem;
+}
+.cup-standing .cup-row-name {
+  font-size: 1.1rem;
+}
+.cup-standing .cup-row-race {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.cup-standing .cup-row-points {
+  font-size: 1.8rem;
+}
+.cup-next-side {
+  flex: none;
+  width: 19rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+}
+.cup-next {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.cup-next-picture {
+  position: relative;
+  flex: 1;
+  min-height: 8rem;
+  border-bottom: var(--line);
+}
+.cup-next-picture .cup-thumb {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+.cup-next-picture span {
+  position: absolute;
+  left: 0.7rem;
+  top: 0.7rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 0.5rem;
+  background: var(--ink);
+  color: var(--card);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.cup-next.done .cup-next-picture {
+  display: grid;
+  place-items: center;
+  background: #ffe9a8;
+}
+.cup-next.done .cup-emblem {
+  width: 9rem;
+  height: 9rem;
+  padding: 0.8rem;
+  border-width: 0.22rem;
+}
+.cup-next-text {
+  padding: 0.8rem 1rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.cup-next-text h3 {
+  font-size: 1.35rem;
+  line-height: 1.1;
+}
+.cup-next-text p {
+  /* Room for two lines, so nothing moves when the line appears. */
+  min-height: 2.6em;
+  font-weight: 600;
+  transition: opacity 0.3s;
+}
+.cup-next-text .waiting {
+  opacity: 0;
+}
+.cup-next-side .cup-cta {
+  min-height: 3.8rem;
+  font-size: 1.5rem;
+}
+
+/* ---------- The end ---------- */
+
+.cup-end-main {
+  flex: 1;
+  display: flex;
+  gap: 1.8rem;
+}
+.cup-end-left {
+  position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 16px;
 }
-
-/* ---------- Narrower screens ---------- */
-
-@media (max-width: 1100px) {
-  .cup-bracket,
-  .cup-out,
-  .cup-champ {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .cup-field {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.cup-end-left .cup-shout {
+  margin-top: 0.4rem;
+  font-size: 4.4rem;
 }
-@media (max-width: 760px) {
-  .cup-grid,
-  .cup-columns {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .cup-versus {
-    flex-direction: column;
-    gap: 12px;
-  }
-  .cup-vs {
-    width: 60px;
-    height: 60px;
-    font-size: 24px;
-  }
-  .cup-track-strip {
-    flex-wrap: wrap;
-  }
-  .cup-race {
-    width: 100%;
-  }
-  .cup-out-card {
-    flex-direction: column;
-  }
-  .cup-stats.three {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    width: 100%;
-  }
-  .cup-band h3 {
-    font-size: 26px;
-  }
-  .cup-emblem {
-    width: 58px;
-    height: 58px;
-  }
-  .cup-emblem svg {
-    width: 44px;
-    height: 44px;
-  }
-  .cup-level-tag {
-    font-size: 12px;
-    padding: 4px 8px;
-  }
-}
-
-/* How a rival drives: a small coloured tag beside their stars. */
-.cup-style {
-  display: inline-block;
-  padding: 1px 6px;
-  border-radius: 999px;
-  font-size: 0.72em;
+.cup-end-left .cup-note {
+  margin-top: 0.6rem;
+  padding: 0.35rem 1rem;
+  font-size: 1rem;
   font-weight: 700;
-  letter-spacing: 0.02em;
-  vertical-align: middle;
+}
+.cup-big-trophy {
+  width: 5.6rem;
+  height: 5.6rem;
+  margin: 0.5rem 0 -0.3rem;
+}
+.cup-podium {
+  margin: auto 0 calc(-1.4rem - env(safe-area-inset-bottom));
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.cup-step {
+  width: 10rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.cup-step .cup-car-picture {
+  position: relative;
+  z-index: 1;
+  width: 9.4rem;
+  margin-bottom: -0.6rem;
+}
+.cup-step-block {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.8rem 0.3rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: var(--line);
+  border-bottom: 0;
+  border-radius: 0.8rem 0.8rem 0 0;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+}
+.cup-step-block b {
+  font-size: 2.2rem;
+  line-height: 1;
+}
+.step-1 .cup-step-block {
+  height: 10rem;
+}
+.step-2 .cup-step-block {
+  height: 7.4rem;
+  margin-right: -0.2rem;
+}
+.step-3 .cup-step-block {
+  height: 5.5rem;
+  margin-left: -0.2rem;
+}
+.cup-end-right {
+  flex: none;
+  width: 24rem;
+  margin-top: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+}
+.cup-final {
+  flex: 1;
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.cup-final h3 {
+  font-size: 1.3rem;
+  line-height: 1.15;
+}
+.cup-final-row {
+  min-height: 3.1rem;
+  gap: 0.7rem;
+  padding: 0 0.7rem;
+}
+.cup-final-row .cup-place {
+  width: 1.9rem;
+  height: 1.9rem;
+  font-size: 0.95rem;
+}
+.cup-final-row .cup-row-name {
+  font-size: 1.05rem;
+}
+.cup-row-sum {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
   white-space: nowrap;
 }
-.cup-style.steady {
-  background: #d8efe0;
-  color: #1f6b3a;
+.cup-final-row .cup-row-points {
+  width: 2.2rem;
+  font-size: 1.3rem;
+  text-align: right;
 }
-.cup-style.balanced {
-  background: #e4e7ef;
-  color: #3d4660;
+.cup-rewards {
+  margin-top: auto;
+  padding-top: 0.4rem;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
 }
-.cup-style.aggressive {
-  background: #fbe0d6;
-  color: #a13a14;
+.cup-reward {
+  padding: 0.45rem 0.7rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 0.8rem;
+  background: #fff3c4;
+  line-height: 1.15;
+}
+.cup-reward:is(.trophy-2, .trophy-3) {
+  background: #e8ebf0;
+}
+.cup-reward :is(b, small) {
+  display: block;
+}
+.cup-reward small {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.cup-reward .coin,
+.cup-reward .cup-class,
+.cup-reward .cup-emblem,
+.cup-reward .cup-reward-count {
+  flex: none;
+  width: 1.7rem;
+  height: 1.7rem;
+}
+.cup-reward .coin,
+.cup-reward .cup-reward-count {
+  box-sizing: border-box;
+}
+.cup-reward .cup-reward-count {
+  display: grid;
+  place-items: center;
+  border-radius: 0.35rem;
+  background: var(--ink);
+  color: var(--card);
+}
+.cup-end-buttons {
+  display: flex;
+  gap: 0.7rem;
+}
+.cup-end-buttons .cup-cta {
+  flex: 1.4;
+  padding-inline: 0.6rem;
+  font-size: 1.2rem;
+}
+.cup-end-buttons .plain {
+  flex: 1;
+  font-size: 1.1rem;
+}
+.cup-screen > .cup-confetti {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.cup-confetti i {
+  position: absolute;
+  top: -1.5rem;
+  width: 0.6rem;
+  height: 0.9rem;
+  border-radius: 0.1rem;
+  animation: cup-confetti linear infinite;
+}
+.cup-confetti i:nth-child(3n) {
+  height: 0.45rem;
+}
+@keyframes cup-confetti {
+  to {
+    transform: translate(2rem, calc(100dvh + 3rem)) rotate(720deg);
+  }
+}
+
+/* ---------- Tall windows: one column ---------- */
+
+@media (max-aspect-ratio: 1 / 1) {
+  html.cup-screens {
+    font-size: clamp(16px, min(100vw / 19.5, 100dvh / 40), 32px);
+  }
+  .cup-screen {
+    padding: calc(env(safe-area-inset-top) + 0.9rem) calc(env(safe-area-inset-right) + 0.9rem)
+      calc(env(safe-area-inset-bottom) + 1.1rem) calc(env(safe-area-inset-left) + 0.9rem);
+  }
+  .cup-head {
+    gap: 0.5rem;
+  }
+  .cup-head .cup-chip {
+    display: none;
+  }
+  .cup-screen .round-btn {
+    width: 2.3rem;
+    height: 2.3rem;
+    padding: 0.5rem;
+  }
+  .cup-badge {
+    padding: 0.1rem 0.7rem 0.2rem;
+    font-size: 1.15rem;
+  }
+  .cup-screen .coin-badge,
+  .cup-chip {
+    min-height: 1.9rem;
+    padding: 0.1rem 0.6rem 0.1rem 0.35rem;
+    font-size: 0.8rem;
+  }
+  .cup-foot {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.7rem;
+  }
+  .cup-cta {
+    font-size: 1.2rem;
+  }
+
+  .cup-classes {
+    width: 100%;
+    margin-top: 0.9rem;
+  }
+  .cup-class-tab {
+    padding: 0.3rem;
+    gap: 0.4rem;
+    min-height: 2.3rem;
+  }
+  .cup-class-tab .cup-class {
+    width: 1.4rem;
+    height: 1.4rem;
+    font-size: 0.8rem;
+  }
+  .cup-class-tab b {
+    font-size: 0.85rem;
+  }
+  .cup-class-tab small {
+    display: none;
+  }
+  .cup-posters {
+    align-self: stretch;
+    flex-direction: column;
+    gap: 1.3rem;
+    margin: 1.4rem 0 1.2rem;
+  }
+  .cup-poster {
+    width: 100%;
+    height: auto;
+  }
+  .cup-poster-top {
+    height: 5.6rem;
+    gap: 0.8rem;
+  }
+  .cup-poster .cup-emblem {
+    width: 4.2rem;
+    height: 4.2rem;
+    padding: 0.4rem;
+  }
+  .cup-poster-title {
+    width: auto;
+  }
+  .cup-poster-title b {
+    font-size: 1.5rem;
+  }
+  .cup-poster-title small {
+    display: none;
+  }
+  .cup-poster-tracks {
+    gap: 0.4rem;
+    padding: 0.6rem 0.6rem 0;
+  }
+  .cup-poster .cup-thumb {
+    height: 2.9rem;
+    margin-bottom: 0.1rem;
+  }
+  .cup-poster-status {
+    margin: 0.4rem 0.6rem 0.6rem;
+    min-height: 2rem;
+    font-size: 0.85rem;
+  }
+  .cup-select .cup-note {
+    text-align: center;
+    font-size: 0.8rem;
+    padding: 0.4rem;
+  }
+
+  .cup-car-main {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.8rem;
+  }
+  .cup-stage-row {
+    min-height: 10rem;
+    gap: 0;
+  }
+  .cup-stage-row .round-btn {
+    width: 2.4rem;
+    height: 2.4rem;
+    padding: 0.5rem;
+  }
+  .cup-car-panel {
+    width: auto;
+    padding: 0.7rem 0.9rem 0.9rem;
+    gap: 0.45rem;
+  }
+  .cup-car-panel h3 {
+    font-size: 1.3rem;
+  }
+  .cup-strip {
+    margin-top: 1.1rem;
+  }
+  .cup-strip-car {
+    height: 5rem;
+    font-size: 0.8rem;
+  }
+  .cup-strip-car .cup-car-picture {
+    height: 2.6rem;
+  }
+  /* No room for cars that can't enter. */
+  .cup-strip-car:disabled {
+    display: none;
+  }
+
+  .cup-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem 0.8rem;
+    margin: 1.2rem 0;
+  }
+  .cup-driver {
+    height: 11.6rem;
+  }
+  .cup-driver-top {
+    height: 5.2rem;
+  }
+  .cup-driver-top .cup-car-picture {
+    bottom: 0.25rem;
+    width: 7.8rem;
+    margin-left: -3.9rem;
+  }
+  .cup-number {
+    left: 0.35rem;
+    top: 0.35rem;
+    min-width: 0;
+    font-size: 0.7rem;
+  }
+  .cup-driver-text {
+    padding: 0.4rem 0.5rem 0.5rem;
+    gap: 0.1rem;
+  }
+  .cup-driver-text h3 {
+    font-size: 1rem;
+  }
+  .cup-driver-text p {
+    font-size: 0.72rem;
+    line-height: 1.2;
+  }
+  .cup-driver-style {
+    flex-wrap: wrap;
+  }
+  .cup-style,
+  .cup-lane {
+    padding: 0.05rem 0.45rem;
+    font-size: 0.7rem;
+  }
+  .cup-stars {
+    letter-spacing: 0;
+    font-size: 0.75rem;
+  }
+  .cup-route {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.4rem;
+    margin: 0 0 1.1rem;
+    padding: 0.6rem 0.7rem;
+  }
+  .cup-route .cup-icon {
+    display: none;
+  }
+  .cup-leg .cup-thumb {
+    width: 4rem;
+    height: 2.5rem;
+  }
+  .cup-pays {
+    justify-content: space-between;
+    gap: 0.4rem;
+    padding: 0.5rem 0.7rem;
+    font-size: 0.8rem;
+  }
+  .cup-pays > b {
+    display: none;
+  }
+
+  .cup-post-top {
+    gap: 0.6rem;
+  }
+  .cup-post-left {
+    flex: none;
+  }
+  .cup-post-left .cup-chip,
+  .cup-post-right {
+    display: none;
+  }
+  .cup-switch {
+    flex: 1;
+    width: auto;
+  }
+  .cup-switch button {
+    min-height: 2.1rem;
+    padding: 0;
+    font-size: 0.88rem;
+  }
+  .cup-view {
+    margin-top: 0.8rem;
+  }
+  .cup-race-main {
+    flex: none;
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+  .cup-race-you {
+    width: auto;
+    gap: 0.6rem;
+  }
+  .cup-race-hero {
+    height: 10.4rem;
+  }
+  .cup-race-hero .cup-shout {
+    font-size: 5.8rem;
+  }
+  .cup-race-hero .cup-car-picture {
+    width: 11.4rem;
+    margin-left: -5.7rem;
+  }
+  .cup-race-gain {
+    right: 0;
+    top: 0.6rem;
+    font-size: 1.1rem;
+  }
+  .cup-tiles {
+    gap: 0.4rem;
+  }
+  .cup-tile {
+    padding: 0.3rem 0.5rem;
+  }
+  .cup-tile small {
+    font-size: 0.75rem;
+  }
+  .cup-tile b {
+    font-size: 1.1rem;
+  }
+  .cup-order {
+    flex: none;
+    padding: 0.5rem;
+    gap: 0.25rem;
+  }
+  .cup-order-head {
+    padding: 0 0.3rem;
+  }
+  .cup-order-head h3 {
+    font-size: 1rem;
+  }
+  .cup-order-head span {
+    font-size: 0.75rem;
+  }
+  .cup-result {
+    flex: none;
+    height: 2.7rem;
+    gap: 0.5rem;
+    padding: 0 0.5rem;
+  }
+  .cup-place {
+    width: 1.7rem;
+    height: 1.7rem;
+    font-size: 0.85rem;
+  }
+  .cup-result .cup-car-picture {
+    width: 3.1rem;
+  }
+  .cup-result .cup-row-name,
+  .cup-row-time {
+    font-size: 0.85rem;
+  }
+  .cup-result .cup-row-points {
+    width: 2rem;
+    font-size: 1.1rem;
+  }
+  .cup-countdown {
+    padding: 0.35rem 0.7rem;
+    font-size: 0.8rem;
+  }
+
+  .cup-table-view {
+    flex-direction: column;
+    gap: 1.1rem;
+  }
+  .cup-table-panel {
+    --row-step: 3.75rem;
+    flex: none;
+    padding: 0.7rem 0.6rem;
+  }
+  .cup-table-head {
+    margin: 0 0.2rem 0.6rem;
+  }
+  .cup-table-head .cup-emblem {
+    width: 2.2rem;
+    height: 2.2rem;
+  }
+  .cup-table-head h3 {
+    font-size: 1.15rem;
+  }
+  .cup-table-head small {
+    font-size: 0.75rem;
+  }
+  .cup-table-labels,
+  .cup-standing .cup-row-race {
+    display: none;
+  }
+  .cup-standing {
+    gap: 0.4rem;
+    padding: 0 0.5rem;
+  }
+  .cup-row-rank {
+    width: 1rem;
+    font-size: 1.2rem;
+  }
+  .cup-row-move,
+  .cup-row-move .cup-icon {
+    width: 0.9rem;
+    height: 0.9rem;
+  }
+  .cup-standing .cup-car-picture {
+    width: 3.1rem;
+  }
+  .cup-standing .cup-row-name {
+    font-size: 0.9rem;
+  }
+  .cup-standing .cup-row-points {
+    width: 2.4rem;
+    font-size: 1.4rem;
+  }
+  .cup-next-side {
+    flex: 1;
+    width: auto;
+    gap: 1.1rem;
+  }
+  .cup-next {
+    flex: none;
+    flex-direction: row;
+    align-items: stretch;
+  }
+  .cup-next-picture {
+    flex: none;
+    width: 6.4rem;
+    min-height: 6.2rem;
+    border-right: var(--line);
+    border-bottom: 0;
+  }
+  .cup-next-picture span {
+    left: 0.3rem;
+    top: 0.3rem;
+    padding: 0.05rem 0.4rem;
+    font-size: 0.7rem;
+  }
+  .cup-next.done .cup-emblem {
+    width: 4.4rem;
+    height: 4.4rem;
+    padding: 0.4rem;
+  }
+  .cup-next-text {
+    flex: 1;
+    padding: 0.6rem 0.7rem;
+  }
+  .cup-next-text h3 {
+    font-size: 1rem;
+  }
+  .cup-next-text p {
+    min-height: 3.9em;
+    font-size: 0.8rem;
+  }
+  .cup-next-side .cup-cta {
+    margin-top: auto;
+    min-height: 3.1rem;
+    font-size: 1.3rem;
+  }
+
+  .cup-end .cup-head .cup-chip {
+    display: flex;
+  }
+  .cup-end-main {
+    flex-direction: column;
+    gap: 0;
+  }
+  .cup-end-left {
+    flex: none;
+  }
+  .cup-end-left .cup-shout {
+    margin-top: 0.9rem;
+    font-size: 3.4rem;
+  }
+  .cup-end-left .cup-note {
+    max-width: 100%;
+    font-size: 0.85rem;
+    text-align: center;
+  }
+  .cup-big-trophy {
+    width: 4.4rem;
+    height: 4.4rem;
+  }
+  .cup-podium {
+    margin: 0.5rem 0 0;
+    width: 100%;
+  }
+  .cup-step {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    font-size: 0.75rem;
+  }
+  .cup-step .cup-car-picture {
+    width: 5.8rem;
+    margin-bottom: -0.35rem;
+  }
+  .cup-step-block {
+    padding: 0.4rem 0.2rem;
+  }
+  .cup-step-block b {
+    font-size: 1.4rem;
+  }
+  .step-1 .cup-step-block {
+    height: 5.4rem;
+  }
+  .step-2 .cup-step-block {
+    height: 4.4rem;
+  }
+  .step-3 .cup-step-block {
+    height: 3.6rem;
+  }
+  .cup-end-right {
+    flex: 1;
+    width: auto;
+    margin-top: 0;
+    gap: 1.1rem;
+  }
+  .cup-final {
+    flex: none;
+    padding: 0.7rem;
+    gap: 0.3rem;
+  }
+  .cup-final h3 {
+    display: none;
+  }
+  .cup-final-row {
+    min-height: 2.3rem;
+    gap: 0.5rem;
+    padding: 0 0.5rem;
+  }
+  .cup-final-row .cup-place {
+    width: 1.6rem;
+    height: 1.6rem;
+    font-size: 0.8rem;
+  }
+  .cup-final-row .cup-row-name {
+    font-size: 0.9rem;
+  }
+  .cup-row-sum {
+    font-size: 0.72rem;
+  }
+  .cup-final-row .cup-row-points {
+    width: 1.6rem;
+    font-size: 1.1rem;
+  }
+  .cup-reward {
+    padding: 0.4rem 0.5rem;
+    font-size: 0.8rem;
+  }
+  .cup-end-buttons {
+    margin-top: auto;
+  }
+  .cup-end-buttons .cup-cta {
+    font-size: 1.05rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cup-standing,
+  .cup-poster,
+  .cup-row-move,
+  .cup-next-text p {
+    transition: none;
+  }
+  .cup-countdown .cup-bar i {
+    animation: none;
+    width: 100%;
+  }
+  .cup-screen > .cup-confetti {
+    display: none;
+  }
 }

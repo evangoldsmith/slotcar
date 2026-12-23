@@ -143,6 +143,13 @@ export function createMenus(
     document.body.classList.add('in-menu');
     panel.replaceChildren(...build());
     root.scrollTop = 0;
+    scaleFor(panel);
+  }
+
+  /** Cup screens are sized to the window through the page's font size (see cups.css). */
+  function scaleFor(shown: HTMLElement | null): void {
+    const isCup = shown?.querySelector('.cup-screen') != null;
+    document.documentElement.classList.toggle('cup-screens', isCup);
   }
 
   /** Redraws the current screen in place, keeping the scroll position. */
@@ -341,6 +348,7 @@ export function createMenus(
     hide() {
       screen = null;
       root.hidden = true;
+      scaleFor(null);
       document.body.classList.remove('in-menu');
     },
     get isOpen() {

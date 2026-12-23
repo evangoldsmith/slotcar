@@ -61,6 +61,21 @@ const clearBestLaps = (save: Json): Json => ({
   raceBests: {},
 });
 
+/**
+ * Version 7 to 8: cups went from eight drivers to four. A place from 1st to
+ * 4th still stands; anything lower becomes last.
+ */
+const shrinkCupField = (save: Json): Json => ({
+  ...save,
+  version: 8,
+  cups: Object.fromEntries(
+    Object.entries((save.cups ?? {}) as Json).map(([level, place]) => [
+      level,
+      typeof place === 'number' ? Math.min(place, 4) : place,
+    ]),
+  ),
+});
+
 const STEPS: Record<number, (save: Json) => Json> = {
   1: renameCars,
   2: addParts,
@@ -68,6 +83,7 @@ const STEPS: Record<number, (save: Json) => Json> = {
   4: addRaceBests,
   5: addCups,
   6: clearBestLaps,
+  7: shrinkCupField,
 };
 
 /**

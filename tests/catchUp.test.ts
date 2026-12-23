@@ -1,6 +1,6 @@
 // Cup catch-up: inside the dead zone the rival's pace is untouched; with the
 // player far behind it eases off, with the player far ahead it quickens, never
-// past the limits; and races without catch-up are unchanged.
+// past the limits. The race that uses it is in groupRace.test.ts.
 
 import { describe, expect, it } from 'vitest';
 import { createRivalDriver, updateCatchUp } from '../src/sim/ai';

@@ -14,7 +14,6 @@ import {
   createRivalDriver,
   rollRivalSkill,
   rivalWantsThrottle,
-  updateCatchUp,
   type Personality,
   type RivalDriver,
   type SpeedProfile,
@@ -28,7 +27,6 @@ import { createRng, deriveSeed, type Rng } from './rng';
 import {
   createStandings,
   finishOrder,
-  gapToRival,
   recordDeslot,
   recordLap,
   recordSplits,
@@ -81,8 +79,6 @@ export interface RaceOptions {
   rivalPersonality?: Personality;
   /** Chance per corner that the AI rival overcooks it (ai.ts), default 0. */
   rivalMistakeChance?: number;
-  /** True for cup races: the AI rival's pace follows the gap to the player (ai.ts updateCatchUp). */
-  rivalCatchUp?: boolean;
 }
 
 export interface RaceInput {
@@ -128,7 +124,6 @@ export function createRace({
   rivalExpertSlip,
   rivalPersonality = 'balanced',
   rivalMistakeChance = 0,
-  rivalCatchUp = false,
   track: definition,
   playerCar,
   rivalCar,
@@ -267,9 +262,6 @@ export function createRace({
       rival: rivalHuman && (input.rivalThrottle ?? false),
     };
     stepStart(held, events);
-    if (rivalDriver && rivalCatchUp && timing.started) {
-      updateCatchUp(rivalDriver, gapToRival(standings), SIM_STEP);
-    }
     const rivalThrottle = !rival
       ? false
       : rivalDriver

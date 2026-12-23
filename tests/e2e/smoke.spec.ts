@@ -458,7 +458,7 @@ test('parts are bought, fitted and kept per car', async ({ page }) => {
   await expect(garage.getByRole('button', { name: 'Buy the car first' })).toBeDisabled();
 
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('flatout.save') ?? '{}'));
-  expect(saved.version).toBe(7);
+  expect(saved.version).toBe(8);
   expect(saved.parts['civic-type-r']).toEqual({
     owned: ['street-tune'],
     fitted: { engine: 'street-tune' },

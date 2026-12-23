@@ -4,14 +4,14 @@
 // two players on one screen) on the track picked in the menu unless
 // `?track=` names another, a time trial on a race track's centre slot, or a
 // test drive on the demo circuit against your ghost, or a cup (see
-// ui/cup/cupFlow.ts), whose races hand their finish back to the cup. Race results and
+// ui/cup/cupFlow.ts), whose four-car races hand their finish back to the cup. Race results and
 // time-trial laps are handed to the progress store, which pays coins and
 // opens tracks. It holds no game logic itself.
 
 import type { Difficulty } from './sim/ai';
 import { startLoop } from './loop';
 import { DEMO_CAR_ID, GARAGE_CARS, getCar, STARTER_CAR_ID } from './sim/cars';
-import type { Build } from './sim/carStats';
+import type { Build, CarDefinition } from './sim/carStats';
 import { carWithBuild, sameBuild } from './sim/parts';
 import { createLapRecords, type LapRecords } from './sim/lapRecords';
 import type { RacerId } from './sim/timing';
@@ -19,6 +19,7 @@ import type { Race } from './sim/race';
 import type { TrackDefinition } from './sim/track';
 import { demoTrack } from './sim/tracks/demoTrack';
 import { findTrack, RACE_TRACKS } from './sim/tracks';
+import { createCarPortraits } from './render/carPortrait';
 import { createGarageScene } from './render/garageScene';
 import { graphicsProfile } from './render/graphics';
 import { createView } from './render/renderer';
@@ -34,7 +35,7 @@ import { preventTextSelection } from './ui/noSelect';
 import { createStartLightsView } from './ui/startLights';
 import { createButtons } from './ui/buttons';
 import { createGarage } from './ui/garage';
-import { createInput } from './ui/input';
+import { createInput, type PlayerCount } from './ui/input';
 import { createMenus, type Pick, type QuickRaceChoice, type TimeTrialChoice } from './ui/menus';
 import { createPaintStore, samePaint } from './ui/paints';
 import { clearSavedData, loadSettings, saveSettings } from './ui/settings';
@@ -44,7 +45,7 @@ import { debugAvailable, loadDebugSettings } from './debug/debugSettings';
 import { createSound } from './audio/sound';
 import { createSession, type Session, type SessionSetup, type Throttles } from './modes/session';
 import { peopleEntries, rivalEntries } from './modes/fourCar';
-import { createGroupSession } from './modes/groupSession';
+import { createGroupSession, type GroupSessionSetup } from './modes/groupSession';
 import { createCupFlow } from './ui/cup/cupFlow';
 import { createTestDriveGhost } from './modes/testDriveGhost';
 import { createProgress } from './progress/progress';
@@ -71,6 +72,7 @@ const lapRecords = createLapRecords();
 /** Time-trial ghosts per track, for this visit. */
 const trialRecords = new Map<string, LapRecords>();
 const garageScene = createGarageScene();
+const carPortrait = createCarPortraits(view.renderer);
 const titleScene = createTitleScene();
 const results = createResults({
   raceAgain: () => restart(),
@@ -139,27 +141,27 @@ function startSession(setup: Omit<SessionSetup, 'cameraName'>): void {
   session = createSession({ ...setup, cameraName }, deps);
 }
 
-/** Four cars on one track. It pays and saves nothing. */
+/** Starts a four-car session, keeping the current camera choice. */
+function startGroupSession(
+  setup: Omit<GroupSessionSetup, 'cameraName'>,
+  people: PlayerCount,
+): void {
+  const cameraName = session?.cameraName ?? settings.camera;
+  session?.dispose();
+  menus.hide();
+  input.setPlayers(people);
+  session = createGroupSession({ ...setup, cameraName }, { ...deps, groupHud });
+}
+
+/** A four-car quick race. It pays and saves nothing. */
 function startFourCarRace(choice: QuickRaceChoice): void {
   const player = fitted(choice.players[0]);
   const people = choice.fourCar === 'people';
   const track = raceTrackFor(choice.track);
-  const cameraName = session?.cameraName ?? settings.camera;
-  session?.dispose();
-  menus.hide();
-  input.setPlayers(people ? 4 : 1);
-  session = createGroupSession(
-    {
-      track,
-      player,
-      entries: people
-        ? peopleEntries(player.car, player.paint)
-        : rivalEntries(track, player.car, player.paint, choice.lane, choice.difficulty),
-      laps: raceLaps(choice.laps),
-      cameraName,
-    },
-    { ...deps, groupHud },
-  );
+  const entries = people
+    ? peopleEntries(player.car, player.paint)
+    : rivalEntries(track, player.car, player.paint, choice.lane, choice.difficulty);
+  startGroupSession({ track, player, entries, laps: raceLaps(choice.laps) }, people ? 4 : 1);
 }
 
 function startTestDrive(pick: Pick, build?: Build): void {
@@ -303,7 +305,7 @@ const menus = createMenus(GARAGE_CARS, RACE_TRACKS, paints, progress, {
   quickRace: (choice) => loadTrack(choice.track, () => startQuickRace(choice)),
   timeTrial: (choice) => loadTrack(choice.track, () => startTimeTrial(choice)),
   openCups: () => cupFlow.show(),
-  openGarage,
+  openGarage: () => openGarage(),
   openSettings: () => menus.showSettings(settings),
   openDebug: withDebug ? () => debug.open(() => menus.showTitle()) : undefined,
   isMuted: () => sound.muted,
@@ -342,24 +344,31 @@ const cupFlow = createCupFlow({
   cars: GARAGE_CARS,
   progress,
   fitted: (car) => fitted({ car, paint: paints.get(car) }),
+  portrait: ({ car, paint }) => carPortrait(car, paint),
+  turntable: {
+    setBackdrop: (url) => garageScene.setBackdrop(url),
+    showCar: ({ car, paint }) => garageScene.showCar(car, paint, car.build ?? {}),
+    turn: (radians) => garageScene.turnBy(radians),
+  },
+  sound: (name) => sound.ui(name),
   showScreen: (build, back) => menus.showScreen(build, back),
   showTitle,
+  openGarage,
   startRace(race) {
     loadTrack(race.track, () =>
-      startSession({
-        kind: 'race',
-        track: raceTrackFor(race.track),
-        player: race.player,
-        rival: race.rival,
-        laps: raceLaps(race.laps),
-        lane: 0,
-        rivalSkill: race.rivalSkill,
-        rivalPersonality: race.rivalPersonality,
-        rivalCatchUp: true,
-        onCupFinish: race.finish,
-      }),
+      startGroupSession(
+        {
+          track: raceTrackFor(race.track),
+          player: race.player,
+          entries: race.entries,
+          laps: raceLaps(race.laps),
+          onCupFinish: race.finish,
+        },
+        1,
+      ),
     );
   },
+  isRacing: (race) => session?.race === race,
   leaveRace() {
     pause.hide();
     session?.dispose();
@@ -368,14 +377,17 @@ const cupFlow = createCupFlow({
 });
 
 /**
- * The garage opens from the title, or from the test track it leads to; a
- * race or time trial has to be left for the menu first.
+ * The garage opens from the title or a cup's car screen, or from the test
+ * track it leads to; a race or time trial has to be left for the menu first.
+ * It shows `car` if given, else the one last driven.
  */
-function openGarage(): void {
+function openGarage(car?: CarDefinition): void {
   if (garage.isOpen || (session && session.kind !== 'testDrive')) return;
   input.clear();
   menus.hide();
-  garage.open(session?.player.car.id ?? lastQuickRace?.players[0].car.id ?? STARTER_CAR_ID);
+  garageScene.setBackdrop(null);
+  const last = session?.player.car ?? lastQuickRace?.players[0].car;
+  garage.open(car?.id ?? last?.id ?? STARTER_CAR_ID);
 }
 
 /**
@@ -481,7 +493,7 @@ function back(): void {
 
 const buttons = createButtons({
   openMenu: () => (results.isOpen ? showTitle() : pauseSession()),
-  openGarage,
+  openGarage: () => openGarage(),
   restart,
   cycleCamera,
   toggleSound() {
@@ -532,7 +544,7 @@ addEventListener('resize', () => {
   session?.snapCamera();
 });
 
-/** Draws whatever is up: the race, the frozen race behind the pause card, the garage or the title. */
+/** Draws whatever is up: the race, the frozen race behind the pause card, the garage, a cup's turntable or the title. */
 function drawFrame(dt: number, stepShare: number): void {
   if (session && driving()) {
     const held: Throttles = [
@@ -552,7 +564,11 @@ function drawFrame(dt: number, stepShare: number): void {
   sound.updateEngines([]);
   sound.setEcho(false);
   if (garage.isOpen) garageScene.render(view.renderer, dt, garage.freeArea());
-  else titleScene.render(view, dt, stepShare);
+  else if (cupFlow.isShowing) {
+    // Only the car screen shows anything behind it.
+    const stage = cupFlow.stage();
+    if (stage) garageScene.render(view.renderer, dt, stage);
+  } else titleScene.render(view, dt, stepShare);
 }
 
 startLoop({
@@ -565,7 +581,7 @@ startLoop({
     ] as const;
     if (session && driving()) {
       session.step([debug.throttle(session.autopilot, pressed), ...others]);
-    } else if (!garage.isOpen) titleScene.step();
+    } else if (!garage.isOpen && !cupFlow.isShowing) titleScene.step();
   },
   speed: () => (driving() ? debug.raceSpeed : 1),
   frame(dt, stepShare) {

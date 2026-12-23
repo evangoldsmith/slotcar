@@ -5,6 +5,7 @@
 import type * as THREE from 'three';
 import type { Progress } from '../progress/progress';
 import type { GraphicsMode } from '../render/graphics';
+import type { GroupRace } from '../sim/groupRace';
 import type { Race } from '../sim/race';
 import { reloadTo } from '../ui/reopen';
 import { autopilotThrottle, type AutopilotView } from './autopilot';
@@ -35,7 +36,7 @@ export interface DebugTools {
   throttle(race: AutopilotView, pressed: boolean): boolean;
   /** Call around everything a frame does, with the race being driven, if any. */
   frameStart(): void;
-  frameEnd(race: Race | null): void;
+  frameEnd(race: Race | GroupRace | null): void;
 }
 
 export function createDebugTools(deps: DebugToolsDeps): DebugTools {

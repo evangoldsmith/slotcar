@@ -1,5 +1,7 @@
 // A four-car race's session: the track with four slots, the cars, the camera, and the wiring from race events to HUD, sound and effects.
 // One person gets the usual three cameras; four people share the table view.
+// A cup race can't be restarted and hands itself to the cup when the player
+// finishes, instead of showing the results card.
 // It is the four-car counterpart of session.ts and looks the same to main.ts.
 
 import type { CameraName } from '../render/camera';
@@ -30,6 +32,8 @@ export interface GroupSessionSetup {
   entries: readonly GroupEntry[];
   laps: number;
   cameraName: CameraName;
+  /** A cup race: called once the player is over the line, while the others are still racing. */
+  onCupFinish?(race: GroupRace): void;
 }
 
 export interface GroupSessionDeps extends SessionDeps {
@@ -52,6 +56,7 @@ export function createGroupSession(setup: GroupSessionSetup, deps: GroupSessionD
       track: fourCarTrack(setup.track),
       entrants: entries,
       laps: setup.laps,
+      catchUp: !!setup.onCupFinish,
     });
 
   let race = newRace();
@@ -73,7 +78,8 @@ export function createGroupSession(setup: GroupSessionSetup, deps: GroupSessionD
   );
 
   const introKind = everyone ? 'fourPlayer' : 'race';
-  document.body.classList.remove('mode-test', 'mode-cup');
+  document.body.classList.remove('mode-test');
+  document.body.classList.toggle('mode-cup', !!setup.onCupFinish);
   duoHud.show(null);
   hud.showCar(null);
   hud.setCameraName(cameraRig.name);
@@ -147,10 +153,12 @@ export function createGroupSession(setup: GroupSessionSetup, deps: GroupSessionD
         }
         break;
       case 'finish':
-        if (isPerson(event.racer)) hud.showToast(toastFor(event.racer, 'Finish!'));
+        if (!isPerson(event.racer)) break;
+        hud.showToast(toastFor(event.racer, 'Finish!'));
+        setup.onCupFinish?.(race);
         break;
       case 'raceOver':
-        showResults();
+        if (!setup.onCupFinish) showResults();
         break;
     }
   }
@@ -158,7 +166,9 @@ export function createGroupSession(setup: GroupSessionSetup, deps: GroupSessionD
   return {
     kind: 'fourCar',
     player: setup.player,
-    race: null,
+    get race() {
+      return race;
+    },
     get autopilot() {
       return { lights: race.lights, player: race.racers[mine].car, track: race.track };
     },
@@ -166,7 +176,7 @@ export function createGroupSession(setup: GroupSessionSetup, deps: GroupSessionD
       return everyone ? setup.cameraName : cameraRig.name;
     },
     twoPlayer: false,
-    canRestart: true,
+    canRestart: !setup.onCupFinish,
     step(throttles) {
       race.racers.forEach(({ car }, lane) => cars[lane].motion.beforeStep(car));
       // Player 1 drives the first person's lane, and so on.

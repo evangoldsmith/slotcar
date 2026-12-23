@@ -53,7 +53,7 @@ Gap between the fastest and slowest of the four lanes, best laps of a near-perfe
 
 ## Not done
 
-Merging the two-car and four-car race logic, lane rotation, a car each for four people, coins, four-car cups, and rivals tuned for racing three at once. The track pictures in the menu still show the old, wider slots.
+Merging the two-car and four-car race logic, lane rotation, a car each for four people, coins, and rivals tuned for racing three at once. The track pictures in the menu still show the old, wider slots.
 
 ## Title screen, track pictures and loading screen
 

@@ -1,0 +1,10 @@
+{
+  "id": "countach",
+  "name": "Lamborghini Countach",
+  "shortName": "Countach",
+  "model": "countach",
+  "inGarage": true,
+  "stats": { "speed": 10, "acceleration": 7, "handling": 6 },
+  "unlock": { "type": "buy", "coins": 5000 },
+  "defaultPaint": { "body": "#ff4d4d", "accent": "#1d2433", "number": 25 }
+}

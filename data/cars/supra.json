@@ -1,0 +1,10 @@
+{
+  "id": "supra",
+  "name": "Toyota Supra",
+  "shortName": "Supra",
+  "model": "supra",
+  "inGarage": true,
+  "stats": { "speed": 8, "acceleration": 6, "handling": 5 },
+  "unlock": { "type": "buy", "coins": 3000 },
+  "defaultPaint": { "body": "#ff8c42", "accent": "#1d2433", "number": 80 }
+}

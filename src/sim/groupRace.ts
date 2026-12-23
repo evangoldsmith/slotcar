@@ -9,6 +9,7 @@ import {
   createRivalDriver,
   rivalWantsThrottle,
   rollRivalSkill,
+  updateCatchUp,
   type Personality,
   type RivalDriver,
   type SpeedProfile,
@@ -59,6 +60,8 @@ export interface GroupRacer {
   /** This car's own clock and laps, kept under 'player'. */
   readonly timing: Timing;
   readonly standing: Standing;
+  /** The AI's plan for this car, or null when a person or the expert drives. */
+  readonly ai: RivalDriver | null;
 }
 
 /** What happened in a step; `racer` is the car's index (its lane). */
@@ -79,6 +82,8 @@ export interface GroupRaceOptions {
   /** One per lane, in lane order. */
   entrants: readonly GroupEntrant[];
   laps: number;
+  /** True for cup races: each AI car's pace follows its gap to the first person (ai.ts updateCatchUp). */
+  catchUp?: boolean;
 }
 
 export interface GroupRace {
@@ -122,38 +127,58 @@ export function runningOrder(racers: readonly GroupRacer[]): number[] {
   return racers.map((_, lane) => lane).sort(byPlace);
 }
 
+/** Longest finishRace runs on for, steps (ten minutes): far longer than any car needs. */
+const MAX_FINISH_STEPS = 600 / SIM_STEP;
+
+/** Runs the race on, with no throttle from people, until every car is home. */
+export function finishRace(race: GroupRace): void {
+  const released = race.racers.map(() => false);
+  for (let i = 0; i < MAX_FINISH_STEPS && !race.over; i++) race.step(released);
+}
+
 export function createGroupRace({
   seed,
   track: definition,
   entrants,
   laps,
+  catchUp = false,
 }: GroupRaceOptions): GroupRace {
   const track = buildTrack(definition);
   if (track.lanes.length !== entrants.length) throw new Error('A group race needs a car per lane');
   const lights = createStartLights(createRng(deriveSeed(seed, LIGHTS_STREAM)));
   const barrier = barrierLine(track);
-  const racers = entrants.map(({ car, driver }, lane): GroupRacer => {
-    const state = createCar(driver.type === 'person' ? 'player' : 'rival', car, lane);
-    placeInSlot(state, sampleLane(track.lanes[lane], 0), 0, laneSlopeAngle(track.lanes[lane], 0));
-    return { car: state, driver, timing: createTiming(), standing: createStanding() };
-  });
-  const crashRngs: Rng[] = racers.map((_, lane) => createRng(deriveSeed(seed, crashStream(lane))));
-  const aiDrivers = racers.map(({ car, driver }, lane): RivalDriver | null =>
-    driver.type === 'ai'
-      ? createRivalDriver(
-          track.lanes[lane],
-          car.definition.physics,
-          createRng(deriveSeed(seed, driverStream(lane))),
-          driver.skill,
-          driver.personality,
-          driver.mistakeChance,
-        )
-      : null,
+  const crashRngs: Rng[] = entrants.map((_, lane) =>
+    createRng(deriveSeed(seed, crashStream(lane))),
   );
+  const racers = entrants.map(({ car, driver }, lane): GroupRacer => {
+    const slot = track.lanes[lane];
+    const state = createCar(driver.type === 'person' ? 'player' : 'rival', car, lane);
+    placeInSlot(state, sampleLane(slot, 0), 0, laneSlopeAngle(slot, 0));
+    const ai =
+      driver.type === 'ai'
+        ? createRivalDriver(
+            slot,
+            car.physics,
+            createRng(deriveSeed(seed, driverStream(lane))),
+            driver.skill,
+            driver.personality,
+            driver.mistakeChance,
+          )
+        : null;
+    return { car: state, driver, ai, timing: createTiming(), standing: createStanding() };
+  });
   /** Drive people's cars home after the finish; built when first needed. */
   const coolDown = new Map<number, SpeedProfile>();
+  const person = racers.find(({ driver }) => driver.type === 'person');
   let started = false;
   let over = false;
+
+  function followGap(): void {
+    if (!person) return;
+    for (const racer of racers) {
+      if (racer.ai) updateCatchUp(racer.ai, gapBetween(person, racer), SIM_STEP);
+    }
+  }
 
   function stepStart(throttles: readonly boolean[], events: GroupRaceEvent[]): void {
     const pressing = racers.map((racer, lane) => racer.driver.type === 'person' && throttles[lane]);
@@ -175,9 +200,8 @@ export function createGroupRace({
   }
 
   function wantsThrottle(lane: number, held: boolean): boolean {
-    const { car, driver, standing } = racers[lane];
+    const { car, driver, ai, standing } = racers[lane];
     const slot = track.lanes[lane];
-    const ai = aiDrivers[lane];
     if (ai) return rivalWantsThrottle(car, slot, ai);
     if (driver.type === 'expert') {
       return expertWantsThrottle(car, slot, car.definition.physics, driver.slip);
@@ -189,7 +213,7 @@ export function createGroupRace({
   }
 
   function stepRacer(racer: number, held: boolean, events: GroupRaceEvent[]): void {
-    const { car, timing, standing } = racers[racer];
+    const { car, ai, timing, standing } = racers[racer];
     for (const happened of stepCar(
       car,
       track.lanes[racer],
@@ -204,7 +228,6 @@ export function createGroupRace({
         const { lapTime, isNewBest } = completeLap(timing, 'player');
         recordLap(standing);
         events.push({ type: 'lapComplete', racer, lap: car.laps, lapTime, isNewBest });
-        const ai = aiDrivers[racer];
         if (ai) rollRivalSkill(ai);
         if (car.laps === laps) {
           standing.finishTime = timing.clock + standing.penalty;
@@ -231,6 +254,7 @@ export function createGroupRace({
     step(throttles) {
       const events: GroupRaceEvent[] = [];
       if (!started) stepStart(throttles, events);
+      if (started && catchUp) followGap();
       racers.forEach(({ car, timing, standing }, lane) => {
         stepRacer(lane, throttles[lane] ?? false, events);
         advanceClock(timing, SIM_STEP);

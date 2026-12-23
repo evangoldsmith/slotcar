@@ -1,34 +1,16 @@
 // Drawings and icons for the menus, as SVG markup: the title's mode tiles
-// (crossed checkered flags, a cup on a plinth, a stopwatch with medals, the garage) and the
+// (crossed checkered flags, a cup with a star, a stopwatch with medals, the garage) and the
 // small line icons (back, settings, sound, lock).
 
 const INK = '#1d2433';
 
-const FLAG =
-  '<path d="M126 134 L80 18" stroke="#1d2433" stroke-width="6" stroke-linecap="round"/>' +
-  '<path d="M80 18 C64 6 48 30 26 16 L42 64 C62 78 78 54 98 64 Z" fill="url(#menuChecker)" stroke="#1d2433" stroke-width="3.5" stroke-linejoin="round"/>' +
-  '<circle cx="80" cy="16" r="5" fill="#ffd23f" stroke="#1d2433" stroke-width="2.5"/>';
-
 /** Two crossed checkered flags, for Quick race. */
 export const FLAGS_ART =
-  '<svg viewBox="0 0 200 140" aria-hidden="true"><defs>' +
-  '<pattern id="menuChecker" width="14" height="14" patternUnits="userSpaceOnUse">' +
-  '<rect width="14" height="14" fill="#fffdf7"/><rect width="7" height="7" fill="#1d2433"/>' +
-  '<rect x="7" y="7" width="7" height="7" fill="#1d2433"/></pattern></defs>' +
-  `<g>${FLAG}</g><g transform="translate(200 0) scale(-1 1)">${FLAG}</g></svg>`;
+  '<svg viewBox="0 0 200 140" aria-hidden="true"><g><path d="M124 128L70 18" stroke="#1d2433" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><g transform="translate(70 20) rotate(-26) scale(-1 1) rotate(0)"><path d="M0 0L3.9 1.5L7.8 2.8L11.6 3.7L15.5 4L19.4 3.7L23.2 2.8L27.1 1.5L31 0L34.9 -1.5L38.8 -2.8L42.6 -3.7L46.5 -4L50.4 -3.7L54.2 -2.8L58.1 -1.5L62 -0L62 50L58.1 48.5L54.2 47.2L50.4 46.3L46.5 46L42.6 46.3L38.8 47.2L34.9 48.5L31 50L27.1 51.5L23.2 52.8L19.4 53.7L15.5 54L11.6 53.7L7.8 52.8L3.9 51.5L0 50Z" fill="#fffdf7"/><path d="M0 16.7L4.1 18.3L8.3 19.6L12.4 20.5L16.5 20.6L20.7 20.1L20.7 36.8L16.5 37.3L12.4 37.1L8.3 36.3L4.1 35L0 33.3ZM20.7 3.5L24.8 2.4L28.9 0.8L33.1 -0.8L37.2 -2.4L41.3 -3.5L41.3 13.2L37.2 14.3L33.1 15.8L28.9 17.5L24.8 19L20.7 20.1ZM20.7 36.8L24.8 35.7L28.9 34.2L33.1 32.5L37.2 31L41.3 29.9L41.3 46.5L37.2 47.6L33.1 49.2L28.9 50.8L24.8 52.4L20.7 53.5ZM41.3 13.2L45.5 12.7L49.6 12.9L53.7 13.7L57.9 15L62 16.7L62 33.3L57.9 31.7L53.7 30.4L49.6 29.5L45.5 29.4L41.3 29.9Z" fill="#1d2433"/><path d="M0 0L3.9 1.5L7.8 2.8L11.6 3.7L15.5 4L19.4 3.7L23.2 2.8L27.1 1.5L31 0L34.9 -1.5L38.8 -2.8L42.6 -3.7L46.5 -4L50.4 -3.7L54.2 -2.8L58.1 -1.5L62 -0L62 50L58.1 48.5L54.2 47.2L50.4 46.3L46.5 46L42.6 46.3L38.8 47.2L34.9 48.5L31 50L27.1 51.5L23.2 52.8L19.4 53.7L15.5 54L11.6 53.7L7.8 52.8L3.9 51.5L0 50Z" fill="none" stroke="#1d2433" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/></g></g><g transform="translate(200 0) scale(-1 1)"><path d="M124 128L70 18" stroke="#1d2433" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><g transform="translate(70 20) rotate(-26) scale(-1 1) rotate(0)"><path d="M0 0L3.9 1.5L7.8 2.8L11.6 3.7L15.5 4L19.4 3.7L23.2 2.8L27.1 1.5L31 0L34.9 -1.5L38.8 -2.8L42.6 -3.7L46.5 -4L50.4 -3.7L54.2 -2.8L58.1 -1.5L62 -0L62 50L58.1 48.5L54.2 47.2L50.4 46.3L46.5 46L42.6 46.3L38.8 47.2L34.9 48.5L31 50L27.1 51.5L23.2 52.8L19.4 53.7L15.5 54L11.6 53.7L7.8 52.8L3.9 51.5L0 50Z" fill="#fffdf7"/><path d="M0 16.7L4.1 18.3L8.3 19.6L12.4 20.5L16.5 20.6L20.7 20.1L20.7 36.8L16.5 37.3L12.4 37.1L8.3 36.3L4.1 35L0 33.3ZM20.7 3.5L24.8 2.4L28.9 0.8L33.1 -0.8L37.2 -2.4L41.3 -3.5L41.3 13.2L37.2 14.3L33.1 15.8L28.9 17.5L24.8 19L20.7 20.1ZM20.7 36.8L24.8 35.7L28.9 34.2L33.1 32.5L37.2 31L41.3 29.9L41.3 46.5L37.2 47.6L33.1 49.2L28.9 50.8L24.8 52.4L20.7 53.5ZM41.3 13.2L45.5 12.7L49.6 12.9L53.7 13.7L57.9 15L62 16.7L62 33.3L57.9 31.7L53.7 30.4L49.6 29.5L45.5 29.4L41.3 29.9Z" fill="#1d2433"/><path d="M0 0L3.9 1.5L7.8 2.8L11.6 3.7L15.5 4L19.4 3.7L23.2 2.8L27.1 1.5L31 0L34.9 -1.5L38.8 -2.8L42.6 -3.7L46.5 -4L50.4 -3.7L54.2 -2.8L58.1 -1.5L62 -0L62 50L58.1 48.5L54.2 47.2L50.4 46.3L46.5 46L42.6 46.3L38.8 47.2L34.9 48.5L31 50L27.1 51.5L23.2 52.8L19.4 53.7L15.5 54L11.6 53.7L7.8 52.8L3.9 51.5L0 50Z" fill="none" stroke="#1d2433" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/></g></g></svg>';
 
-/** A gold cup on a plinth with a star either side, for Cups. */
+/** A gold cup with a star, for Cups. */
 export const CUP_ART =
-  '<svg viewBox="0 0 200 140" aria-hidden="true">' +
-  `<g fill="#ffc93c" stroke="${INK}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">` +
-  '<path d="M66 16h68v36a34 34 0 0 1-68 0z"/>' +
-  '<path d="M66 26H46a18 18 0 0 0 24 26M134 26h20a18 18 0 0 1-24 26" fill="none"/>' +
-  '<path d="M92 86h16l4 18H88z"/></g>' +
-  `<rect x="70" y="104" width="60" height="18" rx="5" fill="#fffdf7" stroke="${INK}" stroke-width="4"/>` +
-  '<path d="M80 26v24a20 20 0 0 0 9 17" fill="none" stroke="#fff3b0" stroke-width="5" stroke-linecap="round"/>' +
-  `<g fill="#fffdf7" stroke="${INK}" stroke-width="3" stroke-linejoin="round">` +
-  '<path d="M28 58l5 10 11 1-8 7 3 11-11-6-10 6 3-11-8-7 11-1z"/>' +
-  '<path d="M172 58l5 10 11 1-8 7 3 11-11-6-10 6 3-11-8-7 11-1z"/></g></svg>';
+  '<svg viewBox="0 0 200 140" aria-hidden="true"><g transform="translate(0 0)"><path d="M66 28H52C46 28 44 34 46 42C49 54 58 60 70 62" fill="none" stroke="#1d2433" stroke-width="19" stroke-linecap="round"/><path d="M134 28H148C154 28 156 34 154 42C151 54 142 60 130 62" fill="none" stroke="#1d2433" stroke-width="19" stroke-linecap="round"/><path d="M66 28H52C46 28 44 34 46 42C49 54 58 60 70 62" fill="none" stroke="#ffc93c" stroke-width="5" stroke-linecap="round"/><path d="M134 28H148C154 28 156 34 154 42C151 54 142 60 130 62" fill="none" stroke="#ffc93c" stroke-width="5" stroke-linecap="round"/><path d="M91 84H109V108H91Z" fill="#ffc93c" stroke="#1d2433" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><path d="M64 14H136V48A36 36 0 0 1 64 48Z" fill="#ffc93c" stroke="#1d2433" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><path d="M100 29L104.4 39.9L116.2 40.7L107.1 48.3L110 59.8L100 53.5L90 59.8L92.9 48.3L83.8 40.7L95.6 39.9Z" fill="#fffdf7" stroke="#1d2433" stroke-width="3.5" stroke-linejoin="round"/><rect x="68" y="106" width="64" height="20" rx="6" fill="#fffdf7" stroke="#1d2433" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/></g></svg>';
 
 /** A stopwatch beside gold, silver and bronze medals, for Time trial. */
 export const STOPWATCH_ART =
@@ -39,28 +21,9 @@ export const STOPWATCH_ART =
   `<circle cx="160" cy="70" r="15" fill="#d7dde6" stroke="${INK}" stroke-width="3.5"/>` +
   `<circle cx="160" cy="106" r="15" fill="#e0a06a" stroke="${INK}" stroke-width="3.5"/></svg>`;
 
-/** A garage with its door half up and a car inside, and a stack of tires. */
+/** A garage with its door half up and a car inside. */
 export const GARAGE_ART =
-  '<svg viewBox="0 0 260 160" aria-hidden="true">' +
-  '<rect x="0" y="138" width="260" height="22" fill="#1d2433"/>' +
-  '<path d="M44 138 V58 L130 22 L216 58 V138 Z" fill="#fffdf7" stroke="#1d2433" stroke-width="4" stroke-linejoin="round"/>' +
-  '<path d="M34 62 L130 18 L226 62" fill="none" stroke="#ff5a4e" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>' +
-  '<path d="M34 56 L130 12 L226 56" fill="none" stroke="#1d2433" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
-  '<rect x="104" y="40" width="52" height="16" rx="4" fill="#1d2433"/>' +
-  '<text x="130" y="52" font-size="10" font-weight="700" letter-spacing="1.5" text-anchor="middle" fill="#ffd23f">GARAGE</text>' +
-  '<rect x="66" y="66" width="128" height="72" fill="#2c3548" stroke="#1d2433" stroke-width="4"/>' +
-  '<rect x="66" y="64" width="128" height="30" fill="#c8ccd4" stroke="#1d2433" stroke-width="4"/>' +
-  '<path d="M68 71 H192 M68 78 H192 M68 85 H192" stroke="#8a94a3" stroke-width="2.5"/>' +
-  '<path d="M92 112 L100 98 Q102 95 106 95 L154 95 Q158 95 160 98 L168 112 Z" fill="#a9dcf2" stroke="#1d2433" stroke-width="3" stroke-linejoin="round"/>' +
-  '<rect x="82" y="110" width="96" height="24" rx="8" fill="#f4f1ea" stroke="#1d2433" stroke-width="3"/>' +
-  '<rect x="82" y="124" width="96" height="4" fill="#ff4d4d"/>' +
-  '<circle cx="96" cy="118" r="5" fill="#fff4b8" stroke="#1d2433" stroke-width="2"/>' +
-  '<circle cx="164" cy="118" r="5" fill="#fff4b8" stroke="#1d2433" stroke-width="2"/>' +
-  '<rect x="114" y="114" width="32" height="8" rx="2" fill="#1d2433"/>' +
-  '<rect x="86" y="132" width="14" height="8" rx="2" fill="#1d2433"/><rect x="160" y="132" width="14" height="8" rx="2" fill="#1d2433"/>' +
-  '<rect x="222" y="112" width="26" height="9" rx="4" fill="#1d2433"/><rect x="222" y="121" width="26" height="9" rx="4" fill="#1d2433"/>' +
-  '<rect x="222" y="130" width="26" height="9" rx="4" fill="#1d2433"/>' +
-  '<path d="M226 116 H244 M226 125 H244 M226 134 H244" stroke="#4a5571" stroke-width="2"/></svg>';
+  '<svg viewBox="0 0 200 140" aria-hidden="true"><g transform="translate(20 0)"><path d="M28 126V52L80 16L132 52V126Z" fill="#fffdf7" stroke="#1d2433" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><rect x="44" y="60" width="72" height="66" fill="#3a4560" stroke="#1d2433" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><rect x="44" y="60" width="72" height="20" fill="#fffdf7" stroke="#1d2433" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><path d="M46 70H114" stroke="#1d2433" stroke-width="3.5"/><rect x="52" y="108" width="14" height="18" rx="4" fill="#1d2433"/><rect x="94" y="108" width="14" height="18" rx="4" fill="#1d2433"/><path d="M60 100L65 88H95L100 100Z" fill="#a9dcf2" stroke="#1d2433" stroke-width="3.5" stroke-linejoin="round"/><rect x="51" y="98" width="58" height="20" rx="7" fill="#ff5a4e" stroke="#1d2433" stroke-width="3.5"/><circle cx="61.5" cy="108" r="4.5" fill="#fff4b8"/><circle cx="98.5" cy="108" r="4.5" fill="#fff4b8"/><path d="M16 60L80 15L144 60" fill="none" stroke="#1d2433" stroke-width="19" stroke-linejoin="round" stroke-linecap="round"/><path d="M16 60L80 15L144 60" fill="none" stroke="#ff5a4e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><path d="M14 126H146" stroke="#1d2433" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/></g></svg>';
 
 function icon(paths: string, strokeWidth = 2.2): string {
   return (

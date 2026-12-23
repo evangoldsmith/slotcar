@@ -15,7 +15,7 @@ import {
   type SlotId,
 } from '../sim/parts';
 import type { SaveData } from '../save/saveData';
-import { cupCoins, cupPoints, CUPS, findCup } from '../sim/cup/cups';
+import { cupCoins, CUPS, findCup } from '../sim/cup/cups';
 import {
   cupKey,
   cupLockText,
@@ -60,7 +60,6 @@ export interface StageProgress {
 /** What finishing a cup paid and opened. */
 export interface CupReward {
   place: number;
-  points: number;
   coins: number;
   /** True if this beat the player's earlier best place at the level. */
   newBest: boolean;
@@ -112,10 +111,12 @@ export interface Progress {
   /** Why a cup level is locked, e.g. "Win Pinecone Cup B", or null if open. */
   cupLock(cupId: string, classId: CarClassId): string | null;
   /**
-   * Pays out a finished cup run by the player's place out of 8. A win opens
+   * Pays out a finished cup run by the player's place out of 4. A win opens
    * the next levels, and the cup's tracks for quick races and time trials.
    */
   recordCup(cupId: string, classId: CarClassId, place: number): CupReward;
+  /** Records the best lap of a race. Returns true if it beat an earlier best on the track. */
+  recordBestLap(trackId: string, lap: number | null): boolean;
   medal(trackId: string): Medal | null;
   /** Best time-trial lap on the track, seconds. */
   trialBest(trackId: string): number | null;
@@ -146,6 +147,13 @@ export function createProgress(
   const partsOf = (car: CarDefinition) => {
     save.parts[car.id] ??= { owned: [], fitted: {} };
     return save.parts[car.id];
+  };
+  /** Keeps the lap if it is the track's best race lap; true if it beat an earlier one. */
+  const keepBestLap = (trackId: string, lap: number | null): boolean => {
+    const previous = save.raceBests[trackId];
+    if (lap === null || (previous !== undefined && lap >= previous)) return false;
+    save.raceBests[trackId] = lap;
+    return previous !== undefined;
   };
 
   return {
@@ -207,12 +215,7 @@ export function createProgress(
       const openedClasses = CAR_CLASSES.filter((c, i) => !wasOpen[i] && this.isClassOpen(c.id)).map(
         (c) => c.id,
       );
-      const lap = outcome.bestLap ?? null;
-      const previousBest = save.raceBests[trackId];
-      const newBestLap = lap !== null && previousBest !== undefined && lap < previousBest;
-      if (lap !== null && (previousBest === undefined || lap < previousBest)) {
-        save.raceBests[trackId] = lap;
-      }
+      const newBestLap = keepBestLap(trackId, outcome.bestLap ?? null);
       changed();
       return { coins, openedTracks, stageWin, openedClasses, newBestLap };
     },
@@ -244,7 +247,12 @@ export function createProgress(
         place === 1 ? findCup(cupId).tracks.filter((id) => !this.isTrackOpen(id)) : [];
       save.openedTracks.push(...openedTracks);
       changed();
-      return { place, points: cupPoints(place), coins, newBest, openedLevels, openedTracks };
+      return { place, coins, newBest, openedLevels, openedTracks };
+    },
+    recordBestLap(trackId, lap) {
+      const beaten = keepBestLap(trackId, lap);
+      changed();
+      return beaten;
     },
     medal: (trackId) => save.medals[trackId] ?? null,
     trialBest: (trackId) => save.trialBests[trackId]?.lapTime ?? null,

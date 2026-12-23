@@ -1,0 +1,10 @@
+{
+  "id": "bus",
+  "name": "Volkswagen Bus",
+  "shortName": "Bus",
+  "model": "bus",
+  "inGarage": true,
+  "stats": { "speed": 3, "acceleration": 2, "handling": 4 },
+  "unlock": { "type": "buy", "coins": 800 },
+  "defaultPaint": { "body": "#5fa58c", "accent": "#f4f1ea", "number": 63 }
+}

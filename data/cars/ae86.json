@@ -1,0 +1,10 @@
+{
+  "id": "ae86",
+  "name": "Toyota AE86",
+  "shortName": "AE86",
+  "model": "ae86",
+  "inGarage": true,
+  "stats": { "speed": 3, "acceleration": 4, "handling": 6 },
+  "unlock": { "type": "buy", "coins": 1500 },
+  "defaultPaint": { "body": "#f4f1ea", "accent": "#1d2433", "number": 86 }
+}

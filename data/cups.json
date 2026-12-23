@@ -1,5 +1,5 @@
 {
-  "_comment": "Cups: each runs its three tracks as quarter-final, semi-final and final, at class B, A and S. A cup with opensAfter opens when that cup's class B is won; a cup's class A and S open by winning the class below in the same cup.",
+  "_comment": "Cups: three races, one on each track, against the same three rivals, at class B, A and S. points and coins are for 1st to 4th; rivalStars is how good each of the three rivals is, 1 to 5. A cup with opensAfter opens when that cup's class B is won; a cup's class A and S open by winning the class below in the same cup.",
   "cups": [
     {
       "id": "pinecone",
@@ -17,10 +17,10 @@
     }
   ],
   "laps": 3,
-  "points": [10, 7, 5, 5, 2, 2, 2, 2],
-  "coins": [1600, 1000, 600, 600, 300, 300, 300, 300],
+  "points": [10, 6, 3, 1],
+  "coins": [1600, 1000, 600, 300],
   "classCoinScale": { "B": 1, "A": 1.5, "S": 2 },
-  "seedStars": [5, 4, 4, 3, 2, 2, 1],
+  "rivalStars": [5, 4, 2],
   "starSkill": [0.1, 0.4, 0.7, 0.95, 1.1],
   "rivals": [
     { "name": "Max Firstappen", "personality": "aggressive" },

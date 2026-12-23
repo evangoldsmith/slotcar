@@ -6,9 +6,10 @@
 // instead of losing the whole save.
 
 import type { Build, CarPaint } from '../sim/carStats';
+import { FIELD_SIZE } from '../sim/cup/cups';
 import { MEDALS, type Medal } from '../progress/progression';
 
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 export interface TrialBest {
   carId: string;
@@ -44,7 +45,7 @@ export interface SaveData {
   classWins: Record<string, string[]>;
   /** Best lap in a one-player race per track id, seconds. */
   raceBests: Record<string, number>;
-  /** Best finishing place (1 to 8) per cup level, keyed "cupId/classId". */
+  /** Best finishing place (1 to 4) per cup level, keyed "cupId/classId". */
   cups: Record<string, number>;
 }
 
@@ -137,7 +138,7 @@ export function readSave(json: Json, starterCarId: string, startingCoins: number
       typeof lap === 'number' && Number.isFinite(lap) && lap > 0 ? lap : null,
     ),
     cups: record(json.cups, (place) =>
-      typeof place === 'number' && Number.isInteger(place) && place >= 1 && place <= 8
+      typeof place === 'number' && Number.isInteger(place) && place >= 1 && place <= FIELD_SIZE
         ? place
         : null,
     ),

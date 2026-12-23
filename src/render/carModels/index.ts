@@ -3,16 +3,21 @@
 
 import * as THREE from 'three';
 import type { Build, CarModelId, CarPaint } from '../../sim/carStats';
+import { createAe86Model } from './ae86';
+import { createBusModel } from './bus';
 import { createCivicModel } from './civic';
+import { createCountachModel } from './countach';
 import { createDemoCarModel } from './demoCar';
 import { createF40Model } from './f40';
 import { createM3Model } from './m3';
 import { createMiataModel } from './miata';
+import { createMustangModel } from './mustang';
 import { mergeParts } from './mergeParts';
 import type { CarModel } from './parts';
 import { applyPartLooks } from './partLooks';
 import { createPorsche911Model } from './porsche911';
 import { createSkylineModel } from './skyline';
+import { createSupraModel } from './supra';
 
 export type { CarModel } from './parts';
 
@@ -26,6 +31,11 @@ const BUILDERS: Record<CarModelId, (paint: CarPaint) => CarModel> = {
   skyline: createSkylineModel,
   '911': createPorsche911Model,
   f40: createF40Model,
+  ae86: createAe86Model,
+  mustang: createMustangModel,
+  supra: createSupraModel,
+  countach: createCountachModel,
+  bus: createBusModel,
   demo: createDemoCarModel,
 };
 

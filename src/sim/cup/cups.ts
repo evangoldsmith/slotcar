@@ -1,7 +1,7 @@
-// The cups, read from data/cups.json: each cup's three tracks (quarter-final,
-// semi-final, final) and what opens it, the laps per race, the points and
-// coins for each finishing place out of 8, the rival names, how skilled each
-// seed's driver is and the builds their cars can have. Checked on load.
+// The cups, read from data/cups.json: each cup's three tracks and what opens
+// it, the laps per race, the points a race pays by place, the coins the cup
+// pays by place, the rival names, how good the three rivals are and the
+// builds their cars can have. Checked on load.
 
 import { PERSONALITIES, type Personality } from '../ai';
 import cupsJson from '../../../data/cups.json';
@@ -10,11 +10,9 @@ import type { CarStats } from '../carStats';
 import { RACE_TRACKS } from '../tracks';
 
 /** Drivers in a cup, and so finishing places. */
-export const FIELD_SIZE = 8;
-/** The player's seed: a mid-pack rival in round one, the top seed only in the final. */
-export const PLAYER_SEED = 5;
-/** Quarter-final, semi-final, final. */
-export const ROUNDS = 3;
+export const FIELD_SIZE = 4;
+/** Races in a cup, one on each of its tracks. */
+export const CUP_RACES = 3;
 /** Highest skill rating a rival can have, stars. */
 export const MAX_STARS = 5;
 
@@ -22,7 +20,7 @@ export interface CupDefinition {
   id: string;
   name: string;
   tagline: string;
-  /** Track ids for the quarter-final, semi-final and final. */
+  /** Track ids, in racing order. */
   tracks: readonly [string, string, string];
   /** The cup whose class B win opens this one, or null if it is open from the start. */
   opensAfter: string | null;
@@ -45,17 +43,17 @@ export interface CupConfig {
   cups: readonly CupDefinition[];
   /** Laps in every cup race. */
   laps: number;
-  /** Points for 1st to 8th. */
+  /** Points each race pays for 1st to 4th. */
   points: readonly number[];
-  /** Coins for 1st to 8th, before the class scale. */
+  /** Coins the cup pays for 1st to 4th overall, before the class scale. */
   coins: readonly number[];
   /** Coins multiplier per class. */
   classCoinScale: Record<CarClassId, number>;
-  /** Skill stars for seeds 1 to 8 without the player's seed. */
-  seedStars: readonly number[];
+  /** Skill stars of the three rivals, best first. */
+  rivalStars: readonly number[];
   /**
-   * Per star count (1 to MAX_STARS), where the rival's skill sits between the
-   * track's easy (0) and normal (1) rival skill; above 1 is past normal.
+   * Per star count (1 to MAX_STARS), where the rival's skill sits in the
+   * track's cupSkill range: 0 is its low end, 1 its high end, above 1 past it.
    */
   starSkill: readonly number[];
   rivals: readonly RivalName[];
@@ -88,10 +86,10 @@ export function parseCupConfig(json: unknown): CupConfig {
     }
     if (
       !Array.isArray(tracks) ||
-      tracks.length !== ROUNDS ||
+      tracks.length !== CUP_RACES ||
       !tracks.every((t) => RACE_TRACKS.some((track) => track.id === t))
     ) {
-      fail(`cups[${i}].tracks must be ${ROUNDS} race track ids`);
+      fail(`cups[${i}].tracks must be ${CUP_RACES} race track ids`);
     }
     if (opensAfter !== null && typeof opensAfter !== 'string') {
       fail(`cups[${i}].opensAfter must be a cup id or null`);
@@ -118,9 +116,9 @@ export function parseCupConfig(json: unknown): CupConfig {
     A: numbers([scale.A], 'classCoinScale.A', 1)[0],
     S: numbers([scale.S], 'classCoinScale.S', 1)[0],
   };
-  const seedStars = numbers(root.seedStars, 'seedStars', FIELD_SIZE - 1);
-  if (!seedStars.every((s) => Number.isInteger(s) && s >= 1 && s <= MAX_STARS)) {
-    fail(`seedStars must be whole numbers from 1 to ${MAX_STARS}`);
+  const rivalStars = numbers(root.rivalStars, 'rivalStars', FIELD_SIZE - 1);
+  if (!rivalStars.every((s) => Number.isInteger(s) && s >= 1 && s <= MAX_STARS)) {
+    fail(`rivalStars must be whole numbers from 1 to ${MAX_STARS}`);
   }
   if (!Array.isArray(root.rivals) || root.rivals.length < FIELD_SIZE - 1) {
     fail(`rivals needs at least ${FIELD_SIZE - 1} names`);
@@ -158,7 +156,7 @@ export function parseCupConfig(json: unknown): CupConfig {
     points: numbers(root.points, 'points', FIELD_SIZE),
     coins: numbers(root.coins, 'coins', FIELD_SIZE),
     classCoinScale,
-    seedStars,
+    rivalStars,
     starSkill: numbers(root.starSkill, 'starSkill', MAX_STARS),
     rivals,
     builds,
@@ -174,12 +172,12 @@ export function findCup(id: string, config = CUP_CONFIG): CupDefinition {
   return cup;
 }
 
-/** Points for a finishing place (1 to 8). */
-export function cupPoints(place: number, config = CUP_CONFIG): number {
+/** Points one race pays for a finishing place (1 to 4). */
+export function racePoints(place: number, config = CUP_CONFIG): number {
   return config.points[place - 1] ?? 0;
 }
 
-/** Coins for a finishing place (1 to 8) in a class, in steps of 10. */
+/** Coins the cup pays for a place overall (1 to 4) in a class, in steps of 10. */
 export function cupCoins(place: number, classId: CarClassId, config = CUP_CONFIG): number {
   const coins = (config.coins[place - 1] ?? 0) * config.classCoinScale[classId];
   return Math.round(coins / 10) * 10;

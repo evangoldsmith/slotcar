@@ -128,12 +128,18 @@ const FLOOR_PAN_RISE = 0.01;
 const ARCH_MIN_X = 0.3;
 /** A panel counts as side-facing when its normal points at least this much sideways. */
 const ARCH_SIDE_NORMAL = 0.55;
-/** With arches, sections are re-sampled at most this far apart and outline segments split in five, so the cut edge is smooth. */
+/** Beside an arch, sections are re-sampled at most this far apart and outline segments split in five, so the cut edge is smooth. */
 const ARCH_SECTION_STEP = 0.02;
 const ARCH_OUTLINE_SPLITS = 5;
 
-/** Extra sections in between the given ones, and extra points along each outline, all on straight lines. */
-function refineSections(sections: readonly LoftSection[]): LoftSection[] {
+/**
+ * Extra sections in between the given ones where there is an arch, and extra
+ * points along the parts of the outline an arch can reach, all on straight lines.
+ */
+function refineSections(
+  sections: readonly LoftSection[],
+  arches: readonly WheelArch[],
+): LoftSection[] {
   const lerp = (a: LoftSection, b: LoftSection, t: number): LoftSection => ({
     z: a.z + (b.z - a.z) * t,
     outline: a.outline.map(([x, y], i) => [
@@ -141,19 +147,34 @@ function refineSections(sections: readonly LoftSection[]): LoftSection[] {
       y + (b.outline[i][1] - y) * t,
     ]),
   });
+  const besideArch = (z: number) =>
+    arches.some((arch) => Math.abs(z - arch.z) < arch.radius + 2 * ARCH_SECTION_STEP);
+  const archTop = Math.max(...arches.map((arch) => arch.y + arch.radius));
+  /** Whether an arch can reach the stretch of outline that ends at point `i`, anywhere on the car. */
+  const withinReach = sections[0].outline.map(
+    (_, i) =>
+      i > 0 &&
+      sections.some(({ outline }) => {
+        const [[x0, y0], [x1, y1]] = [outline[i - 1], outline[i]];
+        return Math.max(x0, x1) >= ARCH_MIN_X && Math.min(y0, y1) <= archTop;
+      }),
+  );
   const dense: LoftSection[] = [];
   sections.forEach((section, s) => {
     if (s > 0) {
       const previous = sections[s - 1];
       const steps = Math.max(1, Math.ceil(Math.abs(section.z - previous.z) / ARCH_SECTION_STEP));
-      for (let k = 1; k < steps; k++) dense.push(lerp(previous, section, k / steps));
+      for (let k = 1; k < steps; k++) {
+        const added = lerp(previous, section, k / steps);
+        if (besideArch(added.z)) dense.push(added);
+      }
     }
     dense.push(section);
   });
   return dense.map((section) => {
     const outline: [number, number][] = [];
     section.outline.forEach(([x, y], i) => {
-      if (i > 0) {
+      if (withinReach[i]) {
         const [px, py] = section.outline[i - 1];
         for (let k = 1; k < ARCH_OUTLINE_SPLITS; k++) {
           const t = k / ARCH_OUTLINE_SPLITS;
@@ -166,20 +187,12 @@ function refineSections(sections: readonly LoftSection[]): LoftSection[] {
   });
 }
 
-/**
- * A shell joined through the cross-sections, mirrored to both sides, with
- * flat caps at the first and last section. It is open underneath. Sections
- * go from front to back. Flat-shaded, it reads as a faceted low-poly panel.
- * With `arches`, the side panels inside each wheel opening are left out and
- * the inside of the shell is drawn dark, so each opening shows a wheel well.
- */
-export function addLoft(
-  parent: THREE.Object3D,
-  material: THREE.Material,
+/** The triangles of a lofted shell; see addLoft. */
+function shellGeometry(
   givenSections: readonly LoftSection[],
-  { arches = [] }: LoftOptions = {},
-): THREE.Mesh {
-  const sections = arches.length > 0 ? refineSections(givenSections) : givenSections;
+  arches: readonly WheelArch[] = [],
+): THREE.BufferGeometry {
+  const sections = arches.length > 0 ? refineSections(givenSections, arches) : givenSections;
   const count = sections[0].outline.length;
   for (const section of sections) {
     if (section.outline.length !== count) throw new Error('Loft sections differ in point count');
@@ -256,7 +269,23 @@ export function addLoft(
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.computeVertexNormals();
-  const shell = addMesh(parent, geometry, material, 0, 0, 0);
+  return geometry;
+}
+
+/**
+ * A shell joined through the cross-sections, mirrored to both sides, with
+ * flat caps at the first and last section. It is open underneath. Sections
+ * go from front to back. Flat-shaded, it reads as a faceted low-poly panel.
+ * With `arches`, the side panels inside each wheel opening are left out and
+ * the inside of the shell is drawn dark, so each opening shows a wheel well.
+ */
+export function addLoft(
+  parent: THREE.Object3D,
+  material: THREE.Material,
+  givenSections: readonly LoftSection[],
+  { arches = [] }: LoftOptions = {},
+): THREE.Mesh {
+  const shell = addMesh(parent, shellGeometry(givenSections, arches), material, 0, 0, 0);
   if (arches.length > 0) {
     const dark = flatMaterial(WHEEL_WELL_COLOR, { side: THREE.DoubleSide });
     // The dark inside is pushed back in the depth test, so wherever the paint
@@ -268,7 +297,8 @@ export function addLoft(
       polygonOffsetFactor: 2,
       polygonOffsetUnits: 2,
     });
-    shell.add(new THREE.Mesh(geometry, inside));
+    // Seen only through the openings, so it needs neither them nor the fine panels.
+    shell.add(new THREE.Mesh(shellGeometry(givenSections), inside));
     // A floor pan just above the sills, so an opening never shows the ground through the car.
     const sillX = Math.min(...givenSections.map((section) => section.outline[0][0]));
     const sillY = Math.min(...givenSections.map((section) => section.outline[0][1]));

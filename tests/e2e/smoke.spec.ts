@@ -6,8 +6,8 @@
 // two-player race splits the throttle between W and the arrow keys, settings
 // survive a reload, the garage opens, recolors a car and starts a test drive
 // against your ghost, a time trial runs on one centre slot, saved coins
-// buy a car and locked tracks stay locked, and a cup's quarter-final is
-// raced from the draw to the bracket or the knocked-out screen.
+// buy a car and locked tracks stay locked, and a cup's first race is
+// run from the drivers screen to the points table.
 
 import { expect, test, type Page } from '@playwright/test';
 
@@ -458,7 +458,7 @@ test('parts are bought, fitted and kept per car', async ({ page }) => {
   await expect(garage.getByRole('button', { name: 'Buy the car first' })).toBeDisabled();
 
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('flatout.save') ?? '{}'));
-  expect(saved.version).toBe(7);
+  expect(saved.version).toBe(8);
   expect(saved.parts['civic-type-r']).toEqual({
     owned: ['street-tune'],
     fitted: { engine: 'street-tune' },
@@ -595,10 +595,10 @@ test('text on screen cannot be selected by a long press or drag', async ({ page 
   expect(await page.evaluate(() => document.getSelection()?.toString() ?? '')).toBe('');
 });
 
-test('a cup is entered from the title, its quarter-final raced and the cup moves on', async ({
+test('a cup is entered from the title, its first race run and the points shown', async ({
   page,
 }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(String(error)));
 
@@ -606,12 +606,11 @@ test('a cup is entered from the title, its quarter-final raced and the cup moves
   await page.goto('/?track=demo-circuit&laps=1');
   await page.getByRole('button', { name: /^Cups/ }).click();
   // Only Pinecone Cup class B is open to a new player in the class B starter.
-  await expect(page.getByRole('button', { name: /Carousel Cup, class B/ })).toHaveCount(0);
-  await page.getByRole('button', { name: /Pinecone Cup, class B/ }).click();
-  await expect(page.locator('.cup-driver')).toHaveCount(8);
-  await page.getByRole('button', { name: 'Race the quarter-final' }).click();
-  await expect(page.locator('.cup-shout')).toHaveText('Quarter-final');
-  await page.getByRole('button', { name: 'Race' }).click();
+  await expect(page.locator('.cup-poster.carousel')).toContainText('to open');
+  await page.getByRole('button', { name: 'Choose your car' }).click();
+  await page.getByRole('button', { name: 'Meet the drivers' }).click();
+  await expect(page.locator('.cup-driver')).toHaveCount(4);
+  await page.getByRole('button', { name: 'Start race 1' }).click();
   await expect(page.locator('#menu')).toBeHidden();
   // A cup race has to be raced to the end.
   await expect(page.locator('#bReset')).toBeHidden();
@@ -625,10 +624,45 @@ test('a cup is entered from the title, its quarter-final raced and the cup moves
     await page.waitForTimeout(200);
   }
   await expect(menu).toBeVisible({ timeout: 20_000 });
-  // Through to the semis, or out with a place and a retry.
-  await expect(page.getByRole('button', { name: /Race the semi-final|Retry cup/ })).toBeVisible({
-    timeout: 20_000,
-  });
+  // First this race's result, then the points table, then on to race two.
+  await expect(page.locator('.cup-result')).toHaveCount(4);
+  await page.getByRole('button', { name: 'Cup standings' }).click();
+  await expect(page.locator('.cup-standing')).toHaveCount(4);
+  await expect(page.getByRole('button', { name: 'Next race' })).toBeVisible();
   await expect(page.locator('#results')).toBeHidden();
   expect(errors).toEqual([]);
 });
+
+for (const [width, height] of [
+  [1280, 720],
+  [390, 664],
+  [844, 390],
+]) {
+  test(`race setup fits a ${width} by ${height} window and only its lists scroll`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await expect(page.locator('#loading')).toBeHidden({ timeout: 30_000 });
+    const overflow = () =>
+      page.locator('.menu').evaluate((menu) => menu.scrollHeight - menu.clientHeight);
+    const cars = page.locator('.car-cards');
+    const scrolled = () => cars.evaluate((list) => list.scrollLeft + list.scrollTop);
+
+    await page.getByRole('button', { name: /^Quick race/ }).click();
+    expect(await overflow()).toBeLessThanOrEqual(0);
+    await expect(page.locator('.start-btn')).toBeInViewport({ ratio: 1 });
+
+    // The last car is reached by scrolling the list, which stays there after a choice.
+    await cars.getByRole('radio').last().click();
+    const position = await scrolled();
+    expect(position).toBeGreaterThan(0);
+    await page.getByRole('radio', { name: '10', exact: true }).click();
+    expect(await scrolled()).toBe(position);
+
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: /^Time trial/ }).click();
+    expect(await overflow()).toBeLessThanOrEqual(0);
+    await expect(cars.locator('[aria-checked="true"]')).toBeInViewport({ ratio: 0.9 });
+  });
+}

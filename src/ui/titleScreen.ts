@@ -122,7 +122,7 @@ export function buildTitle(info: TitleInfo, actions: TitleActions): HTMLElement[
     ),
     modeTile(
       'Cups',
-      'Knockout cups: three races, lose once and you are out.',
+      'Three races against the same three drivers. Most points wins.',
       info.cupsNote,
       CUP_ART,
       'green',

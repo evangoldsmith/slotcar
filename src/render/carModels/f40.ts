@@ -155,10 +155,10 @@ export function createF40Model(paint: CarPaint): CarModel {
   // Nose: a wide black intake low down, with the lamps in the corners.
   addBox(root, m.black, [0.56, 0.06, 0.03], [0, 0.15, 0.305]);
   for (const side of [-1, 1]) {
-    const lamps = addBox(root, m.black, [0.2, 0.05, 0.03], [side * 0.38, 0.235, 0.27]);
-    lamps.rotation.set(-0.9, side * 0.25, 0, 'YXZ');
-    const lens = addBox(root, m.headlight, [0.16, 0.03, 0.02], [side * 0.38, 0.24, 0.277]);
-    lens.rotation.copy(lamps.rotation);
+    const lamps = addBox(root, m.black, [0.2, 0.138, 0.0195], [side * 0.38, 0.26, 0.245]);
+    lamps.rotation.set(-0.9, side * -0.012, 0, 'YXZ');
+    const lens = addBox(root, m.headlight, [0.1788, 0.03, 0.02], [side * 0.385, 0.24, 0.277]);
+    lens.rotation.set(-0.9, side * 0.075, 0, 'YXZ');
     lens.castShadow = false;
     // Small hood ducts.
     addBox(root, m.black, [0.1, 0.012, 0.12], [side * 0.14, 0.39, -0.3]);
@@ -173,7 +173,7 @@ export function createF40Model(paint: CarPaint): CarModel {
     );
     naca.rotation.x = 0.1;
     addBox(root, m.black, [0.02, 0.1, 0.12], [side * (HALF_WIDTH + 0.002), 0.4, -1.5]);
-    const mirror = addBox(root, m.body, [0.08, 0.05, 0.1], [side * 0.64, 0.54, -0.76]);
+    const mirror = addBox(root, m.body, [0.08, 0.05, 0.1], [side * 0.62, 0.495, -0.76]);
     mirror.rotation.y = side * -0.3;
     addBox(root, m.accent, [0.03, 0.04, 0.96], [side * (HALF_WIDTH + 0.004), 0.12, -1.11]);
 

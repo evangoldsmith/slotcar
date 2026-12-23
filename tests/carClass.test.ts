@@ -37,9 +37,14 @@ describe('car rating', () => {
       .toMatchInlineSnapshot(`
         [
           "civic-type-r 438 B",
+          "bus 327 B",
           "mx5 462 B",
+          "ae86 469 B",
           "m3 681 A",
+          "mustang 639 A",
+          "supra 674 A",
           "gtr 707 A",
+          "countach 788 S",
           "911 824 S",
           "f40 882 S",
         ]

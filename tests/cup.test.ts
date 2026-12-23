@@ -1,45 +1,39 @@
-// The cup sim: the cups data, the seeded field, headless AI races, the
-// bracket's rounds and the placings with their best-lap tie-break.
+// The cup: its data, the field of four, the points table with its tie-break,
+// what the last race can do for the player, and the cup progress that is saved.
 
 import { describe, expect, it } from 'vitest';
-import { GARAGE_CARS, getCar } from '../src/sim/cars';
+import { createProgress } from '../src/progress/progress';
+import { migrateSave } from '../src/save/migrations';
+import { newSave } from '../src/save/saveData';
 import { classOf, findClass } from '../src/sim/carClass';
-import { runAiMatch, type MatchSide } from '../src/sim/cup/aiMatch';
+import { GARAGE_CARS, getCar, STARTER_CAR_ID } from '../src/sim/cars';
 import {
   createCupRun,
-  currentRound,
-  driver,
-  isComplete,
-  pendingAiMatches,
-  placings,
-  playerMatch,
-  playerOut,
-  playerPlacing,
-  recordMatch,
-  roundMatches,
-  runNextAiMatch,
+  isOver,
+  lastRaceStakes,
+  PLAYER,
+  standingOf,
+  standings,
+  withResult,
   type CupRun,
-} from '../src/sim/cup/bracket';
+} from '../src/sim/cup/cupRun';
 import {
   CUP_CONFIG,
   CUPS,
   cupCoins,
-  cupPoints,
   findCup,
   parseCupConfig,
-  PLAYER_SEED,
+  racePoints,
 } from '../src/sim/cup/cups';
 import { rivalCarOn, rivalSkill } from '../src/sim/cup/field';
 import { findTrack } from '../src/sim/tracks';
-import { createProgress } from '../src/progress/progress';
-import { newSave } from '../src/save/saveData';
-import { STARTER_CAR_ID } from '../src/sim/cars';
+import { cupEndLine, nextRaceLine } from '../src/ui/cup/cupWords';
 
 const player = { car: getCar('m3'), paint: getCar('m3').defaultPaint };
 const newRun = (seed = 7): CupRun =>
   createCupRun(findCup('pinecone'), classOf(player.car).id, seed, player, GARAGE_CARS);
-
-const side = (raceTime: number, bestLap: number): MatchSide => ({ raceTime, bestLap, deslots: 0 });
+/** A run after these finishing orders; driver 0 is the player. */
+const after = (...orders: number[][]): CupRun => orders.reduce(withResult, newRun());
 
 describe('cups data', () => {
   it('has two cups of three tracks, the second opened by the first', () => {
@@ -52,11 +46,11 @@ describe('cups data', () => {
     ]);
   });
 
-  it('pays points and coins by place, scaled by class', () => {
-    expect([1, 2, 3, 4, 5, 8].map((p) => cupPoints(p))).toEqual([10, 7, 5, 5, 2, 2]);
+  it('pays points per race and coins per cup by place, coins scaled by class', () => {
+    expect([1, 2, 3, 4].map((p) => racePoints(p))).toEqual([10, 6, 3, 1]);
     expect(cupCoins(1, 'B')).toBe(1600);
     expect(cupCoins(1, 'A')).toBe(2400);
-    expect(cupCoins(8, 'S')).toBe(600);
+    expect(cupCoins(4, 'S')).toBe(600);
   });
 
   it('rejects a cup on an unknown track', () => {
@@ -67,99 +61,114 @@ describe('cups data', () => {
 });
 
 describe('the field', () => {
-  it('puts the player at seed 5 among seven named rivals', () => {
-    const run = newRun();
-    expect(run.drivers).toHaveLength(8);
-    expect(driver(run, PLAYER_SEED).isPlayer).toBe(true);
-    const rivals = run.drivers.filter((d) => !d.isPlayer);
-    expect(new Set(rivals.map((d) => d.name)).size).toBe(7);
-    expect(rivals.map((d) => d.stars)).toEqual(CUP_CONFIG.seedStars);
-    expect(new Set(run.drivers.map((d) => d.paint.number)).size).toBe(8);
+  it('is the player and three named rivals, each with their own paint and number', () => {
+    for (let seed = 0; seed < 20; seed++) {
+      const { drivers } = newRun(seed);
+      expect(drivers).toHaveLength(4);
+      expect(drivers.map((d) => d.isPlayer)).toEqual([true, false, false, false]);
+      expect(drivers.slice(1).map((d) => d.stars)).toEqual(CUP_CONFIG.rivalStars);
+      for (const pick of [
+        drivers.map((d) => d.name),
+        drivers.map((d) => d.paint.body),
+        drivers.map((d) => d.paint.number),
+      ]) {
+        expect(new Set<string | number>(pick).size).toBe(4);
+      }
+    }
   });
 
   it('is the same for the same seed and new for another', () => {
-    expect(newRun(3).drivers.map((d) => d.name)).toEqual(newRun(3).drivers.map((d) => d.name));
+    expect(newRun(3).drivers).toEqual(newRun(3).drivers);
     expect(newRun(3).drivers.map((d) => d.name)).not.toEqual(newRun(4).drivers.map((d) => d.name));
   });
 
   it('gives rivals a car near the class pace car on each track, and a skill set by stars', () => {
     const run = newRun();
-    const top = driver(run, 1);
-    const last = driver(run, 8);
+    const [, best, , weakest] = run.drivers;
     const track = findTrack('pinewood-park');
-    const car = rivalCarOn(top, run.classId, track.id);
+    const car = rivalCarOn(best, run.classId, track.id);
     const pace = findClass(run.classId).paceCar;
     for (const key of ['speed', 'acceleration', 'handling'] as const) {
       expect(Math.abs(car.stats[key] - pace[key])).toBeLessThanOrEqual(1);
     }
-    expect(rivalSkill(top, track)).toBeGreaterThan(rivalSkill(last, track));
-    if (track.kind === 'path') {
-      expect(rivalSkill(last, track)).toBeGreaterThanOrEqual(track.data.cupSkill.low);
-    }
+    expect(rivalSkill(best, track)).toBeGreaterThan(rivalSkill(weakest, track));
   });
 });
 
-describe('headless AI races', () => {
-  it('replay exactly from their seed', () => {
-    const run = newRun();
-    const track = findTrack('pinewood-park');
-    const entry = (seed: number) => ({
-      car: rivalCarOn(driver(run, seed), run.classId, track.id),
-      skill: rivalSkill(driver(run, seed), track),
-      personality: 'aggressive' as const,
-    });
-    const one = runAiMatch(track, 2, entry(1), entry(8), 99);
-    const two = runAiMatch(track, 2, entry(1), entry(8), 99);
-    expect(one).toEqual(two);
-    expect(Number.isFinite(one.sides[0].raceTime)).toBe(true);
-    expect(Number.isFinite(one.sides[1].bestLap)).toBe(true);
-  });
-});
-
-describe('the bracket', () => {
-  it('draws 1v8, 2v7, 3v6 and 4v5, with the player (seed 5) in lane 1', () => {
-    const run = newRun();
-    expect(run.matches.map((m) => [m.a, m.b])).toEqual([
-      [1, 8],
-      [2, 7],
-      [3, 6],
-      [5, 4],
+describe('the points table', () => {
+  it('adds up three races with the same four drivers', () => {
+    const run = after([1, 0, 2, 3], [0, 2, 1, 3], [0, 1, 3, 2]);
+    expect(isOver(run)).toBe(true);
+    expect(standings(run).map((s) => [s.driver, s.place, s.total])).toEqual([
+      [0, 1, 26],
+      [1, 2, 19],
+      [2, 3, 10],
+      [3, 4, 5],
     ]);
-    expect(playerMatch(run)?.round).toBe(0);
+    expect(standingOf(run, PLAYER).perRace).toEqual([6, 10, 10]);
+    expect(standingOf(run, PLAYER, 1)).toMatchObject({ place: 2, total: 6 });
+    expect(() => withResult(run, [0, 1, 2, 3])).toThrow(/no races left/);
   });
 
-  it('runs a whole cup the player wins, placing all 8', () => {
-    const run = newRun();
-    for (let round = 0; round < 3; round++) {
-      while (runNextAiMatch(run));
-      const mine = playerMatch(run);
-      expect(mine?.round).toBe(round);
-      if (!mine) return;
-      // The player keeps lane 1, so is always `a`.
-      expect(mine.a).toBe(PLAYER_SEED);
-      recordMatch(run, mine, side(60, 11), side(61, 11.5));
-    }
-    while (runNextAiMatch(run));
-    expect(isComplete(run)).toBe(true);
-    expect(playerPlacing(run)?.place).toBe(1);
-    expect(placings(run).map((p) => p.place)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
-    expect(placings(run).reduce((sum, p) => sum + p.points, 0)).toBe(35);
+  it('breaks a tie by who finished higher in the latest race', () => {
+    expect(standings(after([0, 1, 2, 3], [1, 0, 2, 3])).map((s) => s.driver)).toEqual([1, 0, 2, 3]);
+    expect(standings(after([1, 0, 2, 3], [0, 1, 2, 3])).map((s) => s.driver)).toEqual([0, 1, 2, 3]);
   });
 
-  it('knocks the player out on a loss and ties go to the faster best lap', () => {
-    const run = newRun();
-    const mine = playerMatch(run);
-    if (!mine) throw new Error('no race');
-    // Lose, but with a best lap faster than any AI driver's.
-    recordMatch(run, mine, side(70, 1), side(69, 12));
-    expect(playerOut(run)).toBe(true);
-    expect(playerMatch(run)).toBeNull();
-    expect(playerPlacing(run)).toBeNull();
-    while (runNextAiMatch(run));
-    expect(pendingAiMatches(run)).toHaveLength(0);
-    expect(currentRound(run)).toBe(2);
-    expect(roundMatches(run, 2)[0].result).not.toBeNull();
-    expect(playerPlacing(run)?.place).toBe(5);
+  it('refuses a race without every driver in it once', () => {
+    expect(() => withResult(newRun(), [0, 1, 2])).toThrow();
+    expect(() => withResult(newRun(), [0, 0, 1, 2])).toThrow();
+  });
+});
+
+describe('what the last race can do', () => {
+  const stakes = (...orders: number[][]) => lastRaceStakes(after(...orders));
+
+  it('is only known with one race left', () => {
+    expect(stakes([0, 1, 2, 3])).toBeNull();
+    expect(stakes([0, 1, 2, 3], [0, 1, 2, 3], [0, 1, 2, 3])).toBeNull();
+  });
+
+  it('finds the lowest place that is sure to win the cup', () => {
+    // 20 points against 12: third is 23, and the rival can only reach 22.
+    expect(stakes([0, 1, 2, 3], [0, 1, 2, 3])).toEqual({ safePlace: 3, bestPossible: 1 });
+    // 20 against 9 each: even last (21) is safe.
+    expect(stakes([0, 1, 2, 3], [0, 2, 1, 3])).toEqual({ safePlace: 4, bestPossible: 1 });
+    // 16 against 13: second (22) loses to a rival's win (23).
+    expect(stakes([1, 0, 2, 3], [0, 2, 1, 3])).toEqual({ safePlace: 1, bestPossible: 1 });
+  });
+
+  it('knows when a win is not enough by itself, or the cup is gone', () => {
+    // 4 against 16.
+    expect(stakes([1, 2, 0, 3], [1, 2, 3, 0])?.safePlace).toBeNull();
+    // 2 against 20.
+    expect(stakes([1, 2, 3, 0], [1, 2, 3, 0])?.bestPossible).toBeGreaterThan(1);
+  });
+});
+
+describe('the lines about the points', () => {
+  it('says who leads and what it takes', () => {
+    const name = (driver: number) => newRun().drivers[driver].name;
+    expect(nextRaceLine(after([0, 1, 2, 3]))).toBe('You lead by 4 points. 2 races to go.');
+    expect(nextRaceLine(after([1, 0, 2, 3], [0, 2, 1, 3]))).toBe(
+      'You lead by 3 points. Win this one and the cup is yours.',
+    );
+    expect(nextRaceLine(after([0, 1, 2, 3], [0, 1, 2, 3]))).toBe(
+      'You lead by 8 points. Finish 3rd or better and the cup is yours.',
+    );
+    expect(nextRaceLine(after([1, 2, 3, 0], [1, 2, 3, 0]))).toMatch(
+      new RegExp(`^You are 18 points behind ${name(1)}\\. The cup is out of reach`),
+    );
+  });
+
+  it('sums up the finished cup', () => {
+    const { drivers } = newRun();
+    expect(cupEndLine(after([1, 0, 2, 3], [0, 2, 1, 3], [0, 1, 3, 2]))).toBe(
+      'You won the cup by 7 points',
+    );
+    expect(cupEndLine(after([1, 0, 2, 3], [0, 2, 1, 3], [1, 0, 2, 3]))).toBe(
+      `One point short of ${drivers[1].name}`,
+    );
   });
 });
 
@@ -178,9 +187,8 @@ describe('cup progress', () => {
   it('pays a place, keeps the best, and a win opens levels and the cup tracks', () => {
     const progress = fresh();
     const third = progress.recordCup('pinecone', 'B', 3);
-    expect(third).toMatchObject({ coins: 600, points: 5, newBest: true, openedLevels: [] });
-    expect(progress.cupBest('pinecone', 'B')).toBe(3);
-    expect(progress.recordCup('pinecone', 'B', 6).newBest).toBe(false);
+    expect(third).toMatchObject({ coins: 600, newBest: true, openedLevels: [] });
+    expect(progress.recordCup('pinecone', 'B', 4).newBest).toBe(false);
     expect(progress.cupBest('pinecone', 'B')).toBe(3);
     const win = progress.recordCup('pinecone', 'B', 1);
     expect(win.openedLevels).toEqual([
@@ -193,5 +201,14 @@ describe('cup progress', () => {
     expect(progress.coins).toBe(600 + 300 + 1600);
     // Winning again opens nothing new.
     expect(progress.recordCup('pinecone', 'B', 1).openedLevels).toEqual([]);
+  });
+
+  it('keeps wins from the eight-driver cups and turns low places into last', () => {
+    const old = { version: 7, cups: { 'pinecone/B': 1, 'pinecone/A': 3, 'carousel/B': 7 } };
+    expect(migrateSave(old, STARTER_CAR_ID, 0).cups).toEqual({
+      'pinecone/B': 1,
+      'pinecone/A': 3,
+      'carousel/B': 4,
+    });
   });
 });

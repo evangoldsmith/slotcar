@@ -30,7 +30,7 @@
   max-width: 1400px;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr) 380px;
+  grid-template-columns: 228px minmax(0, 1fr) 380px;
   grid-template-rows: auto minmax(0, 1fr);
   grid-template-areas:
     'top top top'

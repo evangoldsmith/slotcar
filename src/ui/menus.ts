@@ -16,6 +16,7 @@ import type { Progress } from '../progress/progress';
 import { byId } from './dom';
 import { button, element, group, screenHeader, segmented } from './menuKit';
 import type { PaintStore } from './paints';
+import { keepScroll, showChosen } from './scrollers';
 import { buildRaceSetup, type FourCarDrivers, type SetupState } from './raceSetup';
 import type { GraphicsMode } from '../render/graphics';
 import type { Settings } from './settings';
@@ -142,13 +143,21 @@ export function createMenus(
     root.dataset.screen = next;
     document.body.classList.add('in-menu');
     panel.replaceChildren(...build());
+    showChosen(panel);
     root.scrollTop = 0;
+    scaleFor(panel);
   }
 
-  /** Redraws the current screen in place, keeping the scroll position. */
+  /** Cup screens are sized to the window through the page's font size (see cups.css). */
+  function scaleFor(shown: HTMLElement | null): void {
+    const isCup = shown?.querySelector('.cup-screen') != null;
+    document.documentElement.classList.toggle('cup-screens', isCup);
+  }
+
+  /** Redraws the current screen in place, keeping it and its lists scrolled as they were. */
   function redraw(build: () => HTMLElement[]): void {
     const scroll = root.scrollTop;
-    panel.replaceChildren(...build());
+    keepScroll(panel, () => panel.replaceChildren(...build()));
     root.scrollTop = scroll;
   }
 
@@ -341,6 +350,7 @@ export function createMenus(
     hide() {
       screen = null;
       root.hidden = true;
+      scaleFor(null);
       document.body.classList.remove('in-menu');
     },
     get isOpen() {

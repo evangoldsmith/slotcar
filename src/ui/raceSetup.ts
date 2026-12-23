@@ -15,6 +15,7 @@ import { classBadge, classLockText, fittedRating } from './classBadge';
 import { classMedalTimes } from '../sim/carClass';
 import { formatLapTime } from './format';
 import { LOCK_ICON } from './menuArt';
+import { scroller } from './scrollers';
 import {
   button,
   drawing,
@@ -78,18 +79,24 @@ function lockedLine(content: string): HTMLElement {
   return line;
 }
 
-function trackNote(ctx: SetupContext, track: TrackDefinition): string {
+function trackNote(ctx: SetupContext, track: TrackDefinition): HTMLElement {
   const { progress } = ctx;
+  const note = element('span', 'track-note');
   if (!progress.isTrackOpen(track.id)) {
-    return 'Locked · ' + trackUnlockText(track, ctx.tracks).replace(/^Win a race at /, 'win at ');
+    const how = trackUnlockText(track, ctx.tracks).replace(/^Win a race at /, 'win at ');
+    // Small screens leave out how to open it, which the picture says too.
+    note.append('Locked', element('span', 'track-how', ' · ' + how));
+    return note;
   }
   const medal = progress.medal(track.id);
-  return medal ? MEDAL_NAMES[medal] + ' medal' : ctx.mode === 'timeTrial' ? 'No medal yet' : 'Open';
+  if (medal) note.append(MEDAL_NAMES[medal] + ' medal');
+  else note.append(ctx.mode === 'timeTrial' ? 'No medal yet' : 'Open');
+  return note;
 }
 
 function trackList(ctx: SetupContext): HTMLElement {
   const panel = element('div', 'track-panel');
-  const list = element('div', 'track-items');
+  const list = scroller('track-items');
   list.setAttribute('role', 'radiogroup');
   list.setAttribute('aria-label', 'Track');
   for (const track of ctx.tracks) {
@@ -104,10 +111,7 @@ function trackList(ctx: SetupContext): HTMLElement {
       ctx.redraw();
     };
     const text = element('span', 'track-text');
-    text.append(
-      element('span', 'track-name', track.name),
-      element('span', 'track-note', trackNote(ctx, track)),
-    );
+    text.append(element('span', 'track-name', track.name), trackNote(ctx, track));
     item.append(drawing('track-outline', trackOutline(track)), text);
     list.append(item);
   }
@@ -141,7 +145,10 @@ function preview(ctx: SetupContext): HTMLElement {
   nameCard.append(element('h3', '', track.name), element('p', '', trackBlurb(track)));
   top.append(nameCard);
   const open = progress.isTrackOpen(track.id);
-  if (!open) top.append(lockedLine('Locked'));
+  if (!open) {
+    box.classList.add('locked');
+    top.append(lockedLine('Locked'));
+  }
   const chips = element('div', 'preview-chips');
   if (!open) {
     chips.append(element('span', 'chip', trackUnlockText(track, ctx.tracks) + ' to open it'));
@@ -180,7 +187,7 @@ function carPanel(ctx: SetupContext): HTMLElement {
     );
   }
   const pick = state.picks[index];
-  const cards = element('div', 'car-cards');
+  const cards = scroller('car-cards');
   cards.setAttribute('role', 'radiogroup');
   cards.setAttribute('aria-label', `Player ${index + 1} car`);
   for (const car of ctx.cars) {
@@ -248,7 +255,8 @@ function coinRows(rows: [string, number][]): HTMLElement {
   return box;
 }
 
-function quickRaceTicket(ctx: SetupContext): HTMLElement[] {
+/** What can be set for a quick race, and the coins on offer. */
+function quickRaceOptions(ctx: SetupContext): HTMLElement[] {
   const { state } = ctx;
   const { fourCar } = state;
   const players = segmented<1 | 2 | 4>(
@@ -326,7 +334,7 @@ function quickRaceTicket(ctx: SetupContext): HTMLElement[] {
           group('Rival', rival),
           element(
             'p',
-            'ticket-note',
+            'ticket-note ticket-extra',
             fourCar
               ? `Your rivals drive class ${playerClass} cars.`
               : `Your rival drives a class ${playerClass} car.`,
@@ -341,7 +349,7 @@ function quickRaceTicket(ctx: SetupContext): HTMLElement[] {
   } else {
     const difficulty = state.difficulty;
     const loss = raceCoins({ won: false, cleanLaps: 0, difficulty });
-    const label = element('p', 'ticket-note');
+    const label = element('p', 'ticket-note ticket-extra');
     label.append(
       element('span', 'coin'),
       `Coins · ${levels.find((l) => l.value === difficulty)?.text} rival`,
@@ -355,7 +363,6 @@ function quickRaceTicket(ctx: SetupContext): HTMLElement[] {
       ]),
     );
   }
-  parts.push(element('div', 'spacer'), startButton(ctx, 'Start race'));
   return parts;
 }
 
@@ -374,7 +381,7 @@ function medalTargets(ctx: SetupContext): HTMLElement {
     const row = element('div', 'medal-row' + (earned ? ' earned' : ''));
     row.append(
       medalDot(medal),
-      element('span', '', MEDAL_NAMES[medal]),
+      element('span', 'medal-name', MEDAL_NAMES[medal]),
       element('span', 'medal-time', formatLapTime(times[medal])),
       element('span', 'medal-done', earned ? '✓' : ''),
     );
@@ -383,13 +390,14 @@ function medalTargets(ctx: SetupContext): HTMLElement {
   return box;
 }
 
-function timeTrialTicket(ctx: SetupContext): HTMLElement[] {
+/** The medal times to beat, and what they pay. */
+function timeTrialOptions(ctx: SetupContext): HTMLElement[] {
   const best = ctx.progress.trialBest(ctx.state.track.id);
   const pay = PROGRESSION.timeTrialMedals;
   return [
     element(
       'p',
-      'ticket-note',
+      'ticket-note ticket-extra',
       'Solo laps on one slot down the middle, against your best-lap ghost.',
     ),
     group(
@@ -398,24 +406,25 @@ function timeTrialTicket(ctx: SetupContext): HTMLElement[] {
     ),
     element('p', 'ticket-best', 'Your best lap ' + formatLapTime(best)),
     element('div', 'ticket-tear'),
-    element('p', 'ticket-note', 'Each new medal pays coins once.'),
+    element('p', 'ticket-note ticket-extra', 'Each new medal pays coins once.'),
     coinRows([
       ['Bronze', pay.bronze],
       ['Silver', pay.silver],
       ['Gold', pay.gold],
     ]),
-    element('div', 'spacer'),
-    startButton(ctx, 'Start time trial'),
   ];
 }
 
 export function buildRaceSetup(ctx: SetupContext): HTMLElement[] {
   const racing = ctx.mode === 'quickRace';
+  const options = scroller('ticket-options');
+  options.append(...(racing ? quickRaceOptions(ctx) : timeTrialOptions(ctx)));
   const ticket = element('div', 'ticket');
   ticket.append(
     element('div', 'ticket-band'),
     element('h3', 'ticket-title', racing ? 'Race ticket' : 'Time trial'),
-    ...(racing ? quickRaceTicket(ctx) : timeTrialTicket(ctx)),
+    options,
+    startButton(ctx, racing ? 'Start race' : 'Start time trial'),
   );
   const middle = element('div', 'setup-middle');
   middle.append(preview(ctx), carPanel(ctx));

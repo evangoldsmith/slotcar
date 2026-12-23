@@ -161,6 +161,11 @@ export const TUMBLE_BODY: Record<CarModelId, { halfWidth: number; height: number
   skyline: { halfWidth: 0.74, height: 0.93 },
   '911': { halfWidth: 0.68, height: 0.85 },
   f40: { halfWidth: 0.7, height: 0.8 },
+  ae86: { halfWidth: 0.61, height: 0.82 },
+  mustang: { halfWidth: 0.67, height: 0.79 },
+  supra: { halfWidth: 0.71, height: 0.81 },
+  countach: { halfWidth: 0.72, height: 0.83 },
+  bus: { halfWidth: 0.58, height: 1.08 },
   demo: { halfWidth: 0.7, height: 0.85 },
 };
 export const TUMBLE_BODY_FRONT = 0.32 * CAR_SCALE;

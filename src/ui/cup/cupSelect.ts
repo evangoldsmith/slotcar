@@ -39,8 +39,8 @@ function classSwitch({ cars, classId, pickClass }: CupSelectContext): HTMLElemen
     const tab = button('', 'cup-class-tab', () => pickClass(id));
     tab.setAttribute('aria-pressed', String(id === classId));
     tab.setAttribute('aria-label', `Class ${id}`);
-    const names = cars.filter((car) => classOf(car).id === id).map((car) => car.shortName);
-    const text = box('', element('b', '', `Class ${id}`), element('small', '', names.join(', ')));
+    const count = cars.filter((car) => classOf(car).id === id).length;
+    const text = box('', element('b', '', `Class ${id}`), element('small', '', `${count} cars`));
     tab.append(classLetter(id), text);
     row.append(tab);
   }

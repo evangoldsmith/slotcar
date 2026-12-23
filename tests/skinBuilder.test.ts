@@ -22,12 +22,16 @@ function built(add: (builder: ReturnType<typeof createSkinBuilder>) => void): TH
   return geometry;
 }
 
+const numbers = (geometry: THREE.BufferGeometry, name: string) =>
+  Array.from((geometry.getAttribute(name) as THREE.BufferAttribute).array);
+const corners = (geometry: THREE.BufferGeometry) => Array.from(geometry.index?.array ?? []);
+
 /** The way a triangle faces by its corner order. */
 function facing(geometry: THREE.BufferGeometry, triangle: number): THREE.Vector3 {
   const [a, b, c] = [0, 1, 2].map((i) =>
     new THREE.Vector3().fromBufferAttribute(
       geometry.getAttribute('position') as THREE.BufferAttribute,
-      geometry.index!.getX(triangle * 3 + i),
+      corners(geometry)[triangle * 3 + i],
     ),
   );
   return b.sub(a).cross(c.sub(a)).normalize();
@@ -36,7 +40,7 @@ function facing(geometry: THREE.BufferGeometry, triangle: number): THREE.Vector3
 describe('skin builder', () => {
   it('stores each corner of a box once per face', () => {
     const geometry = built((b) => b.add(new THREE.BoxGeometry().toNonIndexed(), STILL, PAINT));
-    expect(geometry.index!.count).toBe(36);
+    expect(corners(geometry)).toHaveLength(36);
     expect(geometry.getAttribute('position').count).toBe(24);
   });
 
@@ -46,11 +50,9 @@ describe('skin builder', () => {
       b.add(new THREE.PlaneGeometry(), STILL, PAINT);
       b.add(new THREE.PlaneGeometry(), STILL, lamp);
     });
-    const finish = geometry.getAttribute('finish');
-    const color = geometry.getAttribute('color').array;
-    expect([finish.getX(0), finish.getY(0), finish.getX(4), finish.getY(4)]).toEqual([80, 0, 0, 1]);
-    expect(Array.from(color).slice(0, 4)).toEqual([255, 0, 0, 255]);
-    expect(Array.from(color).slice(16, 20)).toEqual([0, 255, 0, 255]);
+    // Four corners of four numbers each per plane.
+    expect(numbers(geometry, 'color').slice(12, 20)).toEqual([255, 0, 0, 255, 0, 255, 0, 255]);
+    expect(numbers(geometry, 'finish').slice(12, 20)).toEqual([80, 0, 0, 0, 0, 1, 0, 0]);
   });
 
   it('keeps a mirrored part facing outward', () => {
@@ -63,7 +65,7 @@ describe('skin builder', () => {
     const geometry = built((b) =>
       b.add(new THREE.PlaneGeometry(), STILL, { ...PAINT, twoSided: true }),
     );
-    expect(geometry.index!.count).toBe(12);
+    expect(corners(geometry)).toHaveLength(12);
     const ways = [0, 1, 2, 3].map((i) => Math.round(facing(geometry, i).z)).sort();
     expect(ways).toEqual([-1, -1, 1, 1]);
   });

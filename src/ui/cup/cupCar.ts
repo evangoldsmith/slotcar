@@ -1,7 +1,7 @@
 // Choosing the car for a cup: the car on the turntable (the 3D view behind
-// the page draws it, see render/garageScene.ts), its stats, and a strip of
-// every car. Only an owned car of the cup's class can enter; another car of
-// the class can be looked at, with the way to the garage to buy it.
+// the page draws it, see render/garageScene.ts), its stats, and a strip of the
+// cup's class of cars. Only an owned car can enter; the others can be looked
+// at, with the way to the garage to buy them.
 
 import type { CarClassId } from '../../sim/carClass';
 import type { CarDefinition } from '../../sim/carStats';
@@ -12,7 +12,7 @@ import type { Progress } from '../../progress/progress';
 import { classLockText, fittedRating } from '../classBadge';
 import { button, element, iconButton } from '../menuKit';
 import type { Pick } from '../menus';
-import { carStatusText, coinBadge } from '../unlocks';
+import { carStatusText, coinBadge, formatCoins } from '../unlocks';
 import { box, carPicture, classLetter, cupChip } from './cupArt';
 import { cupHeader, cupScreen, mainButton } from './cupScreen';
 
@@ -114,21 +114,18 @@ function carPanel(context: CupCarContext): HTMLElement {
 function carStrip(context: CupCarContext, choices: readonly CarDefinition[]): HTMLElement {
   return box(
     'cup-strip',
-    ...context.cars.map((car) => {
-      const { carClass, rating } = fittedRating(car, context.progress);
-      const allowed = choices.includes(car);
+    ...choices.map((car) => {
+      const { progress } = context;
+      const owned = progress.ownsCar(car);
       const card = button('', 'cup-strip-car', () => context.pick(car));
-      card.disabled = !allowed;
       card.setAttribute('aria-pressed', String(car === context.car));
-      card.classList.toggle('not-owned', !context.progress.ownsCar(car));
-      const label = !allowed
-        ? `${car.shortName} · Class ${carClass.id}`
-        : context.progress.ownsCar(car)
-          ? `${car.shortName} ${rating}`
-          : `${car.shortName} · Not owned`;
+      card.classList.toggle('not-owned', !owned);
+      const note = owned
+        ? String(fittedRating(car, progress).rating)
+        : (classLockText(car, progress) ?? formatCoins(progress.price(car) ?? 0));
       card.append(
         carPicture(context.portrait(context.fitted(car)), 'cup-car-picture'),
-        element('span', '', label),
+        box('cup-strip-text', element('b', '', car.shortName), element('small', '', note)),
       );
       return card;
     }),

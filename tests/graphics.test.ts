@@ -37,7 +37,7 @@ function triangles(root: THREE.Object3D): string[] {
     if (!(object instanceof THREE.Mesh)) return;
     const mesh = object as THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>;
     const geometry = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry;
-    const { position } = geometry.attributes;
+    const { position, color } = geometry.attributes;
     const flipped = mesh.matrixWorld.determinant() < 0;
     for (let i = 0; i < position.count; i += 3) {
       const corners = (flipped ? [0, 2, 1] : [0, 1, 2]).map((corner) => {
@@ -48,7 +48,13 @@ function triangles(root: THREE.Object3D): string[] {
           .map((n) => (Math.round(n * 1e4) / 1e4 + 0).toFixed(4))
           .join(',');
       });
-      found.push(`${mesh.material.color.getHexString()} ${corners.join(' ')}`);
+      // A cone's tip has triangles with no area, which joining drops.
+      if (new Set(corners).size < 3) continue;
+      // A joined mesh carries each part's color in its corners.
+      const shown = color
+        ? new THREE.Color().fromBufferAttribute(color as THREE.BufferAttribute, i)
+        : mesh.material.color;
+      found.push(`${shown.getHexString()} ${corners.join(' ')}`);
     }
   });
   return found.sort();
@@ -81,7 +87,7 @@ describe('joining car parts', () => {
     return { root, wheels: [{ mesh: wheel, radius: 1 }], centerZ: 0 };
   }
 
-  it('keeps every triangle, its facing and its color, in fewer meshes', () => {
+  it('keeps every triangle you can see, its facing and its color, in fewer meshes', () => {
     const before = triangles(model().root);
     const joined = model();
     mergeParts(joined);
@@ -90,8 +96,8 @@ describe('joining car parts', () => {
     joined.root.traverse((object) => {
       if (object instanceof THREE.Mesh) meshes.push(object);
     });
-    // Red parts, the dark box and the wheel.
-    expect(meshes).toHaveLength(3);
+    // The body and the wheel.
+    expect(meshes).toHaveLength(2);
   });
 
   it('keeps wheels separate, so they still spin', () => {

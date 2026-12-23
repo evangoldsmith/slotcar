@@ -851,4 +851,8 @@ body.in-menu .intro {
   .car-name {
     font-size: 14px;
   }
+  .car-card .car-name {
+    flex-direction: column;
+    gap: 2px;
+  }
 }

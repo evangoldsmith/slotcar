@@ -31,11 +31,16 @@
       content="A small 3D slot car racing game played in the browser with a single throttle button. Hold to accelerate, let go before corners, and if you carry too much speed the car flies off the track."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <!-- media="print" keeps a slow font server from holding up the loading screen. -->
     <link
+      id="fontStyles"
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap"
+      media="print"
+      onload="this.media = 'all'"
     />
     <link rel="stylesheet" href="/src/ui/styles.css" />
+    <link rel="stylesheet" href="/src/ui/loading.css" />
     <link rel="stylesheet" href="/src/ui/menus.css" />
     <link rel="stylesheet" href="/src/ui/garage.css" />
     <link rel="stylesheet" href="/src/ui/cups.css" />
@@ -43,6 +48,30 @@
     <link rel="stylesheet" href="/src/debug/debug.css" />
   </head>
   <body>
+    <!-- Shown until the game has drawn its first picture (src/ui/loading.ts). -->
+    <div class="loading" id="loading" role="status">
+      <div class="loading-logo" aria-hidden="true">
+        <span class="loading-badge">Flat Out</span>
+        <span class="loading-ribbon">Slot Racing</span>
+      </div>
+      <div class="loading-track" aria-hidden="true">
+        <svg class="loading-car" viewBox="0 0 64 28" width="64" height="28">
+          <path
+            d="M3 19c0-6 4-8 12-9l9-6c2-1 4-2 7-2h9c4 0 7 2 9 5l3 3c6 1 9 3 9 8v2H3z"
+            fill="#ff5a4e"
+            stroke="#1d2433"
+            stroke-width="3"
+            stroke-linejoin="round"
+          />
+          <path d="M25 10l5-4h8c3 0 5 1 7 4z" fill="#a9dcf2" />
+          <circle cx="16" cy="21" r="5.5" fill="#1d2433" />
+          <circle cx="48" cy="21" r="5.5" fill="#1d2433" />
+          <circle cx="16" cy="21" r="2" fill="#fffdf7" />
+          <circle cx="48" cy="21" r="2" fill="#fffdf7" />
+        </svg>
+      </div>
+      <p class="loading-note" id="loadingNote">Loading</p>
+    </div>
     <!-- The WebGL canvas is inserted first in <body> by src/render/scene.ts. -->
     <div class="hud">
       <div class="tl card">

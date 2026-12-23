@@ -11,6 +11,7 @@ import { buildWorld } from '../render/world';
 import { engineForModel } from '../audio/engines';
 import {
   createGroupRace,
+  fourCarTrack,
   runningOrder,
   type GroupRace,
   type GroupRaceEvent,
@@ -19,7 +20,7 @@ import { formatLapTime, formatPlace } from '../ui/format';
 import type { GroupHud } from '../ui/groupHud';
 import { carInTunnel } from '../sim/tunnel';
 import type { TrackDefinition } from '../sim/track';
-import { fourCarTrack, type GroupEntry } from './fourCar';
+import type { GroupEntry } from './fourCar';
 import type { Entrant, Session, SessionDeps } from './session';
 
 export interface GroupSessionSetup {

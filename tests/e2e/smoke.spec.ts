@@ -450,6 +450,27 @@ test('parts are bought, fitted and kept per car', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('the loading screen covers startup and the building of a race', async ({ page }) => {
+  // Hold the game's code back, as a slow connection would.
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  await page.route('**/assets/*.js', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('/', { waitUntil: 'commit' });
+  const loading = page.locator('#loading');
+  await expect(loading).toBeVisible();
+  release();
+  await expect(loading).toBeHidden();
+
+  await page.getByRole('button', { name: 'Quick race' }).click();
+  await page.getByRole('button', { name: 'Start race' }).click();
+  await expect(page.locator('#loadingNote')).toHaveText('Pinewood Park');
+  await expect(loading).toBeHidden();
+  await expect(page.locator('#introRace')).toBeVisible();
+});
+
 test('a time trial runs on the centre slot and shows the medal times', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(String(error)));
@@ -459,11 +480,11 @@ test('a time trial runs on the centre slot and shows the medal times', async ({ 
 
   await page.goto('/');
   await page.getByRole('button', { name: 'Time trial' }).click();
-  await expect(page.locator('.medal-targets')).toContainText('0:15.50');
+  await expect(page.locator('.medal-targets')).toContainText('0:19.40');
   await page.getByRole('button', { name: 'Start time trial' }).click();
   await expect(page.locator('#introTrial')).toBeVisible();
-  await expect(page.locator('#introTrialTargets')).toContainText('0:17.30');
-  await expect(page.locator('#rival')).toHaveText('Bronze 0:17.30');
+  await expect(page.locator('#introTrialTargets')).toContainText('0:21.60');
+  await expect(page.locator('#rival')).toHaveText('Bronze 0:21.60');
 
   await page.keyboard.down('Space');
   await expect(page.locator('#intro')).toBeHidden();

@@ -48,6 +48,7 @@ arrow key (or the right half). Either one taps to start the lights. C switches b
 | `npm test`                | Vitest: spline, lanes, physics, determinism, sim purity                             |
 | `npm run test:e2e`        | Playwright smoke test against a production build (Chromium)                         |
 | `npm run validate-tracks` | Checks every `data/tracks/*.json`: lane balance, corners, bridge, clearances, props |
+| `npm run track-pictures`  | Retakes the menu pictures of the tracks and the link preview image                  |
 
 The unit tests run in Node in well under a second. `race.test.ts` pins three laps of lap times with
 an inline snapshot: if you change tuning or track geometry on purpose, update the snapshot with

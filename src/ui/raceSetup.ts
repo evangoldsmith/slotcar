@@ -9,7 +9,7 @@ import type { CarDefinition } from '../sim/carStats';
 import type { TrackDefinition } from '../sim/track';
 import { MEDALS, PROGRESSION, raceCoins } from '../progress/progression';
 import type { Progress } from '../progress/progress';
-import { FOUR_CAR_LANES } from '../modes/fourCar';
+import { FOUR_LANES } from '../sim/groupRace';
 import { carIcon } from './carArt';
 import { classBadge, classLockText, fittedRating } from './classBadge';
 import { classMedalTimes } from '../sim/carClass';
@@ -294,7 +294,7 @@ function quickRaceTicket(ctx: SetupContext): HTMLElement[] {
   const lane = segmented(
     laneLabel,
     fourCar
-      ? Array.from({ length: FOUR_CAR_LANES }, (_, i) => ({ value: i, text: String(i + 1) }))
+      ? FOUR_LANES.map((_, i) => ({ value: i, text: String(i + 1) }))
       : [
           { value: 0, text: 'Lane 1' },
           { value: 1, text: 'Lane 2' },

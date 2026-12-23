@@ -67,3 +67,9 @@ Gap between the fastest and slowest of the four lanes, best laps of a near-perfe
 ## Not done
 
 Merging the two-car and four-car race logic, lane rotation, a car each for four people, coins, four-car cups, and rivals tuned for racing three at once. The track pictures in the menu still show the old, wider slots.
+
+## Title screen, track pictures and loading screen
+
+- **Title backdrop:** four cars race around Pinewood in a pack (`src/sim/showRace.ts`; the `SHOW_` values in `src/sim/tuning.ts`). The camera follows them from nearer than before and keeps them left of the logo on wide screens (`ORBIT_RADIUS`, `ORBIT_HEIGHT` and `PLACE_WIDE` in `src/render/titleScene.ts`).
+- **Track pictures:** `npm run track-pictures` retakes them all, and the link preview image, with the same four cars. The camera spots are in `tools/track-pictures/shots.ts`. Run it after changing how tracks or cars look.
+- **Loading screen:** part of `index.html`, so it shows while the game downloads, and lifts when the first picture is drawn and the font is ready (at most 2 s for the font). It also covers the building of a race, time trial or test drive, for at least 0.45 s (`MIN_SHOWN` in `src/ui/loading.ts`). If the game can't start, it says so.

@@ -2,13 +2,18 @@
 // running order matches the finish, and the four lanes are close to even.
 
 import { describe, expect, it } from 'vitest';
-import { fourCarTrack, peopleEntries, rivalEntries } from '../src/modes/fourCar';
+import { peopleEntries, rivalEntries } from '../src/modes/fourCar';
 import { RACE_TRACKS } from '../src/sim/tracks';
 import { pinewoodPark } from '../src/sim/tracks/pinewoodPark';
 import { getCar, STARTER_CAR_ID } from '../src/sim/cars';
 import { expertWantsThrottle } from '../src/sim/expertDriver';
 import type { TrackDefinition } from '../src/sim/track';
-import { createGroupRace, runningOrder, type GroupRaceEvent } from '../src/sim/groupRace';
+import {
+  fourCarTrack,
+  createGroupRace,
+  runningOrder,
+  type GroupRaceEvent,
+} from '../src/sim/groupRace';
 
 const civic = getCar(STARTER_CAR_ID);
 /** Longest a race may take before a test gives up, steps (three minutes). */

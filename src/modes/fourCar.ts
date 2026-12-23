@@ -1,22 +1,12 @@
-// Who and what is in a four-car race: four slots on a track's usual road, and
-// either three AI rivals or three more people.
+// Who is in a four-car race: you and either three AI rivals or three more people.
 
 import { getCar } from '../sim/cars';
 import { classOf, classRival } from '../sim/carClass';
 import type { Difficulty, Personality } from '../sim/ai';
 import type { CarDefinition, CarPaint } from '../sim/carStats';
-import type { GroupDriver } from '../sim/groupRace';
+import { FOUR_LANES, type GroupDriver } from '../sim/groupRace';
 import type { TrackDefinition } from '../sim/track';
 import { AI_EASY_MISTAKE_CHANCE, AI_START_SKILL } from '../sim/tuning';
-
-/** Four slots spread evenly over the 4.8-wide road every track has, units from its center. */
-const FOUR_LANES = [1.8, 0.6, -0.6, -1.8] as const;
-export const FOUR_CAR_LANES = FOUR_LANES.length;
-
-export const fourCarTrack = (track: TrackDefinition): TrackDefinition => ({
-  ...track,
-  laneOffsets: FOUR_LANES,
-});
 
 /** A track without its own rival settings (the demo circuit) gets the standard rival throughout. */
 function rivalDriver(

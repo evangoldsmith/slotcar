@@ -39,6 +39,15 @@ export type GroupDriver =
   | { type: 'ai'; skill: number; personality: Personality; mistakeChance: number }
   | { type: 'expert'; slip: number };
 
+/** Four slots spread evenly over the 4.8-wide road every track has, units from its center. */
+export const FOUR_LANES = [1.8, 0.6, -0.6, -1.8] as const;
+
+/** The track with four slots on its usual road. */
+export const fourCarTrack = (track: TrackDefinition): TrackDefinition => ({
+  ...track,
+  laneOffsets: FOUR_LANES,
+});
+
 export interface GroupEntrant {
   car: CarDefinition;
   driver: GroupDriver;

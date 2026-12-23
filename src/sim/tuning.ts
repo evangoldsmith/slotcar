@@ -266,3 +266,17 @@ export const RATING_FLOOR = 100;
 export const RATING_CEILING = 999;
 /** Medal times scaled for a class are rounded to this step, seconds. */
 export const CLASS_MEDAL_STEP = 0.1;
+
+// ---------- the show race (title backdrop and track pictures) ----------
+
+/** Share of the profile speed a show car aims for when it is in its place in the pack, fraction. */
+export const SHOW_SKILL = 0.88;
+/** Extra share per unit a show car is behind its place (less when ahead), fraction. */
+export const SHOW_SKILL_PER_UNIT = 0.012;
+/** Lowest and highest share a show car may aim for: slow enough to be caught, and never off the track, fraction. */
+export const SHOW_SKILL_MIN = 0.6;
+export const SHOW_SKILL_MAX = 0.95;
+/** Each lane's place in the pack, units ahead of its middle, so the cars never sit in a row. */
+export const SHOW_PACK_PLACES = [1.2, -1.6, 2.4, -2] as const;
+/** The show race has already run this long when it is first seen, seconds. */
+export const SHOW_HEAD_START = 9;

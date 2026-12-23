@@ -788,7 +788,7 @@ body.in-garage .intro {
 /* The garage backdrop's colour, so a frame where the canvas shows through
    (seen on short screens) matches the 3D scene instead of flashing sky blue. */
 body.in-garage {
-  background: #3b3440;
+  background: #d9a563;
 }
 .swatches {
   display: grid;
@@ -806,24 +806,6 @@ body.in-garage {
 .swatch[aria-checked='true'] {
   border: 3px solid var(--ink);
   box-shadow: 0 0 0 3px var(--card) inset;
-}
-.number-picker {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 4px;
-}
-.ui-btn.small {
-  width: 36px;
-  height: 36px;
-  font-size: 20px;
-}
-.number-value {
-  font-size: 24px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  min-width: 2.2em;
-  text-align: center;
 }
 .big-btn {
   border: 0;

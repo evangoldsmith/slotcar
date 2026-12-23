@@ -22,7 +22,7 @@ What was built for car parts and the Workshop garage, and the choices made on th
 
 ## Garage
 
-- `src/ui/garage.ts` holds the state; `garagePanels.ts` builds the car cards, the stats card, and the Paint and Parts panels. The slot icons are in `partIcons.ts`, and the styles in `garage.css`.
+- `src/ui/garage/` is the garage screen, since redrawn as a workbench (see `garage-notes.md`). The slot icons are in `partIcons.ts`, and the styles in `garage.css`.
 - Layout: the car list on the left, the 3D turntable with the stats card below it in the middle, and the panel on the right. On phones these stack into one column. Only the inner boxes scroll, never a panel over the WebGL canvas.
 - Picking a part previews it: on the stats card (green for gains, red for losses, with the build-point pips) and on the model.
 - Drag the stage to turn the car. The automatic spin comes back after 1.5 s.

@@ -10,15 +10,18 @@ import type { Progress } from '../progress/progress';
 
 export const formatCoins = (coins: number) => coins.toLocaleString('en-US') + ' coins';
 
-/** The coin balance: a gold coin drawn in CSS, then the amount. Read out as "N coins". */
-export function coinBadge(tag: 'p' | 'span', coins: number): HTMLElement {
+/**
+ * The coin balance: a gold coin drawn in CSS, then the amount, without the
+ * word "coins" if `numberOnly`. Read out as "N coins".
+ */
+export function coinBadge(tag: 'p' | 'span', coins: number, numberOnly = false): HTMLElement {
   const badge = document.createElement(tag);
   badge.className = 'coin-badge';
   badge.setAttribute('aria-label', formatCoins(coins));
   const coin = document.createElement('span');
   coin.className = 'coin';
   coin.setAttribute('aria-hidden', 'true');
-  badge.append(coin, formatCoins(coins));
+  badge.append(coin, numberOnly ? coins.toLocaleString('en-US') : formatCoins(coins));
   return badge;
 }
 

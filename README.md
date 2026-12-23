@@ -93,10 +93,10 @@ src/
   modes/          a session (race or test drive) on one track, and the test track's ghost
   sim/            pure, deterministic game logic: no three.js, DOM, audio, Math.random or clocks
     tracks/       track definitions (Pinewood Park from JSON, the demo circuit)
-  render/         renderer, track mesh, cameras, particles, the garage turntable
+  render/         renderer, track mesh, cameras, particles, the garage's workbench (`workbench/`), the cup's turntable
     carModels/    one low-poly model per car, built from shared parts
     environments/ the demo's park, and Pinewood's woods, sky and horizon
-  ui/             HUD, intro, garage panel, paints, buttons, input, styles
+  ui/             HUD, intro, the garage (`garage/`), paints, buttons, input, styles
   audio/          motor whine and crash sound
 tests/            Vitest unit tests, and e2e/ for the Playwright smoke test
 ```

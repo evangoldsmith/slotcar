@@ -6,7 +6,7 @@ import type { Difficulty, Personality } from '../sim/ai';
 import type { CarDefinition, CarPaint } from '../sim/carStats';
 import { FOUR_LANES, type GroupDriver } from '../sim/groupRace';
 import type { TrackDefinition } from '../sim/track';
-import { AI_EASY_MISTAKE_CHANCE, AI_START_SKILL } from '../sim/tuning';
+import { AI_EASY_MISTAKES_PER_LAP, AI_START_SKILL } from '../sim/tuning';
 
 /** A track without its own rival settings (the demo circuit) gets the standard rival throughout. */
 function rivalDriver(
@@ -20,7 +20,7 @@ function rivalDriver(
     type: 'ai',
     skill: skill && difficulty !== 'hard' ? skill[difficulty] : AI_START_SKILL,
     personality,
-    mistakeChance: skill && difficulty === 'easy' ? AI_EASY_MISTAKE_CHANCE : 0,
+    mistakesPerLap: skill && difficulty === 'easy' ? AI_EASY_MISTAKES_PER_LAP : 0,
   };
 }
 

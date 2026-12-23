@@ -3,12 +3,13 @@
 // north-west corner.
 
 import * as THREE from 'three';
+import { cloth, grained, wood } from '../textures/interior';
 import { createRng } from '../../sim/rng';
 import type { MapPoint } from '../../sim/path';
 import type { LivingRoomScenery } from '../../sim/themes/livingRoomData';
 import type { TrackData } from '../../sim/trackData';
 import { worldPoint, worldRect } from './roomPlan';
-import { ellipsoid, matte, part, put, shadowed, shiny, softBox } from '../softShapes';
+import { fuse, ellipsoid, matte, part, put, shadowed, shiny, softBox } from '../softShapes';
 
 const CHAIR_LEG_HEIGHT = 1.4;
 const CHAIR_BASE_HEIGHT = 4.2;
@@ -29,12 +30,12 @@ export function addArmchair(scene: THREE.Scene, data: TrackData, chair: Armchair
   const depth = area.width;
   const width = area.depth;
   const group = new THREE.Group();
-  const fabric = matte(chair.fabric);
-  const cushion = matte(new THREE.Color(chair.fabric).offsetHSL(0, 0, 0.06));
-  const wood = shiny(0x5b4636, 40);
+  const fabric = cloth(chair.fabric);
+  const cushion = cloth(new THREE.Color(chair.fabric).offsetHSL(0, 0, 0.06));
+  const legs = wood(0x5b4636, 40);
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
-      const leg = part(new THREE.CylinderGeometry(0.42, 0.28, CHAIR_LEG_HEIGHT, 8), wood);
+      const leg = part(new THREE.CylinderGeometry(0.42, 0.28, CHAIR_LEG_HEIGHT, 8), legs);
       put(leg, sx * (depth / 2 - 1.2), CHAIR_LEG_HEIGHT / 2, sz * (width / 2 - 1.2), group);
     }
   }
@@ -67,11 +68,11 @@ export function addArmchair(scene: THREE.Scene, data: TrackData, chair: Armchair
     roll.rotation.z = Math.PI / 2;
     put(roll, 0, seat + 5.0, z, group);
   }
-  const pillow = softBox(1.6, 4.6, 4.6, 0.8, matte(0xf6efe0));
+  const pillow = softBox(1.6, 4.6, 4.6, 0.8, cloth(0xe2dac8));
   pillow.rotation.set(0.3, 0, 0.25);
   put(pillow, depth / 2 - 5.4, seat + 4.2, 0, group);
   group.position.set(area.x, 0, area.z);
-  scene.add(group);
+  scene.add(fuse(group));
 }
 
 export function addFloorLamp(
@@ -111,7 +112,7 @@ export function addFloorLamp(
   glow.position.set(0, LAMP_HEIGHT - 2, 0);
   group.add(glow);
   group.position.set(at.x, floorY, at.z);
-  scene.add(group);
+  scene.add(fuse(group));
 }
 
 export function addPottedPlant(
@@ -123,7 +124,7 @@ export function addPottedPlant(
   const place = worldPoint(data, at);
   const random = createRng(PLANT_SEED);
   const group = new THREE.Group();
-  const clay = matte(0xc96a4a);
+  const clay = grained(matte(0xc96a4a), 'plaster', 3);
   put(part(new THREE.CylinderGeometry(3.6, 2.7, 5.4, 20), clay), 0, 2.7, 0, group);
   const rim = part(new THREE.TorusGeometry(3.6, 0.35, 8, 24), matte(0xb85c3e));
   rim.rotation.x = Math.PI / 2;
@@ -146,5 +147,5 @@ export function addPottedPlant(
     put(frond, 0, 5.0, 0, group);
   }
   group.position.set(place.x, floorY, place.z);
-  scene.add(shadowed(group));
+  scene.add(fuse(shadowed(group)));
 }

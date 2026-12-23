@@ -19,7 +19,7 @@ const NEAR = 0.3;
 
 const show = createShowRace(findTrack(new URLSearchParams(location.search).get('track')));
 const { track, racers } = show.race;
-const world = buildWorld(track);
+const world = buildWorld(track, { shadows: 'live', detail: 'light' });
 const views = racers.map(({ car }, lane) =>
   createCarView(world.scene, car, show.paints[lane], 'live', track.floor),
 );

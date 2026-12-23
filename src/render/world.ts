@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import type { Track } from '../sim/track';
 import { addBridge } from './bridge';
+import { setDetail } from './detail';
 import { disposeObject } from './dispose';
 import { addCity, CITY_CAMERA_FAR } from './environments/city';
 import { addDesert, DESERT_CAMERA_FAR } from './environments/desert';
@@ -16,7 +17,7 @@ import { addMountain, MOUNTAIN_CAMERA_FAR } from './environments/mountain';
 import { addParkScenery, addSkyAndLights, PARK_CAMERA_FAR } from './environments/park';
 import { addWoods, WOODS_CAMERA_FAR } from './environments/woods';
 import { addStreetEdges } from './streetEdges';
-import type { ShadowMode } from './graphics';
+import type { GraphicsProfile } from './graphics';
 import { applyShadowMode } from './shadows';
 import { addTrackMesh } from './trackMesh';
 import { addTunnel } from './tunnel';
@@ -30,7 +31,10 @@ export interface World {
   dispose(): void;
 }
 
-export function buildWorld(track: Track, shadows: ShadowMode = 'live'): World {
+export type WorldGraphics = Pick<GraphicsProfile, 'shadows' | 'detail'>;
+
+export function buildWorld(track: Track, { shadows, detail }: WorldGraphics): World {
+  setDetail(detail);
   const scene = new THREE.Scene();
   const definition = track.definition;
   let cameraFar = PARK_CAMERA_FAR;
@@ -50,7 +54,7 @@ export function buildWorld(track: Track, shadows: ShadowMode = 'live'): World {
     animate = addCity(scene, track, data);
     addTrackMesh(scene, track);
     addStreetEdges(scene, track, data.barriers, data.sidewalks);
-    addTunnel(scene, data);
+    addTunnel(scene, data, track);
     addBridge(scene, track);
     cameraFar = CITY_CAMERA_FAR;
   } else if (definition.kind === 'path' && definition.theme === 'desert') {
@@ -60,7 +64,7 @@ export function buildWorld(track: Track, shadows: ShadowMode = 'live'): World {
     addBridge(scene, track);
     cameraFar = DESERT_CAMERA_FAR;
   } else if (definition.kind === 'path' && definition.theme === 'living') {
-    addLivingRoom(scene, definition.data);
+    animate = addLivingRoom(scene, track, definition.data);
     addTrackMesh(scene, track);
     addBridge(scene, track);
     cameraFar = LIVING_ROOM_CAMERA_FAR;

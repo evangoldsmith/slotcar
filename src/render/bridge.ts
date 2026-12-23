@@ -1,5 +1,5 @@
-// The crossover bridge: fascia along the deck edges, low parapets, the deck's
-// underside, and square pillars down to the ground (the terrain, on a
+// The crossover bridge: low parapets along the deck edges with a handrail or
+// lamps, the deck's underside, and pillars down to the ground (the terrain, on a
 // mountain), kept clear of the road that passes underneath (and of a tunnel's
 // walls). Wood on Pinewood, stone with a pale coping on Summit, concrete on
 // Harbor, a wooden trestle with cross-braced bents on the Desert, cream deck
@@ -11,18 +11,18 @@ import type { Track } from '../sim/track';
 import type { BridgeStyle } from '../sim/trackData';
 import { BRIDGE_DECK_DEPTH } from '../sim/trackChecks';
 import { addBookStacks } from './bookStacks';
-import { flatMaterial } from './materials';
 import { createColorBatch } from './scenery/colorBatch';
-import { ribbon, wall } from './ribbons';
+import { profileStrip, ribbon, type ProfilePoint } from './ribbons';
+import { bridgeTexture, BRIDGE_TILE } from './textures/bridge';
 import { TUNNEL_WALL_THICKNESS } from './tunnel';
 
 /** Bridge color by the crossover's style. */
 const STYLE_COLORS: Record<BridgeStyle, number> = {
-  wood: 0xa8764f,
-  stone: 0x9aa0a8,
-  concrete: 0xcfd3da,
-  trestle: 0x9c6a3c,
-  books: 0xf1ebe0,
+  wood: 0x9c6f49,
+  stone: 0x8b8f94,
+  concrete: 0xb3b8c1,
+  trestle: 0x93653a,
+  books: 0xd2ccc0,
   painted: 0xf2c23e,
 };
 /** Stone parapets carry a lighter coping this much wider than the wall, units. */
@@ -33,9 +33,8 @@ const COPING_THICKNESS = 0.1;
 const RAISED_HEIGHT = 0.3;
 /** Deck edges sit this far beyond each edge of the racing surface (the border's edge), units. */
 const DECK_OVERHANG = 1.0;
-/** Fascia and parapets start this far above the road, so they meet the border cleanly, units. */
-const EDGE_LIFT = 0.02;
 const PARAPET_HEIGHT = 0.3;
+const PARAPET_THICKNESS = 0.13;
 const PILLAR_SIZE = 0.6;
 /** Pillars stand this far beyond each edge of the racing surface, units. */
 const PILLAR_OUTSET = 0.4;
@@ -70,11 +69,11 @@ function addPillars(
   track: Track,
   lower: number,
   color: number,
-  trestle: boolean,
+  style: BridgeStyle,
 ): void {
   const halfWidth = track.definition.width / 2;
-  const material = flatMaterial(color);
-  const bents = createColorBatch();
+  const batch = createColorBatch();
+  const shade = (by: number) => new THREE.Color(color).multiplyScalar(by);
   // Clear of the lower road, and of a tunnel's walls when it runs through one.
   const tunnel = track.definition.kind === 'path' ? track.definition.data.tunnel : null;
   const clearance = Math.max(
@@ -84,30 +83,61 @@ function addPillars(
   for (let i = 0; i < track.centerline.length; i += PILLAR_SPACING_SAMPLES) {
     if (track.bump[i] < PILLAR_MIN_BUMP) continue;
     const feet: THREE.Vector3[] = [];
+    const top = track.elevation[i] - BRIDGE_DECK_DEPTH;
     for (const side of [-1, 1]) {
       const out = side * (halfWidth + PILLAR_OUTSET);
       const x = track.centerline[i].x + track.normals[i].x * out;
       const z = track.centerline[i].z + track.normals[i].z * out;
-      if (distanceToLowerRoad(track, lower, x, z) < clearance) {
-        continue;
-      }
+      if (distanceToLowerRoad(track, lower, x, z) < clearance) continue;
       const foot = track.terrain.height(x, z);
-      const height = track.elevation[i] - BRIDGE_DECK_DEPTH - foot;
+      const height = top - foot;
       if (height < PILLAR_MIN_HEIGHT) continue;
-      const pillar = new THREE.Mesh(
-        new THREE.BoxGeometry(PILLAR_SIZE, height + PILLAR_FOOT, PILLAR_SIZE),
-        material,
-      );
-      pillar.position.set(x, foot + (height - PILLAR_FOOT) / 2, z);
-      pillar.castShadow = pillar.receiveShadow = true;
-      scene.add(pillar);
+      const turn = Math.atan2(track.normals[i].x, track.normals[i].z);
+      const box = (width: number, tall: number, y: number, tint: THREE.ColorRepresentation) =>
+        batch.box(width, tall, width, tint, x, y, z, turn);
+      const middle = foot + (height - PILLAR_FOOT) / 2;
+      const full = height + PILLAR_FOOT;
+      if (style === 'stone') {
+        // Courses of stone, narrowing upward, under a wide cap.
+        const courses = Math.max(1, Math.round(full / 0.42));
+        for (let k = 0; k < courses; k++) {
+          const t = k / courses;
+          box(
+            PILLAR_SIZE * (1.45 - t * 0.35) + (k % 2) * 0.05,
+            full / courses + 0.01,
+            foot - PILLAR_FOOT + ((k + 0.5) * full) / courses,
+            shade(0.82 + ((k * 7) % 5) * 0.06),
+          );
+        }
+        box(PILLAR_SIZE * 1.5, 0.16, top - 0.08, COPING_COLOR);
+      } else if (style === 'concrete') {
+        batch.add(
+          new THREE.CylinderGeometry(PILLAR_SIZE * 0.5, PILLAR_SIZE * 0.55, full, 12),
+          shade(0.92),
+          new THREE.Matrix4().makeTranslation(x, middle, z),
+        );
+        batch.add(
+          new THREE.CylinderGeometry(PILLAR_SIZE * 0.57, PILLAR_SIZE * 0.57, 0.3, 12),
+          0xe2483a,
+          new THREE.Matrix4().makeTranslation(x, foot + 0.55, z),
+        );
+        box(PILLAR_SIZE * 1.5, 0.22, top - 0.11, shade(0.85));
+      } else {
+        box(style === 'wood' ? PILLAR_SIZE * 0.66 : PILLAR_SIZE, full, middle, shade(0.95));
+        box(PILLAR_SIZE * 1.3, 0.14, foot + 0.05, 0x8d8b84);
+        if (style === 'painted') {
+          for (let y = 0.35; y < height - 0.2; y += 0.5)
+            box(PILLAR_SIZE * 1.03, 0.22, foot + y, 0xe8493c);
+        }
+      }
       feet.push(new THREE.Vector3(x, foot, z));
     }
-    if (trestle && feet.length === 2)
-      addBent(bents, feet[0], feet[1], track.elevation[i] - BRIDGE_DECK_DEPTH, color);
+    if ((style === 'trestle' || style === 'wood') && feet.length === 2) {
+      addBent(batch, feet[0], feet[1], top, color);
+    }
   }
-  const braces = bents.build();
-  if (braces) scene.add(braces);
+  const pillars = batch.build();
+  if (pillars) scene.add(pillars);
 }
 
 /** A beam across under the deck and an X of braces between two pillars. */
@@ -146,6 +176,75 @@ function addBent(
   }
 }
 
+/** Lamps strung along a painted bridge, or lanterns on a wooden one: spacing in samples. */
+const LAMP_SAMPLES = 9;
+
+/** Posts and a handrail on top of the parapets, and lamps where the style has them. */
+function addRailings(
+  scene: THREE.Scene,
+  track: Track,
+  style: BridgeStyle,
+  raised: (i: number) => boolean,
+  edge: number,
+): void {
+  const { centerline, normals, elevation } = track;
+  const batch = createColorBatch();
+  const lamps = createColorBatch();
+  const n = centerline.length;
+  const at = (i: number, side: number) => ({
+    x: centerline[i].x + normals[i].x * side * (edge + PARAPET_THICKNESS / 2),
+    z: centerline[i].z + normals[i].z * side * (edge + PARAPET_THICKNESS / 2),
+    y: elevation[i] + PARAPET_HEIGHT,
+  });
+  for (let i = 0; i < n; i++) {
+    if (!raised(i)) continue;
+    for (const side of [-1, 1]) {
+      const p = at(i, side);
+      const turn = Math.atan2(normals[i].x, normals[i].z);
+      if (style === 'wood' && i % 6 === 0) {
+        batch.box(0.09, 0.24, 0.09, 0x8f6742, p.x, p.y + 0.1, p.z, turn);
+        if (raised((i + 6) % n)) {
+          const q = at((i + 6) % n, side);
+          const length = Math.hypot(q.x - p.x, q.z - p.z);
+          batch.box(
+            length + 0.06,
+            0.06,
+            0.13,
+            0xa87d50,
+            (p.x + q.x) / 2,
+            (p.y + q.y) / 2 + 0.23,
+            (p.z + q.z) / 2,
+            -Math.atan2(q.z - p.z, q.x - p.x),
+          );
+        }
+      }
+      if (style === 'painted' && i % LAMP_SAMPLES === 0) {
+        lamps.add(
+          new THREE.IcosahedronGeometry(0.085, 1),
+          [0xffe08a, 0xff8d7a, 0x8fd0ff][Math.floor(i / LAMP_SAMPLES) % 3],
+          new THREE.Matrix4().makeTranslation(p.x, p.y + 0.07, p.z),
+        );
+      }
+      if (style === 'concrete' && i % 30 === 0) {
+        batch.box(0.1, 0.5, 0.1, 0x3a4152, p.x, p.y + 0.2, p.z, turn);
+        lamps.add(
+          new THREE.SphereGeometry(0.13, 8, 6),
+          0xfff0bd,
+          new THREE.Matrix4().makeTranslation(p.x, p.y + 0.54, p.z),
+        );
+      }
+    }
+  }
+  const rails = batch.build();
+  if (rails) scene.add(rails);
+  const glow = lamps.build();
+  if (glow) {
+    glow.material = new THREE.MeshBasicMaterial({ vertexColors: true });
+    glow.castShadow = glow.receiveShadow = false;
+    scene.add(glow);
+  }
+}
+
 export function addBridge(scene: THREE.Scene, track: Track): void {
   if (!track.crossing) return;
   const definition = track.definition;
@@ -162,33 +261,32 @@ export function addBridge(scene: THREE.Scene, track: Track): void {
   const raised = (i: number) => lift[i] > RAISED_HEIGHT;
   const edge = track.definition.width / 2 + DECK_OVERHANG;
   const options = { only: raised, castShadow: true };
-  for (const side of [-1, 1]) {
-    const offset = side * edge;
+  // Each side in one shape: up the outside of the deck, over the parapet and down its inside.
+  const side: ProfilePoint[] = [
+    { at: edge + PARAPET_THICKNESS, lift: -BRIDGE_DECK_DEPTH, u: 0 },
+    { at: edge + PARAPET_THICKNESS, lift: PARAPET_HEIGHT, u: 0.62 },
+    { at: edge, lift: PARAPET_HEIGHT, u: 0.8 },
+    { at: edge, lift: 0, u: 1 },
+  ];
+  for (const profile of [side, side.map((p) => ({ ...p, at: -p.at })).reverse()]) {
     scene.add(
-      wall(
+      profileStrip(
         track,
-        offset,
-        (i) => elevation[i] + EDGE_LIFT,
-        (i) => elevation[i] - BRIDGE_DECK_DEPTH,
-        color,
-        options,
-      ),
-    );
-    scene.add(
-      wall(
-        track,
-        offset,
-        (i) => elevation[i] + PARAPET_HEIGHT,
-        (i) => elevation[i] + EDGE_LIFT,
-        color,
-        options,
+        profile,
+        new THREE.MeshLambertMaterial({
+          map: bridgeTexture(style, color),
+          vertexColors: true,
+          flatShading: true,
+        }),
+        { ...options, tile: BRIDGE_TILE },
       ),
     );
   }
-  scene.add(ribbon(track, -edge, edge, -BRIDGE_DECK_DEPTH, () => color, options));
+  const deck = edge + PARAPET_THICKNESS;
+  scene.add(ribbon(track, -deck, deck, -BRIDGE_DECK_DEPTH, () => color, options));
   if (style === 'stone') {
-    for (const side of [-1, 1]) {
-      const middle = side * edge;
+    for (const sign of [-1, 1]) {
+      const middle = sign * (edge + PARAPET_THICKNESS / 2);
       scene.add(
         ribbon(
           track,
@@ -201,9 +299,10 @@ export function addBridge(scene: THREE.Scene, track: Track): void {
       );
     }
   }
+  addRailings(scene, track, style, raised, edge);
   if (style === 'books') {
     addBookStacks(scene, track, definition.data.scenery.room?.bookColors ?? ['#3b6ea5']);
   } else {
-    addPillars(scene, track, track.crossing.lower, color, style === 'trestle');
+    addPillars(scene, track, track.crossing.lower, color, style);
   }
 }

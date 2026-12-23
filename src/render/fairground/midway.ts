@@ -8,7 +8,9 @@ import type { MapPoint } from '../../sim/path';
 import type { FairgroundScenery } from '../../sim/themes/fairgroundData';
 import { mapToWorld, type TrackData } from '../../sim/trackData';
 import { createColorBatch } from '../scenery/colorBatch';
+import { groundMaterial, pavingTexture } from '../textures/ground';
 import {
+  fuse,
   matte,
   part,
   put,
@@ -23,6 +25,9 @@ const PAVING_LIFT = 0.01;
 /** The plaza's inner ring is this share of its radius. */
 const PLAZA_INNER_SHARE = 118 / 136;
 const PATH_WIDTH = 3.0;
+/** Paving is painted this much darker than it should look: the ground is lit bright (see textures/ground.ts). */
+const PAVING_SHADE = 0.68;
+const BRICK_COLOR = 0x8a4f3a;
 /** Draws paving in front of the grass even from far away. */
 const ABOVE_GRASS = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 };
 const BUMPER_COLORS = [0xff5a4e, 0x3a7bff, 0x4f9a5a, 0xffd23f, 0x9b6bff];
@@ -43,37 +48,75 @@ type Animate = (time: number) => void;
 export function addMidway(scene: THREE.Scene, data: TrackData, park: FairgroundScenery): Animate {
   const world = (p: MapPoint) => mapToWorld(data, p);
   const animations: Animate[] = [];
-  const [paveA, paveB] = park.paving;
-  const paving = matte(paveA);
-  paving.setValues(ABOVE_GRASS);
-  const pavingInner = matte(paveB);
-  pavingInner.setValues(ABOVE_GRASS);
+  const [paveA, paveB] = park.paving.map((c) =>
+    new THREE.Color(c).multiplyScalar(PAVING_SHADE).getHex(),
+  );
+  const slabs = (color: number, tiles: number, tile: number) =>
+    groundMaterial(
+      {
+        map: pavingTexture(color, tiles),
+        tile,
+        dark: [0.88, 0.88, 0.92],
+        light: [1.1, 1.06, 1],
+        patch: 20,
+        blend: 0.12,
+      },
+      ABOVE_GRASS,
+    );
+  const paving = slabs(paveA, 8, 4.6);
+  const pavingInner = slabs(paveB, 6, 5.2);
+  const kerbs = createColorBatch();
 
   if (park.plaza) {
     const at = world(park.plaza.center);
     const radius = park.plaza.radius * data.map.scale;
-    for (const [r, material, lift] of [
-      [radius, paving, PAVING_LIFT],
-      [radius * PLAZA_INNER_SHARE, pavingInner, PAVING_LIFT * 1.5],
-    ] as const) {
-      const disc = new THREE.Mesh(new THREE.CircleGeometry(r, 64), material);
-      disc.rotation.x = -Math.PI / 2;
-      disc.position.set(at.x, lift, at.z);
-      disc.receiveShadow = true;
-      scene.add(disc);
-    }
+    const bands: [number, number, THREE.Material][] = [
+      [0, radius * PLAZA_INNER_SHARE, pavingInner],
+      [radius * PLAZA_INNER_SHARE, radius, paving],
+      // Two rings of darker brick pick out the edge of the inner circle.
+      [radius * (PLAZA_INNER_SHARE - 0.03), radius * PLAZA_INNER_SHARE, slabs(BRICK_COLOR, 12, 3)],
+      [radius * 0.97, radius, slabs(BRICK_COLOR, 12, 3)],
+    ];
+    bands.forEach(([from, to, material], k) => {
+      const ring = new THREE.Mesh(new THREE.RingGeometry(from, to, 96, 1), material);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(at.x, PAVING_LIFT * (1 + k * 0.5), at.z);
+      ring.receiveShadow = true;
+      scene.add(ring);
+    });
+    kerbs.add(
+      new THREE.TorusGeometry(radius, 0.09, 4, 96),
+      0x9a9080,
+      new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(at.x, 0.03, at.z),
+    );
   }
   for (const [from, to] of park.paths) {
     const a = world(from);
     const b = world(to);
     const length = Math.hypot(b.x - a.x, b.z - a.z);
     const strip = new THREE.Mesh(new THREE.PlaneGeometry(PATH_WIDTH, length + PATH_WIDTH), paving);
+    const turn = Math.atan2(b.x - a.x, b.z - a.z);
     strip.rotation.x = -Math.PI / 2;
-    strip.rotation.z = -Math.atan2(b.x - a.x, b.z - a.z);
+    strip.rotation.z = -turn;
     strip.position.set((a.x + b.x) / 2, PAVING_LIFT * 1.2, (a.z + b.z) / 2);
     strip.receiveShadow = true;
     scene.add(strip);
+    for (const side of [-1, 1]) {
+      const off = (side * PATH_WIDTH) / 2;
+      kerbs.box(
+        0.16,
+        0.1,
+        length + PATH_WIDTH,
+        0x9a9080,
+        (a.x + b.x) / 2 + Math.cos(turn) * off,
+        0.03,
+        (a.z + b.z) / 2 - Math.sin(turn) * off,
+        turn,
+      );
+    }
   }
+  const edging = kerbs.build();
+  if (edging) scene.add(edging);
   if (park.bumperCars) animations.push(addBumperCars(scene, data, park.bumperCars));
   for (const stand of park.foodStands)
     addFoodStand(scene, world(stand.at), stand.label, stand.color);
@@ -82,6 +125,7 @@ export function addMidway(scene: THREE.Scene, data: TrackData, park: FairgroundS
 
   const batch = createColorBatch();
   const glow = new THREE.MeshBasicMaterial({ color: 0xfff3c4 });
+  const globes = new THREE.Group();
   for (const lamp of park.lamps) {
     const at = world(lamp);
     batch.box(0.22, LAMP_HEIGHT, 0.22, 0x2b2f3a, at.x, LAMP_HEIGHT / 2, at.z);
@@ -90,11 +134,11 @@ export function addMidway(scene: THREE.Scene, data: TrackData, park: FairgroundS
     for (const side of [-0.55, 0.55]) {
       const globe = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 8), glow);
       globe.position.set(at.x + side, LAMP_HEIGHT + 0.05, at.z);
-      scene.add(globe);
+      globes.add(globe);
     }
     const top = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 8), glow);
     top.position.set(at.x, LAMP_HEIGHT + 0.2, at.z);
-    scene.add(top);
+    globes.add(top);
   }
   for (const bench of park.benches) {
     const at = world(bench.at);
@@ -114,6 +158,7 @@ export function addMidway(scene: THREE.Scene, data: TrackData, park: FairgroundS
   }
   const furniture = batch.build();
   if (furniture) scene.add(furniture);
+  scene.add(fuse(globes));
   return (time) => {
     for (const animate of animations) animate(time);
   };
@@ -190,7 +235,7 @@ function addBumperCars(
     put(part(new THREE.CylinderGeometry(0.05, 0.05, 6.0, 4), matte(0x8a939e)), 0, 3.9, -0.9, car);
     put(part(new THREE.SphereGeometry(0.33, 8, 6), matte(0xf2c9a0)), 0, 1.55, 0.2, car);
     put(part(new THREE.TorusGeometry(0.25, 0.05, 4, 10), matte(0x2b2f3a)), 0, 1.35, 0.75, car);
-    shadowed(car);
+    fuse(shadowed(car));
     scene.add(car);
     return {
       car,
@@ -300,7 +345,7 @@ function addFoodStand(
     put(part(new THREE.SphereGeometry(0.32, 8, 6), matte(0xf7b6c8)), 1.6, 3.15, -2.0, stand);
   }
   stand.position.set(at.x, 0, at.z);
-  scene.add(shadowed(stand));
+  scene.add(fuse(shadowed(stand)));
 }
 
 function addEntrance(scene: THREE.Scene, at: { x: number; z: number }, text: string): void {
@@ -357,7 +402,7 @@ function addEntrance(scene: THREE.Scene, at: { x: number; z: number }, text: str
   }
   gate.position.set(at.x, 0, at.z);
   gate.rotation.y = Math.PI;
-  scene.add(shadowed(gate));
+  scene.add(fuse(shadowed(gate)));
 }
 
 function addBalloons(scene: THREE.Scene, at: { x: number; z: number }): Animate {
@@ -375,6 +420,7 @@ function addBalloons(scene: THREE.Scene, at: { x: number; z: number }): Animate 
   });
   // The seller's cart.
   put(softBox(1.4, 1.2, 1.0, 0.15, matte(0xf6efe0)), 0, 0.6, 0, bunch);
+  fuse(bunch, balloons);
   bunch.position.set(at.x, 0, at.z);
   scene.add(bunch);
   return (time) => {

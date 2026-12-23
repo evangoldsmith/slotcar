@@ -5,12 +5,13 @@
 // and faster down.
 
 import * as THREE from 'three';
+import { chunked } from '../chunks';
 import { parsePath } from '../../sim/path';
 import type { FairgroundScenery } from '../../sim/themes/fairgroundData';
 import type { Track } from '../../sim/track';
 import { mapToWorld, type TrackData } from '../../sim/trackData';
 import { createColorBatch } from '../scenery/colorBatch';
-import { matte, part, put, shadowed, shiny, softBox } from '../softShapes';
+import { fuse, matte, part, put, shadowed, shiny, softBox } from '../softShapes';
 
 /** The rails stand this far either side of the middle of the track, units. */
 const RAIL_OFFSET = 0.55;
@@ -151,7 +152,7 @@ export function addCoaster(
   unitBox.dispose();
   post.dispose();
   const frame = batch.build();
-  if (frame) scene.add(frame);
+  if (frame) scene.add(chunked(frame, 30));
 
   const cars: THREE.Group[] = [];
   for (let k = 0; k < coaster.trainCars; k++) {
@@ -167,7 +168,7 @@ export function addCoaster(
       arm.rotation.z = side * 0.4;
       put(arm, side * 1.6, 1.6, 0.1, car);
     }
-    shadowed(car);
+    fuse(shadowed(car));
     scene.add(car);
     cars.push(car);
   }

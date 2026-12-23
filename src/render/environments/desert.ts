@@ -5,12 +5,18 @@
 
 import * as THREE from 'three';
 import { buildScenery } from '../../sim/scenery';
-import { desertLayout } from '../../sim/themes/desertLayout';
+import { inSampleRange, nearestSample, roadTunnelRange } from '../../sim/pathTrack';
+import { createSite, type Circle } from '../../sim/site';
+import type { DesertScenery } from '../../sim/themes/desertData';
+import { desertLayout, type DesertLayout } from '../../sim/themes/desertLayout';
 import type { Track } from '../../sim/track';
-import type { TrackData } from '../../sim/trackData';
+import { mapToWorld, type TrackData } from '../../sim/trackData';
+import type { TracksideOptions } from '../../sim/trackside';
 import { addCanyonRocks } from '../desert/canyonRocks';
-import { addDesertProps } from '../desert/desertProps';
-import { flatMaterial } from '../materials';
+import { addDesertProps, addDesertScatter } from '../desert/desertProps';
+import { groundPlane, sandTexture, type GroundLook } from '../textures/ground';
+import { addGroundCover, DESERT_COVER } from '../scenery/groundCover';
+import { addTrackLife } from '../scenery/trackLife';
 import { addWoodsProps } from '../scenery/woodsProps';
 import { addDesertHorizon } from './horizon';
 import { addSunlight } from './lighting';
@@ -28,6 +34,84 @@ const GROUND_SIZE = 5000;
 const GROUND_SEGMENTS = 64;
 /** Far plane: the mesas stand up to about 1220 away, units. */
 export const DESERT_CAMERA_FAR = 3200;
+
+/** Warm rippled sand with paler and redder drifts. */
+const sands = (): GroundLook => ({
+  map: sandTexture(0xb5905f),
+  tile: 9,
+  dark: [0.94, 0.86, 0.78],
+  light: [1.1, 1.08, 1.04],
+  patch: 80,
+});
+
+const COVER_SEED = 83;
+const TRACKSIDE: TracksideOptions = {
+  seed: 89,
+  line: 5.35,
+  rows: 3,
+  crowdShare: 0.58,
+  fences: true,
+  tires: true,
+  marshals: true,
+  lights: true,
+  stalls: [
+    'screen',
+    'tacos',
+    'camperRed',
+    'drinks',
+    'camper',
+    'burgers',
+    'tentOrange',
+    'merch',
+    'camperRed',
+    'picnic',
+    'toilets',
+    'tentGreen',
+    'iceCream',
+    'camper',
+    'picnic',
+  ],
+};
+
+/** Where rock, plants and the diner leave no room for people. */
+function rockyGround(
+  track: Track,
+  data: TrackData,
+  desert: DesertScenery,
+  layout: DesertLayout,
+): Circle[] {
+  const circles: Circle[] = [];
+  for (const b of layout.buttes)
+    circles.push({ at: b.at, radius: Math.max(b.radiusX, b.radiusZ) * 1.12 + 0.4 });
+  for (const c of layout.cacti) circles.push({ at: c.at, radius: 0.7 * c.scale });
+  for (const b of layout.boulders) circles.push({ at: b.at, radius: b.radius * 1.3 });
+  for (const at of layout.tumbleweeds) circles.push({ at, radius: 0.55 });
+  if (desert.arch) {
+    const at = mapToWorld(data, desert.arch.at);
+    const near = track.centerline[nearestSample(track.centerline, at)];
+    circles.push({ at: near, radius: (desert.arch.span / 2) * data.map.scale + 6 });
+  }
+  if (desert.diner) {
+    const at = mapToWorld(data, desert.diner.center);
+    const [w, d] = desert.diner.size.map((v) => v * data.map.scale);
+    for (let x = -w / 2 - 5; x <= w / 2 + 2; x += 1.5) {
+      for (let z = -d / 2 - 0.5; z <= d / 2 + 0.5; z += 1.5) {
+        circles.push({ at: { x: at.x + x, z: at.z + z }, radius: 1.2 });
+      }
+    }
+  }
+  // Beside the tunnel's outcrop and the rock ridges the road climbs over.
+  const tunnel = roadTunnelRange(data, track.centerline);
+  track.centerline.forEach((p, i) => {
+    if (i % 6 !== 0) return;
+    if (tunnel && inSampleRange(i, tunnel)) circles.push({ at: p, radius: data.width / 2 + 9.5 });
+  });
+  for (const crest of data.crests) {
+    if (!crest.rock) continue;
+    circles.push({ at: mapToWorld(data, crest.at), radius: crest.length * data.map.scale + 3 });
+  }
+  return circles;
+}
 
 export function addDesert(
   scene: THREE.Scene,
@@ -50,18 +134,20 @@ export function addDesert(
     shadowExtent: Math.max(80, size * SHADOW_SHARE),
     shadowFar: 400,
   });
-  const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(GROUND_SIZE, GROUND_SIZE, GROUND_SEGMENTS, GROUND_SEGMENTS),
-    flatMaterial(data.scenery.ground),
-  );
-  ground.rotation.x = -Math.PI / 2;
-  ground.receiveShadow = true;
-  scene.add(ground);
+  scene.add(groundPlane(sands(), GROUND_SIZE, GROUND_SEGMENTS));
 
   const layout = desertLayout(data, track, desert);
   addCanyonRocks(scene, track, data, desert, layout.buttes);
-  addDesertProps(scene, track, data, desert, layout);
-  const animate = addWoodsProps(scene, buildScenery(data, track));
-  addDesertHorizon(scene);
-  return animate;
+  const things = addDesertProps(scene, track, data, desert, layout);
+  const scenery = buildScenery(data, track);
+  const site = createSite(track, scenery, { circles: rockyGround(track, data, desert, layout) });
+  const fans = addTrackLife(scene, track, site, TRACKSIDE);
+  const props = addWoodsProps(scene, scenery, track.terrain.height, { fans });
+  addDesertScatter(scene, data, site);
+  addGroundCover(scene, track, site, DESERT_COVER, COVER_SEED, track.terrain.height);
+  addDesertHorizon(scene, desert);
+  return (time) => {
+    things(time);
+    props(time);
+  };
 }

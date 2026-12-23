@@ -13,7 +13,7 @@ import type { GroupRace } from '../sim/groupRace';
 import { createRace, type Race, type RaceEvent } from '../sim/race';
 import type { RacerId } from '../sim/timing';
 import type { Difficulty, Personality } from '../sim/ai';
-import { AI_EASY_MISTAKE_CHANCE } from '../sim/tuning';
+import { AI_EASY_MISTAKES_PER_LAP } from '../sim/tuning';
 import type { CarDefinition, CarPaint } from '../sim/carStats';
 import type { TrackDefinition } from '../sim/track';
 import { carInTunnel } from '../sim/tunnel';
@@ -146,7 +146,7 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
       : {
           rivalSkill: skill[difficulty],
           rivalPersonality: rollPersonality(difficulty),
-          rivalMistakeChance: difficulty === 'easy' ? AI_EASY_MISTAKE_CHANCE : 0,
+          rivalMistakesPerLap: difficulty === 'easy' ? AI_EASY_MISTAKES_PER_LAP : 0,
         };
   };
   const newRace = (): Race =>
@@ -164,7 +164,7 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
 
   let race = newRace();
   const { shadows } = view.graphics;
-  const world = buildWorld(race.track, shadows);
+  const world = buildWorld(race.track, view.graphics);
   const { floor } = race.track;
   view.camera.far = world.cameraFar;
   view.camera.updateProjectionMatrix();

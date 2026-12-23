@@ -220,8 +220,8 @@ export const AI_BALANCED_PUSH_CHANCE = 0.012;
 export const AI_PUSH_MIN = 0.01;
 /** ...plus up to this much more, rolled per corner: the top of the range can deslot, fraction. */
 export const AI_PUSH_RANGE = 0.05;
-/** Chance an easy quick-race rival makes a mistake at a corner: it misses its braking point and overcooks it, fraction. */
-export const AI_EASY_MISTAKE_CHANCE = 0.025;
+/** Mistakes each easy quick-race rival makes per lap on average, on any track: it misses its braking point and overcooks a corner, mistakes per lap. */
+export const AI_EASY_MISTAKES_PER_LAP = 0.08;
 /** A mistaken corner is taken at this multiple of the full profile speed, whatever the rival's skill: usually a deslot, fraction. */
 export const AI_MISTAKE_OVERSPEED = 1.3;
 /** A lane sample is part of a corner (or its braking zone) when its profile speed is under this share of top speed, fraction. */

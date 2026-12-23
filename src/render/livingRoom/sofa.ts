@@ -4,10 +4,11 @@
 // the left cushion.
 
 import * as THREE from 'three';
+import { cloth, fur, wood } from '../textures/interior';
 import type { LivingRoomScenery } from '../../sim/themes/livingRoomData';
 import type { TrackData } from '../../sim/trackData';
 import { worldRect } from './roomPlan';
-import { ellipsoid, matte, part, put, shadowed, shiny, softBox } from '../softShapes';
+import { fuse, ellipsoid, matte, part, put, shadowed, softBox } from '../softShapes';
 
 const ARM_WIDTH = 5.2;
 const LEG_HEIGHT = 1.6;
@@ -26,14 +27,14 @@ export function addSofa(scene: THREE.Scene, data: TrackData, sofa: Sofa, floorY:
   const length = area.width;
   const depth = area.depth;
   const group = new THREE.Group();
-  const fabric = matte(sofa.fabric);
-  const cushion = matte(sofa.cushions);
-  const wood = shiny(0x5b4636, 40);
+  const fabric = cloth(sofa.fabric);
+  const cushion = cloth(sofa.cushions);
+  const legs = wood(0x5b4636, 40);
   const seatTop = LEG_HEIGHT + BASE_HEIGHT;
 
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
-      const leg = part(new THREE.CylinderGeometry(0.45, 0.3, LEG_HEIGHT, 8), wood);
+      const leg = part(new THREE.CylinderGeometry(0.45, 0.3, LEG_HEIGHT, 8), legs);
       put(leg, sx * (length / 2 - 1.6), LEG_HEIGHT / 2, sz * (depth / 2 - 1.4), group);
     }
   }
@@ -64,10 +65,10 @@ export function addSofa(scene: THREE.Scene, data: TrackData, sofa: Sofa, floorY:
     put(roll, x, seatTop + 6.4, 0, group);
   }
   const [leftColor, rightColor] = sofa.pillows;
-  const left = softBox(5.4, 5.4, 1.8, 0.9, matte(leftColor));
+  const left = softBox(5.4, 5.4, 1.8, 0.9, cloth(leftColor));
   left.rotation.set(-0.25, 0.25, 0.12);
   put(left, -length / 2 + ARM_WIDTH + 3.6, LEG_HEIGHT + 9.8, -depth / 2 + 6.4, group);
-  const right = softBox(5.0, 5.0, 1.7, 0.85, matte(rightColor));
+  const right = softBox(5.0, 5.0, 1.7, 0.85, cloth(rightColor));
   right.rotation.set(-0.25, -0.3, -0.1);
   put(right, length / 2 - ARM_WIDTH - 3.6, LEG_HEIGHT + 9.6, -depth / 2 + 6.4, group);
 
@@ -79,17 +80,17 @@ export function addSofa(scene: THREE.Scene, data: TrackData, sofa: Sofa, floorY:
     group.add(cat);
   }
   group.position.set(area.x, floorY, area.z);
-  scene.add(group);
+  scene.add(fuse(group));
 }
 
 /** A cat curled into a ball, asleep, facing +x. */
 function sleepingCat(colors: Cat): THREE.Group {
   const cat = new THREE.Group();
-  const fur = matte(colors.fur);
-  const stripe = matte(colors.stripes);
+  const coat = fur(colors.fur);
+  const stripe = fur(colors.stripes);
   const cream = matte(0xfbe3c2);
   const pink = matte(0xf5b8b0);
-  put(ellipsoid(2.1, 1.05, 1.6, fur, 20), 0, 1.0, 0, cat);
+  put(ellipsoid(2.1, 1.05, 1.6, coat, 20), 0, 1.0, 0, cat);
   // Tabby stripes arching over the back.
   for (const [x, tilt] of [
     [-1.2, 0.2],
@@ -104,11 +105,11 @@ function sleepingCat(colors: Cat): THREE.Group {
   }
   // Head tucked in, resting on the paws.
   const head = new THREE.Group();
-  put(ellipsoid(0.9, 0.78, 0.85, fur), 0, 0, 0, head);
+  put(ellipsoid(0.9, 0.78, 0.85, coat), 0, 0, 0, head);
   put(ellipsoid(0.38, 0.28, 0.42, cream), 0.7, -0.18, 0.05, head);
   put(part(new THREE.SphereGeometry(0.1, 8, 6), matte(0xe88a9a)), 1.06, -0.08, 0.06, head);
   for (const side of [-1, 1]) {
-    const ear = part(new THREE.ConeGeometry(0.34, 0.6, 4), fur);
+    const ear = part(new THREE.ConeGeometry(0.34, 0.6, 4), coat);
     ear.rotation.set(side * 0.35, 0, -0.3);
     put(ear, -0.05, 0.75, side * 0.45, head);
     const inner = part(new THREE.ConeGeometry(0.18, 0.34, 4), pink);
@@ -129,7 +130,7 @@ function sleepingCat(colors: Cat): THREE.Group {
   put(head, 1.75, 1.05, 0.75, cat);
   for (const z of [0.85, 1.35]) put(ellipsoid(0.38, 0.2, 0.3, cream, 10), 2.1, 0.32, z, cat);
   // The tail wraps round the front, with a darker tip.
-  const tail = part(new THREE.TorusGeometry(1.75, 0.26, 8, 24, Math.PI * 1.05), fur);
+  const tail = part(new THREE.TorusGeometry(1.75, 0.26, 8, 24, Math.PI * 1.05), coat);
   tail.rotation.set(Math.PI / 2, 0, 0.55);
   tail.scale.set(1.15, 1.0, 1);
   put(tail, 0.2, 0.42, 0.15, cat);

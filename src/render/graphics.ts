@@ -10,7 +10,12 @@
  */
 export type ShadowMode = 'live' | 'once' | 'off';
 
+/** How finely the scenery is built: 'light' has thinner crowds and grass and smaller textures. */
+export type Detail = 'full' | 'light';
+
 export interface GraphicsProfile {
+  /** Both modes use 'light' until the full scenery is known to run well. */
+  detail: Detail;
   shadows: ShadowMode;
   /** Smooths jagged edges (multisampling). Fixed when the page loads. */
   antialias: boolean;
@@ -40,12 +45,14 @@ export function graphicsProfile(
   const profile: GraphicsProfile =
     mode === 'quality'
       ? {
+          detail: 'light',
           shadows: 'live',
           antialias: true,
           maxPixelRatio: QUALITY_PIXEL_RATIO,
           adaptiveResolution: false,
         }
       : {
+          detail: 'light',
           shadows: 'once',
           antialias: screenPixelRatio < SHARP_SCREEN_RATIO,
           maxPixelRatio: PERFORMANCE_PIXEL_RATIO,

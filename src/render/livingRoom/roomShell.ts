@@ -9,7 +9,11 @@ import { mergeBufferGeometries } from 'three/examples/jsm/utils/BufferGeometryUt
 import type { LivingRoomScenery, WallSide } from '../../sim/themes/livingRoomData';
 import type { TrackData } from '../../sim/trackData';
 import { roomHalfSize, worldRect } from './roomPlan';
-import { canvasTexture, matte, part, put, shiny } from '../softShapes';
+import { createRng } from '../../sim/rng';
+import { canvasTexture, fuse, matte, part, put, shiny } from '../softShapes';
+import { boardsTexture, cloth, grained, rugTexture, wallpaperTexture } from '../textures/interior';
+import { addWallDecor } from './wallDecor';
+import { gardenView } from './windowView';
 
 const WALL_THICKNESS = 1.4;
 const SKIRTING_HEIGHT = 1.8;
@@ -18,16 +22,21 @@ const CROWN_HEIGHT = 1.2;
 const CROWN_DEPTH = 0.8;
 const RUG_THICKNESS = 0.25;
 /** Fringe tassels along the rug's short sides: length, spacing, units. */
-const FRINGE_LENGTH = 1.0;
-const FRINGE_SPACING = 0.55;
-/** Floor texture: rows of planks, and how often it repeats across the room. */
-const PLANK_ROWS = 8;
-const FLOOR_TEXTURE_REPEAT = 4;
+const FRINGE_LENGTH = 1.2;
+const FRINGE_SPACING = 0.5;
+const FRINGE_SEED = 631;
+/** One picture of floorboards covers this much floor, units. */
+const FLOOR_TILE = 30;
+/** One picture of wallpaper covers this much wall, units. */
+const WALLPAPER_TILE = 6.4;
+/** Panelling covers the walls up to this height, units, one panel about this wide. */
+const PANEL_HEIGHT = 12;
+const PANEL_WIDTH = 9.5;
 const DOOR_WIDTH = 16;
 const DOOR_HEIGHT = 32;
 const POSTER_WIDTH = 17;
 const POSTER_HEIGHT = 12.5;
-const CURTAIN_FOLDS = 4;
+const CURTAIN_FOLDS = 6;
 
 export interface RoomShell {
   /** Hides each wall the camera is outside of; call before rendering with that camera. */
@@ -67,47 +76,18 @@ export function addRoomShell(
 }
 
 function addFloor(scene: THREE.Scene, room: LivingRoomScenery, size: number, y: number): void {
-  const tones = room.room.floorTones;
-  const texture = canvasTexture(512, 512, (c, w, h) => {
-    const rowHeight = h / PLANK_ROWS;
-    for (let row = 0; row < PLANK_ROWS; row++) {
-      const top = row * rowHeight;
-      let x = -((row * 137) % 200);
-      while (x < w) {
-        const length = 160 + ((row * 53 + Math.abs(x)) % 120);
-        c.fillStyle = tones[(row + Math.abs(x)) % tones.length];
-        c.fillRect(x, top, length, rowHeight);
-        // Grain: a few long wavy lines and a knot now and then.
-        c.strokeStyle = 'rgba(90,50,20,0.10)';
-        c.lineWidth = 1.5;
-        for (let k = 0; k < 4; k++) {
-          const gy = top + 10 + k * 13;
-          c.beginPath();
-          c.moveTo(x, gy);
-          c.bezierCurveTo(x + length * 0.3, gy - 5, x + length * 0.6, gy + 7, x + length, gy);
-          c.stroke();
-        }
-        if ((row + Math.abs(x)) % 3 === 0) {
-          c.fillStyle = 'rgba(90,50,20,0.18)';
-          c.beginPath();
-          c.ellipse(x + length * 0.45, top + rowHeight * 0.55, 6, 3, 0, 0, Math.PI * 2);
-          c.fill();
-        }
-        // The joint between planks.
-        c.fillStyle = 'rgba(0,0,0,0.18)';
-        c.fillRect(x, top, 2, rowHeight);
-        x += length;
-      }
-      c.fillStyle = 'rgba(0,0,0,0.2)';
-      c.fillRect(0, top + rowHeight - 2, w, 2);
-    }
-  });
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(FLOOR_TEXTURE_REPEAT, FLOOR_TEXTURE_REPEAT);
+  const geometry = new THREE.PlaneGeometry(size, size);
+  const uv = geometry.getAttribute('uv') as THREE.BufferAttribute;
+  for (let i = 0; i < uv.count; i++) {
+    uv.setXY(i, (uv.getX(i) * size) / FLOOR_TILE, (uv.getY(i) * size) / FLOOR_TILE);
+  }
   const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(size, size),
-    new THREE.MeshPhongMaterial({ map: texture, shininess: 18, specular: 0x222222 }),
+    geometry,
+    new THREE.MeshPhongMaterial({
+      map: boardsTexture(room.room.floorTones),
+      shininess: 34,
+      specular: 0x1c1a16,
+    }),
   );
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = y;
@@ -123,47 +103,13 @@ function addRug(
 ): void {
   const { rug } = room;
   const area = worldRect(data, rug.rect);
-  const texture = canvasTexture(1024, 820, (c, w, h) => {
-    c.fillStyle = rug.color;
-    c.fillRect(0, 0, w, h);
-    // Woven texture: fine crossing threads.
-    c.fillStyle = 'rgba(255,255,255,0.06)';
-    for (let x = 0; x < w; x += 4) c.fillRect(x, 0, 1, h);
-    c.fillStyle = 'rgba(0,0,0,0.05)';
-    for (let y = 0; y < h; y += 4) c.fillRect(0, y, w, 1);
-    c.strokeStyle = rug.border;
-    c.lineWidth = 12;
-    c.strokeRect(26, 26, w - 52, h - 52);
-    c.strokeStyle = rug.pattern;
-    c.lineWidth = 6;
-    c.strokeRect(52, 52, w - 104, h - 104);
-    // A band of small diamonds along the long sides.
-    c.fillStyle = rug.border;
-    for (let x = 80; x < w - 60; x += 40) {
-      for (const y of [44, h - 44]) {
-        c.beginPath();
-        c.moveTo(x, y - 6);
-        c.lineTo(x + 10, y);
-        c.lineTo(x, y + 6);
-        c.lineTo(x - 10, y);
-        c.fill();
-      }
-    }
-    // A big faded diamond medallion in the middle.
-    c.strokeStyle = 'rgba(246,239,224,0.35)';
-    c.lineWidth = 5;
-    for (const inset of [0, 40]) {
-      c.beginPath();
-      c.moveTo(w / 2, 120 + inset);
-      c.lineTo(w - 160 - inset, h / 2);
-      c.lineTo(w / 2, h - 120 - inset);
-      c.lineTo(160 + inset, h / 2);
-      c.closePath();
-      c.stroke();
-    }
-  });
-  const side = matte(new THREE.Color(rug.color).multiplyScalar(0.86));
-  const top = new THREE.MeshLambertMaterial({ map: texture });
+  const side = cloth(new THREE.Color(rug.color).multiplyScalar(0.6));
+  // The pattern is one big picture; the weave repeats over it, so it stays crisp up close.
+  const top = grained(
+    new THREE.MeshLambertMaterial({ map: rugTexture(rug.color, rug.border, rug.pattern) }),
+    'carpet',
+    1.9,
+  );
   const slab = new THREE.Mesh(new THREE.BoxGeometry(area.width, RUG_THICKNESS, area.depth), [
     side,
     side,
@@ -176,16 +122,28 @@ function addRug(
   slab.receiveShadow = true;
   scene.add(slab);
   if (!rug.fringe) return;
-  const tassels: THREE.BufferGeometry[] = [];
+  // Tassels: a knot at the rug's edge and three strands, none quite straight.
+  const random = createRng(FRINGE_SEED);
+  const pieces: THREE.BufferGeometry[] = [];
   for (const edge of [-1, 1]) {
-    const x = area.x + edge * (area.width / 2 + FRINGE_LENGTH / 2);
-    for (let z = area.z - area.depth / 2 + 0.5; z < area.z + area.depth / 2; z += FRINGE_SPACING) {
-      const tassel = new THREE.BoxGeometry(FRINGE_LENGTH, 0.08, 0.2);
-      tassel.translate(x, floorY + 0.05, z);
-      tassels.push(tassel);
+    const x = area.x + (edge * area.width) / 2;
+    for (let z = area.z - area.depth / 2 + 0.3; z < area.z + area.depth / 2; z += FRINGE_SPACING) {
+      pieces.push(
+        new THREE.BoxGeometry(0.22, 0.16, 0.22).translate(x + edge * 0.1, floorY + 0.1, z),
+      );
+      for (const strand of [-0.09, 0, 0.09]) {
+        const long = FRINGE_LENGTH * (0.75 + random() * 0.4);
+        const piece = new THREE.BoxGeometry(long, 0.05, 0.06);
+        piece.translate(edge * (long / 2 + 0.15), 0, 0);
+        piece.rotateY((random() - 0.5) * 0.4 - edge * strand * 1.4);
+        pieces.push(piece.translate(x, floorY + 0.05 + random() * 0.03, z + strand));
+      }
     }
   }
-  const fringe = new THREE.Mesh(mergeBufferGeometries(tassels), matte(rug.border));
+  const fringe = new THREE.Mesh(
+    mergeBufferGeometries(pieces),
+    matte(new THREE.Color(rug.border).multiplyScalar(0.74)),
+  );
   fringe.receiveShadow = true;
   scene.add(fringe);
 }
@@ -205,8 +163,7 @@ function addWalls(
   floorY: number,
 ): Wall[] {
   const height = room.room.wallHeight;
-  const wallMaterial = matte(room.room.wallColor);
-  const trimMaterial = matte(room.room.skirting);
+  const trimMaterial = matte(new THREE.Color(room.room.skirting).multiplyScalar(0.93));
   const walls = new Map<WallSide, THREE.Group>();
   const list: Wall[] = [];
   for (const side of ['north', 'south', 'west', 'east'] as const) {
@@ -214,9 +171,14 @@ function addWalls(
     // North and south run past the corners to close them.
     const length = 2 * half + (place.z !== 0 ? 2 * WALL_THICKNESS : 0);
     const group = new THREE.Group();
+    const paper = new THREE.BoxGeometry(length, height, WALL_THICKNESS);
+    const uv = paper.getAttribute('uv') as THREE.BufferAttribute;
+    for (let i = 0; i < uv.count; i++) {
+      uv.setXY(i, (uv.getX(i) * length) / WALLPAPER_TILE, (uv.getY(i) * height) / WALLPAPER_TILE);
+    }
     const panel = new THREE.Mesh(
-      new THREE.BoxGeometry(length, height, WALL_THICKNESS),
-      wallMaterial,
+      paper,
+      new THREE.MeshLambertMaterial({ map: wallpaperTexture(room.room.wallColor) }),
     );
     panel.receiveShadow = true;
     put(panel, 0, floorY + height / 2, 0, group);
@@ -226,6 +188,7 @@ function addWalls(
       trimMaterial,
     );
     put(skirting, 0, floorY + SKIRTING_HEIGHT / 2, WALL_THICKNESS / 2 + SKIRTING_DEPTH / 2, group);
+    addPanelling(group, trimLength, floorY, side === room.door?.wall ? room.door.offset : null);
     const crown = new THREE.Mesh(
       new THREE.BoxGeometry(trimLength, CROWN_HEIGHT, CROWN_DEPTH),
       trimMaterial,
@@ -251,7 +214,62 @@ function addWalls(
   if (room.poster) addPoster(wall(room.poster.wall), room.poster, floorY);
   if (room.door) addDoor(wall(room.door.wall), room.door.offset, trimMaterial, floorY);
   addOutlet(wall('south'), trimMaterial, floorY);
+  addWallDecor(wall, room, WALL_THICKNESS / 2, floorY);
+  for (const { group } of list) fuse(group);
   return list;
+}
+
+/** Painted wooden panelling along the foot of a wall, with a gap for the door. */
+function addPanelling(
+  wall: THREE.Group,
+  length: number,
+  floorY: number,
+  door: number | null,
+): void {
+  const z = WALL_THICKNESS / 2;
+  const pieces: THREE.BufferGeometry[] = [];
+  /** The boards behind the frames, and the line of shade round each frame: a paint a little darker each. */
+  const recessed: THREE.BufferGeometry[] = [];
+  const shade: THREE.BufferGeometry[] = [];
+  const box = (w: number, h: number, d: number, x: number, y: number, out: number, into = pieces) =>
+    into.push(new THREE.BoxGeometry(w, h, d).translate(x, floorY + y, z + out));
+  const stretches: [number, number][] =
+    door === null
+      ? [[-length / 2, length / 2]]
+      : [
+          [-length / 2, door - DOOR_WIDTH / 2],
+          [door + DOOR_WIDTH / 2, length / 2],
+        ];
+  for (const [from, to] of stretches) {
+    const wide = to - from;
+    const middle = (from + to) / 2;
+    box(wide, PANEL_HEIGHT, 0.24, middle, PANEL_HEIGHT / 2, 0.12, recessed);
+    box(wide, 0.5, 0.75, middle, PANEL_HEIGHT, 0.37);
+    box(wide, 0.28, 0.5, middle, PANEL_HEIGHT - 0.5, 0.25);
+    const count = Math.max(1, Math.round(wide / PANEL_WIDTH));
+    for (let k = 0; k < count; k++) {
+      const x = from + ((k + 0.5) * wide) / count;
+      const [pw, ph] = [wide / count - 2, PANEL_HEIGHT - 4.6];
+      const y = SKIRTING_HEIGHT + 0.9 + ph / 2;
+      // A raised frame round each panel, and the panel's own face inside it.
+      for (const side of [-1, 1]) {
+        box(0.12, ph + 0.7, 0.2, x + side * (pw / 2 + 0.3), y, 0.3, shade);
+        box(pw + 0.7, 0.12, 0.2, x, y + side * (ph / 2 + 0.3), 0.3, shade);
+        box(0.32, ph, 0.26, x + (side * pw) / 2, y, 0.36);
+        box(pw, 0.32, 0.26, x, y + (side * ph) / 2, 0.36);
+      }
+      box(pw - 1.6, ph - 1.6, 0.16, x, y, 0.3);
+    }
+  }
+  for (const [list, tone] of [
+    [pieces, 0xe9e6de],
+    [recessed, 0xdad5c9],
+    [shade, 0xaaa294],
+  ] as const) {
+    const mesh = new THREE.Mesh(mergeBufferGeometries([...list]), matte(tone));
+    mesh.receiveShadow = true;
+    wall.add(mesh);
+  }
 }
 
 function addWindow(
@@ -263,41 +281,7 @@ function addWindow(
   const { width, height } = window;
   const bottom = floorY + window.sill;
   const middle = bottom + height / 2 + 0.6;
-  const view = canvasTexture(256, 200, (c, w, h) => {
-    const sky = c.createLinearGradient(0, 0, 0, h);
-    sky.addColorStop(0, '#8ccdf2');
-    sky.addColorStop(1, '#dff3fb');
-    c.fillStyle = sky;
-    c.fillRect(0, 0, w, h);
-    c.fillStyle = '#b9dda0';
-    c.beginPath();
-    c.ellipse(200, h, 140, 70, 0, 0, Math.PI * 2);
-    c.fill();
-    c.fillStyle = '#9fd38a';
-    c.beginPath();
-    c.ellipse(50, h, 120, 50, 0, 0, Math.PI * 2);
-    c.fill();
-    c.fillStyle = '#5f9e58';
-    for (const [x, s] of [
-      [120, 14],
-      [140, 10],
-      [220, 12],
-    ]) {
-      c.beginPath();
-      c.arc(x, h - 34, s, 0, Math.PI * 2);
-      c.fill();
-    }
-    c.fillStyle = '#ffffff';
-    for (const [x, y, s] of [
-      [170, 50, 30],
-      [60, 36, 22],
-    ]) {
-      c.beginPath();
-      c.ellipse(x, y, s, s * 0.33, 0, 0, Math.PI * 2);
-      c.ellipse(x + s * 0.4, y - 6, s * 0.5, s * 0.3, 0, 0, Math.PI * 2);
-      c.fill();
-    }
-  });
+  const view = gardenView();
   put(
     new THREE.Mesh(
       new THREE.PlaneGeometry(width, height),
@@ -334,8 +318,8 @@ function addWindow(
     wall,
   );
   // Curtains: soft folds either side, slightly uneven, on a rod with finials.
-  const curtain = matte(window.curtains);
-  const shade = matte(new THREE.Color(window.curtains).multiplyScalar(0.85));
+  const curtain = cloth(window.curtains);
+  const shade = cloth(new THREE.Color(window.curtains).multiplyScalar(0.85));
   const curtainHeight = height + 12;
   for (const side of [-1, 1]) {
     for (let k = 0; k < CURTAIN_FOLDS; k++) {
@@ -345,7 +329,7 @@ function addWindow(
       );
       put(
         fold,
-        side * (width / 2 + 3.5 + k * 1.5),
+        side * (width / 2 + 3.5 + k * 1.1),
         middle + 6 - curtainHeight / 2 + height / 2 - 0.3,
         WALL_THICKNESS / 2 + 1.4 + (k % 2) * 0.3,
         wall,

@@ -154,19 +154,22 @@ export function createRivalDriver(
   rng: Rng,
   baseSkill: number = AI_START_SKILL,
   personality: Personality = 'balanced',
-  mistakeChance = 0,
+  mistakesPerLap = 0,
 ): RivalDriver {
   const profile = buildSpeedProfile(lane, physics, GRIP_SHARE[personality]);
+  const corners = findCorners(profile, physics.topSpeed);
+  const cornersPerLap = corners.reduce((most, corner) => Math.max(most, corner), -1) + 1;
   return {
     skill: baseSkill,
     baseSkill,
     personality,
     profile,
-    corners: findCorners(profile, physics.topSpeed),
+    corners,
     corner: -1,
     push: 1,
     pace: 1,
-    mistakeChance,
+    // Spread over the lap's corners, so a twisty track brings no more mistakes than a fast one.
+    mistakeChance: cornersPerLap > 0 ? mistakesPerLap / cornersPerLap : 0,
     rng,
   };
 }
@@ -223,6 +226,8 @@ export function rollRivalSkill(driver: RivalDriver): void {
 export function rivalWantsThrottle(car: CarState, lane: Lane, driver: RivalDriver): boolean {
   const index = sampleLane(lane, car.distance).index;
   const corner = driver.corners[index];
+  // Once off, the push is spent: put back in the same corner, it takes it normally.
+  if (car.mode === 'tumbling') driver.push = 1;
   if (corner !== driver.corner) {
     driver.corner = corner;
     driver.push = 1;

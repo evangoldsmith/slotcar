@@ -66,7 +66,7 @@ function race(
       { car, driver: { type: 'person' } },
       ...skills.map((skill) => ({
         car,
-        driver: { type: 'ai', skill, personality: 'balanced', mistakeChance: 0 } as const,
+        driver: { type: 'ai', skill, personality: 'balanced', mistakesPerLap: 0 } as const,
       })),
     ],
   });

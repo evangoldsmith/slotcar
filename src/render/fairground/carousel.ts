@@ -9,6 +9,7 @@ import type { TrackData } from '../../sim/trackData';
 import { mapToWorld } from '../../sim/trackData';
 import {
   ellipsoid,
+  fuse,
   matte,
   part,
   put,
@@ -243,6 +244,12 @@ export function addCarousel(
     }
   });
   shadowed(spin);
+  for (const rider of riders) fuse(rider.horse);
+  fuse(
+    spin,
+    riders.map((rider) => rider.horse),
+  );
+  fuse(base, [spin]);
   const bob = carousel.horses.bob;
   return (time) => {
     spin.rotation.y = time * carousel.spin;

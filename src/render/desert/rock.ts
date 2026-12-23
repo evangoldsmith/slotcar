@@ -1,11 +1,14 @@
 // Natural-looking red rock for the desert: a smooth seeded noise to make
-// surfaces lumpy, sweeps that turn rows of points into a surface, and paint
-// that colors every face by its height (horizontal sandstone layers) and
-// slope (pale, sun-bleached tops). Every rock piece is merged into one
-// vertex-colored mesh, so the whole canyon costs a handful of draw calls.
+// surfaces lumpy, sweeps that turn rows of points into a surface, and a batch
+// that merges every rock piece into one smoothly shaded sandstone mesh, so
+// the whole canyon costs a handful of draw calls.
 
 import * as THREE from 'three';
-import { mergeBufferGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import {
+  mergeBufferGeometries,
+  mergeVertices,
+} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { sandstone, type SandstoneLook } from './sandstone';
 
 /** A stable pseudo-random value in [0, 1) for an integer lattice point. */
 function hash(x: number, y: number, z: number): number {
@@ -94,65 +97,26 @@ export function sweep(rows: readonly THREE.Vector3[][], wrap = false): THREE.Buf
   return geometry;
 }
 
-/** Colors for sandstone: layers from bottom to top and the pale color of flat tops. */
-export interface RockPalette {
-  layers: readonly THREE.ColorRepresentation[];
-  cap: THREE.ColorRepresentation;
-  /** Height of each layer, units. */
-  layerHeight: number;
-}
-
 /**
- * Collects rock pieces. Each is given flat faces, colored by its layer and
- * how flat it faces up, and all are merged into one mesh.
+ * Collects rock pieces. Each gets normals that run smoothly over its bends,
+ * and all are merged into one mesh in the sandstone look (sandstone.ts).
  */
 export interface RockBatch {
   add(geometry: THREE.BufferGeometry): void;
   build(): THREE.Mesh | null;
 }
 
-/** Faces whose normal points up more than this are bleached toward the cap color. */
-const CAP_NORMAL_Y = 0.72;
-/** Small per-face shade variation, so neighbors in a layer differ a little. */
-const FACE_SHADE = 0.07;
-
-export function createRockBatch(palette: RockPalette): RockBatch {
+export function createRockBatch(look: SandstoneLook): RockBatch {
   const pieces: THREE.BufferGeometry[] = [];
-  const layers = palette.layers.map((c) => new THREE.Color(c));
-  const cap = new THREE.Color(palette.cap);
-  const a = new THREE.Vector3();
-  const b = new THREE.Vector3();
-  const c = new THREE.Vector3();
-  const normal = new THREE.Vector3();
-  const edge = new THREE.Vector3();
-  const color = new THREE.Color();
   return {
     add(geometry) {
-      const flat = geometry.index ? geometry.toNonIndexed() : geometry.clone();
-      for (const name of Object.keys(flat.attributes)) {
-        if (name !== 'position') flat.deleteAttribute(name);
+      for (const name of Object.keys(geometry.attributes)) {
+        if (name !== 'position') geometry.deleteAttribute(name);
       }
-      flat.computeVertexNormals();
-      const position = flat.getAttribute('position') as THREE.BufferAttribute;
-      const colors = new Float32Array(position.count * 3);
-      for (let i = 0; i < position.count; i += 3) {
-        a.fromBufferAttribute(position, i);
-        b.fromBufferAttribute(position, i + 1);
-        c.fromBufferAttribute(position, i + 2);
-        normal.subVectors(c, b).cross(edge.subVectors(a, b)).normalize();
-        const y = (a.y + b.y + c.y) / 3;
-        const x = (a.x + b.x + c.x) / 3;
-        const z = (a.z + b.z + c.z) / 3;
-        // Layers wobble a little so they read as rock, not paint.
-        const band = Math.floor((y + rockNoise(x, 0, z, 6) * 0.5) / palette.layerHeight);
-        color.copy(layers[((band % layers.length) + layers.length) % layers.length]);
-        if (normal.y > CAP_NORMAL_Y)
-          color.lerp(cap, (normal.y - CAP_NORMAL_Y) / (1 - CAP_NORMAL_Y));
-        color.multiplyScalar(1 + rockNoise(x * 3, y * 3, z * 3, 1) * FACE_SHADE);
-        for (let k = 0; k < 3; k++) colors.set([color.r, color.g, color.b], (i + k) * 3);
-      }
-      flat.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-      pieces.push(flat);
+      // Corners that share a place share a normal.
+      const joined = mergeVertices(geometry, 1e-3);
+      joined.computeVertexNormals();
+      pieces.push(joined);
       geometry.dispose();
     },
     build() {
@@ -161,14 +125,7 @@ export function createRockBatch(palette: RockPalette): RockBatch {
       for (const piece of pieces) piece.dispose();
       pieces.length = 0;
       if (!merged) return null;
-      const mesh = new THREE.Mesh(
-        merged,
-        new THREE.MeshLambertMaterial({
-          vertexColors: true,
-          flatShading: true,
-          side: THREE.DoubleSide,
-        }),
-      );
+      const mesh = new THREE.Mesh(merged, sandstone(look));
       mesh.castShadow = mesh.receiveShadow = true;
       return mesh;
     },
@@ -182,9 +139,9 @@ export function boulderGeometry(
   z: number,
   radii: THREE.Vector3,
   turn: number,
-  detail = 1,
+  detail = 2,
 ): THREE.BufferGeometry {
-  const geometry = new THREE.IcosahedronGeometry(1, detail);
+  const geometry = new THREE.IcosahedronGeometry(1, detail + 1);
   geometry.scale(radii.x, radii.y, radii.z);
   geometry.rotateY(turn);
   geometry.translate(x, y, z);

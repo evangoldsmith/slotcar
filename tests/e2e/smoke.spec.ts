@@ -67,7 +67,7 @@ async function startQuickRace(page: Page, twoPlayer = false): Promise<void> {
  * to wait for the clock, ms: software WebGL runs heavy tracks well behind
  * real time.
  */
-async function startFromLights(page: Page, timeout = 15_000): Promise<void> {
+async function startFromLights(page: Page, timeout = 45_000): Promise<void> {
   await pastLoading(page);
   await page.keyboard.press('Space');
   await expect(page.locator('#intro')).toBeHidden();
@@ -214,7 +214,7 @@ for (const name of ['Desert Canyon Run', 'The Living Room', 'Theme Park']) {
 }
 
 test('a one-lap race on the demo circuit ends on the results card', async ({ page }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(150_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(String(error)));
 
@@ -247,7 +247,7 @@ test('a one-lap race on the demo circuit ends on the results card', async ({ pag
 });
 
 test('two players drive with W and the arrow keys on a split screen', async ({ page }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(120_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(String(error)));
 
@@ -263,7 +263,7 @@ test('two players drive with W and the arrow keys on a split screen', async ({ p
 
   // Player 2 arms the lights; wait for the clock, then each throttle lights only its own GO button.
   await page.keyboard.press('ArrowUp');
-  await expect(page.locator('#duoP1 .duo-time')).not.toHaveText('0:00.00', { timeout: 15_000 });
+  await expect(page.locator('#duoP1 .duo-time')).not.toHaveText('0:00.00', { timeout: 45_000 });
   await page.keyboard.down('ArrowUp');
   await expect(page.locator('#go2')).toHaveClass(/on/);
   await expect(page.locator('#go1')).not.toHaveClass(/on/);
@@ -291,7 +291,7 @@ test('two players drive with W and the arrow keys on a split screen', async ({ p
 });
 
 test('four cars race on any track, against rivals or between four people', async ({ page }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(120_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(String(error)));
   await page.goto('/?track=harbor-street-circuit');
@@ -303,7 +303,7 @@ test('four cars race on any track, against rivals or between four people', async
   await expect(page.locator('#groupBoard .group-row')).toHaveCount(4);
   await expect(page.locator('#groupBoard')).toContainText('You');
   await expect(page.locator('#groupGo')).toBeHidden();
-  await startFromLights(page, 25_000);
+  await startFromLights(page);
 
   // Four people: each key lights only its own GO button.
   await page.keyboard.press('Escape');

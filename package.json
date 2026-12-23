@@ -20,6 +20,7 @@
     "balance": "tsx tools/balance.ts",
     "difficulty": "tsx tools/difficulty.ts",
     "catchup": "tsx tools/catchup.ts",
+    "offs": "tsx tools/offs.ts",
     "track-pictures": "tsx tools/track-pictures/shoot.ts"
   },
   "dependencies": {

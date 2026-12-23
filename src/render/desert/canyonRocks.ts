@@ -1,16 +1,18 @@
 // The desert's big rock: the canyon's buttes and the mesas, the natural
 // arch over the start straight, the outcrop the sweeper's tunnel is bored
 // through, and the ridge the road climbs over at a rock crest. Each is a
-// lumpy, layered surface (rock.ts), not a stack of boxes, and all of it is
-// merged into one mesh.
+// lumpy, layered surface (rock.ts), not a stack of boxes, merged into two
+// meshes.
 
 import * as THREE from 'three';
+import { chunked } from '../chunks';
 import { inSampleRange, nearestSample, roadTunnelRange } from '../../sim/pathTrack';
 import { ridgeProfile } from '../../sim/floor';
 import type { Track } from '../../sim/track';
 import { mapToWorld, type TrackData } from '../../sim/trackData';
 import type { DesertScenery } from '../../sim/themes/desertData';
 import { BUTTE_LAYERS, type Butte } from '../../sim/themes/desertLayout';
+import { byDetail } from '../detail';
 import {
   boulderGeometry,
   createRockBatch,
@@ -20,18 +22,14 @@ import {
   type RockBatch,
 } from './rock';
 
-/** Sandstone layers are this tall, units. */
-const LAYER_HEIGHT = 1.7;
 /** The darkest layer, added under the track's three rock colors. */
 const DEEP_ROCK = 0xb85a36;
 /** Buttes sink this far so no gap shows at their foot, units. */
 const BUTTE_SINK = 0.6;
-/** Each butte layer is this share narrower than the one below. */
-const BUTTE_TAPER = 0.1;
 
 /** Points across the arch's spine and around its cross-section. */
-const ARCH_SPINE_POINTS = 44;
-const ARCH_RING_POINTS = 9;
+const ARCH_SPINE_POINTS = 64;
+const ARCH_RING_POINTS = 16;
 /** The arch's legs reach this far below the ground, units. */
 const ARCH_FOOT_DEPTH = 0.9;
 
@@ -39,7 +37,7 @@ const ARCH_FOOT_DEPTH = 0.9;
 const OUTCROP_REACH = 6.2;
 const OUTCROP_OVER_ROOF = 1.6;
 /** Points across the tunnel's outer and inner arcs, and samples between rows. */
-const OUTCROP_ARC_POINTS = 17;
+const OUTCROP_ARC_POINTS = 29;
 const OUTCROP_ROW_STEP = 2;
 /** Rock pushes out this far at most on the outside, and this far on the inside wall, units. */
 const OUTCROP_LUMPS = 2.0;
@@ -85,31 +83,81 @@ function local(frame: Frame, u: number, v: number, w = 0): THREE.Vector3 {
     .addScaledVector(frame.along, w);
 }
 
-function addButte(batch: RockBatch, butte: Butte, capColor: boolean): void {
-  const layerHeight = butte.height / BUTTE_LAYERS;
-  for (let k = 0; k < BUTTE_LAYERS; k++) {
-    const bottom = 1 - k * BUTTE_TAPER;
-    const top = bottom * 0.93;
-    const height = layerHeight + (k === 0 ? BUTTE_SINK : 0);
-    const layer = new THREE.CylinderGeometry(top, bottom, height, 7, 2);
-    layer.scale(butte.radiusX, 1, butte.radiusZ);
-    layer.rotateY(butte.turn);
-    layer.translate(
-      butte.at.x,
-      layerHeight * k + (k === 0 ? (layerHeight - BUTTE_SINK) / 2 : layerHeight / 2),
-      butte.at.z,
-    );
-    roughen(layer, Math.min(0.7, butte.radiusX * 0.12), 2.2);
-    batch.add(layer);
+/** Points round a butte and rows up it. */
+const BUTTE_AROUND = [22, 14] as const;
+const BUTTE_ROWS = [14, 9] as const;
+/** The canyon is drawn in squares this wide, units. */
+const ROCK_CHUNK = 36;
+
+/**
+ * A butte: walls that step in at a few ledges, fluted by weather, over a
+ * slope of fallen rock, with a broken rim round a flat top. Never wider than
+ * its layout radius by more than a hair, so it stays clear of the road.
+ */
+export function butteGeometry(butte: Butte, detail = 1): THREE.BufferGeometry {
+  const around = Math.round(byDetail(...BUTTE_AROUND) * detail);
+  const rows = Math.round(byDetail(...BUTTE_ROWS) * detail);
+  const { at, radiusX, radiusZ, height, turn } = butte;
+  const seed = at.x * 0.37 + at.z * 0.73;
+  const cos = Math.cos(turn);
+  const sin = Math.sin(turn);
+  const lines: THREE.Vector3[][] = [];
+  const size = Math.min(radiusX, radiusZ);
+  /** Share of the full radius at a share of the way up. */
+  const profile = (t: number) => {
+    const talus = Math.max(0, 1 - t / 0.2) ** 1.5 * 0.13;
+    let steps = 0;
+    for (let k = 1; k < BUTTE_LAYERS + 1; k++) {
+      const ledge = (k + rockNoise(k * 5, seed, 1, 1) * 0.35) / (BUTTE_LAYERS + 0.8);
+      steps += 0.055 * THREE.MathUtils.smoothstep(t, ledge - 0.015, ledge + 0.03);
+    }
+    return 0.93 + talus - steps - t * 0.1;
+  };
+  for (let r = 0; r <= rows; r++) {
+    const t = r / rows;
+    const row: THREE.Vector3[] = [];
+    for (let k = 0; k < around; k++) {
+      const angle = (k / around) * Math.PI * 2;
+      const [cx, cz] = [Math.cos(angle), Math.sin(angle)];
+      // Flutes and corners run up the whole wall; smaller lumps vary along it.
+      const flute = rockNoise(cx * 2.4 + seed, t * 0.7, cz * 2.4, 1);
+      const lump = rockNoise(cx * 5 + seed, t * height * 0.5, cz * 5, 1);
+      const corner = Math.abs(Math.cos(angle * 2 + seed)) * 0.05;
+      const reach = profile(t) * (1 + flute * 0.11 + corner - 0.02) + lump * 0.035;
+      const rim =
+        t > 0.9 ? rockNoise(cx * 3 + seed, 4, cz * 3, 1) * 0.05 * height * (t - 0.9) * 10 : 0;
+      const x = cx * reach * radiusX;
+      const z = cz * reach * radiusZ;
+      row.push(
+        new THREE.Vector3(
+          at.x + x * cos + z * sin,
+          -BUTTE_SINK + (height + BUTTE_SINK) * t + rim,
+          at.z - x * sin + z * cos,
+        ),
+      );
+    }
+    lines.push(row);
   }
-  if (!capColor) return;
-  // A thin, slightly wider lip on top: the hard cap rock that keeps a butte flat.
-  const cap = new THREE.CylinderGeometry(0.74, 0.76, 0.4, 7, 1);
-  cap.scale(butte.radiusX, 1, butte.radiusZ);
-  cap.rotateY(butte.turn);
-  cap.translate(butte.at.x, butte.height + 0.12, butte.at.z);
-  roughen(cap, 0.15, 1.5);
-  batch.add(cap);
+  // Over the rim and in to the middle of the top.
+  const top = lines[lines.length - 1];
+  for (const [share, lift] of [
+    [0.93, 0.05],
+    [0.6, 0.03],
+    [0.02, 0.05],
+  ]) {
+    lines.push(
+      top.map((p) => {
+        const x = at.x + (p.x - at.x) * share;
+        const z = at.z + (p.z - at.z) * share;
+        return new THREE.Vector3(
+          x,
+          (p.y - height) * share + height + lift * size + rockNoise(x, 2, z, 3) * 0.12 * share,
+          z,
+        );
+      }),
+    );
+  }
+  return sweep(lines, true);
 }
 
 /**
@@ -152,7 +200,9 @@ function addArch(batch: RockBatch, track: Track, data: TrackData, desert: Desert
     const row: THREE.Vector3[] = [];
     for (let j = 0; j < ARCH_RING_POINTS; j++) {
       const angle = (j / ARCH_RING_POINTS) * Math.PI * 2;
-      const wobble = 1 + rockNoise(p.x * 0.7 + j, p.y * 0.7, j * 3.1, 1.3) * 0.22;
+      const wobble =
+        1 +
+        rockNoise(p.x * 0.7 + Math.cos(angle) * 1.4, p.y * 0.7, Math.sin(angle) * 1.4, 1.3) * 0.26;
       const u = p.x + inPlane.x * Math.cos(angle) * thick * wobble;
       const v = p.y + inPlane.y * Math.cos(angle) * thick * wobble;
       row.push(local(frame, u, v, Math.sin(angle) * deep * wobble));
@@ -244,7 +294,7 @@ function addOutcrop(batch: RockBatch, track: Track, data: TrackData): void {
     const p = local(frame, u, top + 0.6);
     const size = 1.4 + rockNoise(i, 4, 1, 1) * 0.5;
     batch.add(
-      boulderGeometry(p.x, p.y, p.z, new THREE.Vector3(size * 1.4, size * 0.8, size * 1.2), i, 0),
+      boulderGeometry(p.x, p.y, p.z, new THREE.Vector3(size * 1.4, size * 0.8, size * 1.2), i),
     );
   });
   // Rock heaped either side of both mouths, so the outcrop runs on past them.
@@ -263,7 +313,7 @@ function addOutcrop(batch: RockBatch, track: Track, data: TrackData): void {
           outward * (0.6 + m * 1.3),
         );
         const radii = new THREE.Vector3(size * 1.3, size * (1.1 - m * 0.15), size);
-        batch.add(boulderGeometry(p.x, p.y, p.z, radii, indices[k] + m + side, 0));
+        batch.add(boulderGeometry(p.x, p.y, p.z, radii, indices[k] + m + side));
       }
     }
   }
@@ -329,7 +379,6 @@ function addCrestRidge(batch: RockBatch, track: Track, data: TrackData): void {
             p.z,
             new THREE.Vector3(size * 1.2, size * 0.75, size),
             i + side,
-            0,
           ),
         );
       }
@@ -337,7 +386,10 @@ function addCrestRidge(batch: RockBatch, track: Track, data: TrackData): void {
   }
 }
 
-/** Adds every big rock of the canyon to the scene as one mesh. */
+/**
+ * Adds every big rock of the canyon to the scene as two meshes: the buttes,
+ * which the table view's camera can pass through, and the rest.
+ */
 export function addCanyonRocks(
   scene: THREE.Scene,
   track: Track,
@@ -345,15 +397,15 @@ export function addCanyonRocks(
   desert: DesertScenery,
   buttes: readonly Butte[],
 ): void {
-  const batch = createRockBatch({
-    layers: [DEEP_ROCK, ...desert.rockColors],
-    cap: desert.rockCap,
-    layerHeight: LAYER_HEIGHT,
-  });
-  for (const butte of buttes) addButte(batch, butte, true);
-  addArch(batch, track, data, desert);
-  addOutcrop(batch, track, data);
-  addCrestRidge(batch, track, data);
-  const mesh = batch.build();
-  if (mesh) scene.add(mesh);
+  const look = { layers: [DEEP_ROCK, ...desert.rockColors], cap: desert.rockCap };
+  const walls = createRockBatch({ ...look, seeThroughInside: true });
+  for (const butte of buttes) walls.add(butteGeometry(butte));
+  const formations = createRockBatch(look);
+  addArch(formations, track, data, desert);
+  addOutcrop(formations, track, data);
+  addCrestRidge(formations, track, data);
+  for (const batch of [walls, formations]) {
+    const mesh = batch.build();
+    if (mesh) scene.add(chunked(mesh, ROCK_CHUNK));
+  }
 }

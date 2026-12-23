@@ -3,11 +3,12 @@
 // few 2 × 4 building bricks dropped on the rug.
 
 import * as THREE from 'three';
+import { cloth, fur } from '../textures/interior';
 import { createRng } from '../../sim/rng';
 import type { LivingRoomScenery } from '../../sim/themes/livingRoomData';
 import type { TrackData } from '../../sim/trackData';
 import { worldPoint, worldRect } from './roomPlan';
-import { ellipsoid, matte, part, put, shadowed, shiny, softBox } from '../softShapes';
+import { fuse, ellipsoid, matte, part, put, shadowed, shiny, softBox } from '../softShapes';
 
 const TOY_BOX_HEIGHT = 6.4;
 /** The lid is hinged at the back and stands open this far, radians. */
@@ -79,15 +80,15 @@ export function addToyBox(scene: THREE.Scene, data: TrackData, box: ToyBox): voi
   }
   group.position.set(area.x, 0, area.z);
   group.rotation.y = TOY_BOX_TURN;
-  scene.add(group);
+  scene.add(fuse(group));
 }
 
 export function addTeddyBear(scene: THREE.Scene, data: TrackData, bear: Bear): void {
   const at = worldPoint(data, bear.at);
   const group = new THREE.Group();
-  const fur = matte(bear.fur);
-  const light = matte(new THREE.Color(bear.fur).lerp(new THREE.Color(0xffffff), 0.45));
-  const pad = matte(new THREE.Color(bear.fur).lerp(new THREE.Color(0xffffff), 0.3));
+  const coat = fur(bear.fur);
+  const light = fur(new THREE.Color(bear.fur).lerp(new THREE.Color(0xffffff), 0.45));
+  const pad = cloth(new THREE.Color(bear.fur).lerp(new THREE.Color(0xffffff), 0.3));
   const dark = shiny(0x1d1a18, 120);
   const blob = (
     rx: number,
@@ -98,9 +99,9 @@ export function addTeddyBear(scene: THREE.Scene, data: TrackData, bear: Bear): v
     y: number,
     z: number,
   ) => put(ellipsoid(rx, ry, rz, m, 20), x, y, z, group);
-  blob(2.1, 2.5, 1.8, fur, 0, 2.6, 0);
+  blob(2.1, 2.5, 1.8, coat, 0, 2.6, 0);
   blob(1.35, 1.6, 0.5, light, 0, 2.5, 1.45);
-  blob(1.75, 1.6, 1.6, fur, 0, 5.8, 0.1);
+  blob(1.75, 1.6, 1.6, coat, 0, 5.8, 0.1);
   blob(0.85, 0.65, 0.75, light, 0, 5.4, 1.45);
   blob(0.32, 0.22, 0.2, dark, 0, 5.72, 2.12);
   const mouth = part(new THREE.TorusGeometry(0.22, 0.04, 6, 12, Math.PI), matte(0x3a2a20));
@@ -111,11 +112,11 @@ export function addTeddyBear(scene: THREE.Scene, data: TrackData, bear: Bear): v
   for (const side of [-1, 1]) {
     blob(0.2, 0.2, 0.14, dark, side * 0.62, 6.3, 1.5);
     blob(0.06, 0.06, 0.04, matte(0xffffff), side * 0.62 + 0.06, 6.38, 1.63);
-    blob(0.62, 0.62, 0.32, fur, side * 1.35, 7.15, -0.05);
+    blob(0.62, 0.62, 0.32, coat, side * 1.35, 7.15, -0.05);
     blob(0.36, 0.36, 0.2, light, side * 1.35, 7.12, 0.18);
-    blob(0.6, 1.35, 0.62, fur, side * 1.95, 3.0, 0.5).rotation.set(0.5, 0, side * 0.55);
+    blob(0.6, 1.35, 0.62, coat, side * 1.95, 3.0, 0.5).rotation.set(0.5, 0, side * 0.55);
     blob(0.42, 0.3, 0.42, pad, side * 2.45, 2.0, 1.1);
-    blob(0.85, 0.85, 1.55, fur, side * 1.1, 0.85, 1.7).rotation.y = side * 0.25;
+    blob(0.85, 0.85, 1.55, coat, side * 1.1, 0.85, 1.7).rotation.y = side * 0.25;
     blob(0.6, 0.72, 0.18, pad, side * 1.45, 0.95, 3.15).rotation.y = side * 0.25;
   }
   // A red bow at the neck.
@@ -133,7 +134,7 @@ export function addTeddyBear(scene: THREE.Scene, data: TrackData, bear: Bear): v
   group.position.set(at.x, 0, at.z);
   // Sits facing north, turned a little toward the middle of the room.
   group.rotation.y = Math.PI + 0.35;
-  scene.add(shadowed(group));
+  scene.add(fuse(shadowed(group)));
 }
 
 export function addBricks(
@@ -160,6 +161,6 @@ export function addBricks(
     }
     group.position.set(at.x, 0, at.z);
     group.rotation.y = brick.turn * DEGREES;
-    scene.add(group);
+    scene.add(fuse(group));
   }
 }

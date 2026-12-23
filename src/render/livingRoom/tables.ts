@@ -3,11 +3,12 @@
 // flat screen showing the game's title.
 
 import * as THREE from 'three';
+import { wood } from '../textures/interior';
 import type { MapPoint } from '../../sim/path';
 import type { LivingRoomScenery } from '../../sim/themes/livingRoomData';
 import type { TrackData } from '../../sim/trackData';
 import { worldPoint, worldRect } from './roomPlan';
-import { canvasTexture, matte, part, put, shiny, softBox } from '../softShapes';
+import { fuse, canvasTexture, matte, part, put, shiny, softBox } from '../softShapes';
 
 const TABLE_TOP_THICKNESS = 1.2;
 const SHELF_HEIGHT = 2.2;
@@ -25,8 +26,8 @@ export function addCoffeeTable(scene: THREE.Scene, data: TrackData, table: Table
   const { width, depth } = area;
   const height = table.height;
   const group = new THREE.Group();
-  const oak = shiny(table.wood, 30);
-  const darkOak = shiny(new THREE.Color(table.wood).multiplyScalar(0.88), 30);
+  const oak = wood(table.wood);
+  const darkOak = wood(new THREE.Color(table.wood).multiplyScalar(0.88));
   put(
     softBox(width, TABLE_TOP_THICKNESS, depth, 0.45, oak),
     0,
@@ -75,7 +76,7 @@ export function addCoffeeTable(scene: THREE.Scene, data: TrackData, table: Table
     group.add(remote);
   }
   group.position.set(area.x, 0, area.z);
-  scene.add(group);
+  scene.add(fuse(group));
 }
 
 function coffeeMug(): THREE.Group {
@@ -159,8 +160,8 @@ export function addTvCabinet(scene: THREE.Scene, data: TrackData, tv: Tv, floorY
   const area = worldRect(data, tv.cabinet);
   const { width, depth } = area;
   const group = new THREE.Group();
-  const body = shiny(tv.cabinetColor, 30);
-  const doorMaterial = shiny(new THREE.Color(tv.cabinetColor).multiplyScalar(1.22), 30);
+  const body = wood(tv.cabinetColor);
+  const doorMaterial = wood(new THREE.Color(tv.cabinetColor).multiplyScalar(1.22));
   const brass = shiny(0xd9b45a, 90);
   const black = shiny(0x23262d, 70);
   for (const sx of [-1, 1]) {
@@ -208,7 +209,7 @@ export function addTvCabinet(scene: THREE.Scene, data: TrackData, tv: Tv, floorY
   // A small sound bar in front of the stand.
   put(softBox(12, 1.1, 1.4, 0.4, black), 0, top + 0.55, -1.4, group);
   group.position.set(area.x, floorY, area.z);
-  scene.add(group);
+  scene.add(fuse(group));
 }
 
 /** The game's title screen, as shown on the TV. */

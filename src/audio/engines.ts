@@ -41,8 +41,6 @@ export interface EnginePreset {
   combustionNoise: number;
   /** Level of the intake roar at full load, linear gain. */
   intakeNoise: number;
-  /** How readily the exhaust pops when lifting at high revs, 0 to 1. */
-  crackle: number;
   /** Cycle-to-cycle pitch wobble, cents. */
   jitterCents: number;
   /** Tone low-pass cutoff at idle, Hz. */
@@ -70,7 +68,6 @@ export const ENGINES: Readonly<Record<EngineName, EnginePreset>> = {
     bassBoost: 6,
     combustionNoise: 0.2,
     intakeNoise: 0.06,
-    crackle: 0.9,
     jitterCents: 22,
     cutoffBase: 480,
     cutoffPerRpm: 0.24,
@@ -91,7 +88,6 @@ export const ENGINES: Readonly<Record<EngineName, EnginePreset>> = {
     bassBoost: 5,
     combustionNoise: 0.14,
     intakeNoise: 0.05,
-    crackle: 0.5,
     jitterCents: 16,
     cutoffBase: 550,
     cutoffPerRpm: 0.3,
@@ -112,7 +108,6 @@ export const ENGINES: Readonly<Record<EngineName, EnginePreset>> = {
     bassBoost: 6,
     combustionNoise: 0.16,
     intakeNoise: 0.05,
-    crackle: 0.7,
     jitterCents: 18,
     cutoffBase: 500,
     cutoffPerRpm: 0.26,
@@ -133,7 +128,6 @@ export const ENGINES: Readonly<Record<EngineName, EnginePreset>> = {
     bassBoost: 6,
     combustionNoise: 0.15,
     intakeNoise: 0.06,
-    crackle: 0.4,
     jitterCents: 18,
     cutoffBase: 520,
     cutoffPerRpm: 0.28,

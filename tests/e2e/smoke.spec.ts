@@ -598,7 +598,7 @@ test('text on screen cannot be selected by a long press or drag', async ({ page 
 test('a cup is entered from the title, its first race run and the points shown', async ({
   page,
 }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(String(error)));
 

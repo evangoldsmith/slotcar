@@ -30,23 +30,23 @@ interface FollowSettings {
 }
 
 const FOLLOW: FollowSettings = {
-  back: 13,
-  height: 11,
-  lookAhead: 7,
+  back: 5.35,
+  height: 4.15,
+  lookAhead: 3.15,
   positionRate: 4,
   headingRate: 2.5,
 };
 const CHASE: FollowSettings = {
-  back: 6.5,
-  height: 3.2,
-  lookAhead: 5,
+  back: 3.25,
+  height: 1.6,
+  lookAhead: 2.5,
   positionRate: 8,
   headingRate: 5,
 };
 /** Height of the look-at point for Follow and Chase, units. */
-const LOOK_HEIGHT = 0.5;
+const LOOK_HEIGHT = 0.25;
 /** Follow and Chase keep at least this far above the ground under them, units. */
-const GROUND_CLEARANCE = 1.5;
+const GROUND_CLEARANCE = 0.75;
 /** In a tunnel, Follow and Chase stay this far below the roof, units. */
 const TUNNEL_CEILING_GAP = 0.45;
 /** Spacing of the lane checks for a tunnel between the camera and the car's look-ahead, units. */
@@ -59,13 +59,13 @@ const TABLE_ZOOM_OUT = 1.25;
 /** Table view: camera elevation above the ground, seen from the framed center, radians. */
 const TABLE_ELEVATION = THREE.MathUtils.degToRad(48);
 /** Table view: the framed center sits this share of the way from the track's center to the cars. */
-const TABLE_FOLLOW_SHARE = 0.65;
+const TABLE_FOLLOW_SHARE = 0.9125;
 /** Table view: never frames less than this much ground across, units. */
-const TABLE_MIN_SPAN = 64;
+const TABLE_MIN_SPAN = 32;
 /** Table view: ground kept in view around each car, units. */
-const TABLE_CAR_MARGIN = 14;
+const TABLE_CAR_MARGIN = 7;
 /** Table view: extra ground kept on the near (bottom) side, so the GO buttons never cover a car, units. */
-const TABLE_NEAR_EXTRA = 8;
+const TABLE_NEAR_EXTRA = 4;
 const TABLE_POSITION_RATE = 4;
 const TABLE_HEADING_RATE = 2.5;
 
@@ -79,25 +79,11 @@ export interface CameraRig {
   update(dt: number, player: CarState, others?: readonly CarState[]): void;
 }
 
-/** The settings for cars of another size: as much closer, with the same easing. */
-const sized = (settings: FollowSettings, size: number): FollowSettings => ({
-  ...settings,
-  back: settings.back * size,
-  height: settings.height * size,
-  lookAhead: settings.lookAhead * size,
-});
-
-/** `carSize` is 1 for full-size cars; the camera moves in as they shrink. */
 export function createCameraRig(
   camera: THREE.PerspectiveCamera,
   track: Track,
   initialName: CameraName = CAMERA_NAMES[0],
-  carSize = 1,
 ): CameraRig {
-  const follow = sized(FOLLOW, carSize);
-  const chase = sized(CHASE, carSize);
-  // Small cars need a closer table view, which only works if it stays nearer to them.
-  const followShare = 1 - (1 - TABLE_FOLLOW_SHARE) * carSize ** 2;
   let mode = CAMERA_NAMES.indexOf(initialName);
   let snapNext = true;
   let heading = 0;
@@ -115,28 +101,26 @@ export function createCameraRig(
     const trackCenterX = (bounds.min.x + bounds.max.x) / 2;
     const trackCenterZ = (bounds.min.z + bounds.max.z) / 2;
     // The ground each car needs around it; the near (+z, bottom of the screen) side gets extra.
-    const minX = Math.min(...cars.map((car) => car.position.x)) - TABLE_CAR_MARGIN * carSize;
-    const maxX = Math.max(...cars.map((car) => car.position.x)) + TABLE_CAR_MARGIN * carSize;
-    const minZ = Math.min(...cars.map((car) => car.position.z)) - TABLE_CAR_MARGIN * carSize;
+    const minX = Math.min(...cars.map((car) => car.position.x)) - TABLE_CAR_MARGIN;
+    const maxX = Math.max(...cars.map((car) => car.position.x)) + TABLE_CAR_MARGIN;
+    const minZ = Math.min(...cars.map((car) => car.position.z)) - TABLE_CAR_MARGIN;
     const maxZ =
-      Math.max(...cars.map((car) => car.position.z)) +
-      TABLE_CAR_MARGIN * carSize +
-      TABLE_NEAR_EXTRA * carSize;
-    const centerX = THREE.MathUtils.lerp(trackCenterX, (minX + maxX) / 2, followShare);
-    const centerZ = THREE.MathUtils.lerp(trackCenterZ, (minZ + maxZ) / 2, followShare);
+      Math.max(...cars.map((car) => car.position.z)) + TABLE_CAR_MARGIN + TABLE_NEAR_EXTRA;
+    const centerX = THREE.MathUtils.lerp(trackCenterX, (minX + maxX) / 2, TABLE_FOLLOW_SHARE);
+    const centerZ = THREE.MathUtils.lerp(trackCenterZ, (minZ + maxZ) / 2, TABLE_FOLLOW_SHARE);
     // Aim at the height between the track's middle and the cars, for a track on a hill.
     const trackCenterY = (bounds.min.y + bounds.max.y) / 2;
     const carsY = cars.reduce((sum, car) => sum + car.position.y, 0) / cars.length;
-    const centerY = THREE.MathUtils.lerp(trackCenterY, carsY, followShare);
+    const centerY = THREE.MathUtils.lerp(trackCenterY, carsY, TABLE_FOLLOW_SHARE);
     // Wide and deep enough around that center to hold all of it, but no more than the whole track.
     const width = THREE.MathUtils.clamp(
       2 * Math.max(centerX - minX, maxX - centerX),
-      TABLE_MIN_SPAN * carSize,
+      TABLE_MIN_SPAN,
       bounds.max.x - bounds.min.x + TABLE_MARGIN,
     );
     const depth = THREE.MathUtils.clamp(
       2 * Math.max(centerZ - minZ, maxZ - centerZ),
-      TABLE_MIN_SPAN * carSize,
+      TABLE_MIN_SPAN,
       bounds.max.z - bounds.min.z + TABLE_MARGIN,
     );
     const halfVertical = THREE.MathUtils.degToRad(camera.fov) / 2;
@@ -189,7 +173,7 @@ export function createCameraRig(
     const cameraZ = z - cos * settings.back;
     const behind = roadHeight(player, -settings.back);
     const ahead = roadHeight(player, settings.lookAhead);
-    const floor = track.terrain.height(cameraX, cameraZ) + GROUND_CLEARANCE * carSize;
+    const floor = track.terrain.height(cameraX, cameraZ) + GROUND_CLEARANCE;
     let height = Math.max(behind + settings.height, floor);
     // Under a roof the camera drops inside the tunnel instead of watching its roof.
     if (tunnelHeight !== null && nearTunnel(settings, player)) {
@@ -198,7 +182,7 @@ export function createCameraRig(
     targetPosition.set(cameraX, height, cameraZ);
     targetLookAt.set(
       x + sin * settings.lookAhead,
-      ahead + LOOK_HEIGHT * carSize,
+      ahead + LOOK_HEIGHT,
       z + cos * settings.lookAhead,
     );
   }
@@ -217,7 +201,7 @@ export function createCameraRig(
     },
     update(dt, player, others = []) {
       const name = CAMERA_NAMES[mode];
-      const settings = name === 'Chase cam' ? chase : follow;
+      const settings = name === 'Chase cam' ? CHASE : FOLLOW;
       const headingRate = name === 'Table view' ? TABLE_HEADING_RATE : settings.headingRate;
       const positionRate = name === 'Table view' ? TABLE_POSITION_RATE : settings.positionRate;
       heading += wrapAngle(player.heading - heading) * Math.min(1, dt * headingRate);

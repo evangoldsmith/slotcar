@@ -6,6 +6,7 @@
 // (Summit), and its flat strips cast shadows (so the bridge does).
 
 import * as THREE from 'three';
+import { CAR_SCALE } from '../sim/tuning';
 import type { Track } from '../sim/track';
 import { flatMaterial } from './materials';
 import { ribbon } from './ribbons';
@@ -27,20 +28,11 @@ const CURB_STRIPE_LENGTH = 1.1;
 const SURFACE_COLOR = 0x4b5160;
 const BRAID_COLOR = 0xc8ccd4;
 /** Braids run from this far to this far either side of each slot, units. */
-const BRAID_INNER = 0.18;
-const BRAID_OUTER = 0.42;
+const BRAID_INNER = 0.18 * CAR_SCALE;
+const BRAID_OUTER = 0.42 * CAR_SCALE;
 const SLOT_COLOR = 0x15171c;
 /** Half the width of each slot, units. */
-const SLOT_HALF_WIDTH = 0.07;
-/** Slots this far apart or more are drawn full size, units; closer ones shrink to match. */
-const FULL_SIZE_SPACING = 2.4;
-
-/** How big to draw slots and braids, 1 for full size, from the closest two slots. */
-function slotSize(offsets: readonly number[]): number {
-  const sorted = [...offsets].sort((a, b) => a - b);
-  const gaps = sorted.slice(1).map((offset, i) => offset - sorted[i]);
-  return Math.min(1, ...gaps.map((gap) => gap / FULL_SIZE_SPACING));
-}
+const SLOT_HALF_WIDTH = 0.07 * CAR_SCALE;
 
 /**
  * Draw order of the stacked layers, so they never flicker from afar (see
@@ -177,14 +169,13 @@ export function addTrackMesh(scene: THREE.Scene, track: Track): void {
     ribbon(track, -halfWidth, halfWidth, HEIGHT.surface, () => SURFACE_COLOR, flat(LAYER.surface)),
   );
 
-  const size = slotSize(track.definition.laneOffsets);
   for (const offset of track.definition.laneOffsets) {
     const braid = () => BRAID_COLOR;
     scene.add(
       ribbon(
         track,
-        offset - BRAID_OUTER * size,
-        offset - BRAID_INNER * size,
+        offset - BRAID_OUTER,
+        offset - BRAID_INNER,
         HEIGHT.braid,
         braid,
         lines(LAYER.braid),
@@ -193,8 +184,8 @@ export function addTrackMesh(scene: THREE.Scene, track: Track): void {
     scene.add(
       ribbon(
         track,
-        offset + BRAID_INNER * size,
-        offset + BRAID_OUTER * size,
+        offset + BRAID_INNER,
+        offset + BRAID_OUTER,
         HEIGHT.braid,
         braid,
         lines(LAYER.braid),
@@ -203,8 +194,8 @@ export function addTrackMesh(scene: THREE.Scene, track: Track): void {
     scene.add(
       ribbon(
         track,
-        offset - SLOT_HALF_WIDTH * size,
-        offset + SLOT_HALF_WIDTH * size,
+        offset - SLOT_HALF_WIDTH,
+        offset + SLOT_HALF_WIDTH,
         HEIGHT.slot,
         () => SLOT_COLOR,
         lines(LAYER.slot),

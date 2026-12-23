@@ -1,5 +1,4 @@
-// PROTOTYPE: a four-car race's session: the track with four slots, half-size
-// cars, the camera, and the wiring from race events to HUD, sound and effects.
+// A four-car race's session: the track with four slots, the cars, the camera, and the wiring from race events to HUD, sound and effects.
 // One person gets the usual three cameras; four people share the table view.
 // It is the four-car counterpart of session.ts and looks the same to main.ts.
 
@@ -18,10 +17,13 @@ import {
 } from '../sim/groupRace';
 import { formatLapTime, formatPlace } from '../ui/format';
 import type { GroupHud } from '../ui/groupHud';
-import { FOUR_CAR_SIZE, fourCarTrack, type GroupEntry } from './fourCar';
+import { carInTunnel } from '../sim/tunnel';
+import type { TrackDefinition } from '../sim/track';
+import { fourCarTrack, type GroupEntry } from './fourCar';
 import type { Entrant, Session, SessionDeps } from './session';
 
 export interface GroupSessionSetup {
+  track: TrackDefinition;
   player: Entrant;
   /** In lane order. */
   entries: readonly GroupEntry[];
@@ -46,7 +48,7 @@ export function createGroupSession(setup: GroupSessionSetup, deps: GroupSessionD
   const newRace = (): GroupRace =>
     createGroupRace({
       seed: newSeed(),
-      track: fourCarTrack(),
+      track: fourCarTrack(setup.track),
       entrants: entries,
       laps: setup.laps,
     });
@@ -58,15 +60,15 @@ export function createGroupSession(setup: GroupSessionSetup, deps: GroupSessionD
   view.camera.updateProjectionMatrix();
   const puffs = createDustPuffs(world.scene);
   const ground = race.track.terrain.height;
+  const tunnelEcho = setup.track.kind === 'path' && setup.track.data.tunnel?.echo === true;
   const cars = race.racers.map(({ car }, lane) => ({
-    view: createCarView(world.scene, car, entries[lane].paint, shadows, ground, FOUR_CAR_SIZE),
+    view: createCarView(world.scene, car, entries[lane].paint, shadows, ground),
     motion: createCarMotion(),
   }));
   const cameraRig = createCameraRig(
     view.camera,
     race.track,
     everyone ? 'Table view' : setup.cameraName,
-    FOUR_CAR_SIZE,
   );
 
   const introKind = everyone ? 'fourPlayer' : 'race';
@@ -174,7 +176,10 @@ export function createGroupSession(setup: GroupSessionSetup, deps: GroupSessionD
       puffs.update(dt);
       world.update(dt);
       const drawn = race.racers.map(({ car }, lane) => cars[lane].motion.at(car, stepShare));
-      drawn.forEach((car, lane) => cars[lane].view.update(car));
+      drawn.forEach((car, lane) => {
+        cars[lane].view.update(car);
+        cars[lane].view.shade(carInTunnel(race.track, car), dt);
+      });
       if (race.lights.phase === 'lights') intro.hide();
       const player = race.racers[mine];
       lights.update(race.lights, player.timing.clock);
@@ -207,7 +212,9 @@ export function createGroupSession(setup: GroupSessionSetup, deps: GroupSessionD
           };
         }),
       );
-      sound.setEcho(false);
+      sound.setEcho(
+        tunnelEcho && people.some((lane) => carInTunnel(race.track, race.racers[lane].car)),
+      );
       view.render(world.scene);
     },
     restart() {

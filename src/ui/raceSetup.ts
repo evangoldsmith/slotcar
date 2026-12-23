@@ -9,7 +9,7 @@ import type { CarDefinition } from '../sim/carStats';
 import type { TrackDefinition } from '../sim/track';
 import { MEDALS, PROGRESSION, raceCoins } from '../progress/progression';
 import type { Progress } from '../progress/progress';
-import { FOUR_CAR_LANES, FOUR_CAR_TRACK_ID } from '../modes/fourCar';
+import { FOUR_CAR_LANES } from '../modes/fourCar';
 import { carIcon } from './carArt';
 import { classBadge, classLockText, fittedRating } from './classBadge';
 import { classMedalTimes } from '../sim/carClass';
@@ -33,7 +33,7 @@ import type { Pick } from './menus';
 /** Race lengths offered in a quick race. */
 const LAP_CHOICES = [3, 5, 10];
 
-/** PROTOTYPE: a four-car race is the player against three AI rivals, or four people. */
+/** A four-car race is the player against three AI rivals, or four people. */
 export type FourCarDrivers = 'rivals' | 'people';
 
 export interface SetupState {
@@ -42,7 +42,7 @@ export interface SetupState {
   laps: number;
   /** Player 1's lane, from 0. */
   lane: number;
-  /** PROTOTYPE: who drives in a four-car race; null for the usual two cars. */
+  /** Who drives in a four-car race; null for the usual two cars. */
   fourCar: FourCarDrivers | null;
   track: TrackDefinition;
   /** Player 1, then player 2. */
@@ -100,7 +100,6 @@ function trackList(ctx: SetupContext): HTMLElement {
     if (!ctx.progress.isTrackOpen(track.id)) item.classList.add('locked');
     item.onclick = () => {
       ctx.state.track = track;
-      if (track.id !== FOUR_CAR_TRACK_ID) leaveFourCar(ctx.state);
       ctx.state.laps = track.laps;
       ctx.redraw();
     };
@@ -257,7 +256,7 @@ function quickRaceTicket(ctx: SetupContext): HTMLElement[] {
     [
       { value: 1, text: '1 player' },
       { value: 2, text: '2 players' },
-      ...(state.track.id === FOUR_CAR_TRACK_ID ? [{ value: 4 as const, text: '4 cars' }] : []),
+      { value: 4, text: '4 cars' },
     ],
     fourCar ? 4 : state.twoPlayer ? 2 : 1,
     (value) => {
@@ -336,7 +335,7 @@ function quickRaceTicket(ctx: SetupContext): HTMLElement[] {
     element('div', 'ticket-tear'),
   ];
   if (fourCar) {
-    parts.push(element('p', 'ticket-note', 'Four cars is a prototype and pays no coins.'));
+    parts.push(element('p', 'ticket-note', 'Four-car races pay no coins.'));
   } else if (state.twoPlayer) {
     parts.push(element('p', 'ticket-note', 'Two-player races pay no coins.'));
   } else {

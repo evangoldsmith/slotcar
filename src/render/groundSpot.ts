@@ -4,12 +4,12 @@
 
 import * as THREE from 'three';
 import type { CarState } from '../sim/car';
-import { RESPAWN_DROP_HEIGHT } from '../sim/tuning';
+import { CAR_SCALE, RESPAWN_DROP_HEIGHT } from '../sim/tuning';
 
 /** The spot's size, and how far behind the car's origin (its front pin) its middle is, units. */
-const SPOT_WIDTH = 2.1;
-const SPOT_LENGTH = 3.7;
-const SPOT_BACK = 1.05;
+const SPOT_WIDTH = 2.1 * CAR_SCALE;
+const SPOT_LENGTH = 3.7 * CAR_SCALE;
+const SPOT_BACK = 1.05 * CAR_SCALE;
 /** Darkness in the middle, 0 to 1. */
 const SPOT_OPACITY = 0.5;
 /** Height above the wheels' lowest point, clear of the road's painted layers, units. */
@@ -42,11 +42,10 @@ function spotTexture(): THREE.CanvasTexture {
   return new THREE.CanvasTexture(canvas);
 }
 
-/** `groundHeight` gives the ground's height where a tumbling car is; `size` is 1 for a full-size car. */
+/** `groundHeight` gives the ground's height where a tumbling car is. */
 export function createGroundSpot(
   scene: THREE.Scene,
   groundHeight: (x: number, z: number) => number,
-  size = 1,
 ): GroundSpot {
   const texture = spotTexture();
   const geometry = new THREE.PlaneGeometry(SPOT_WIDTH, SPOT_LENGTH)
@@ -63,7 +62,6 @@ export function createGroundSpot(
   });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.rotation.order = 'YXZ';
-  mesh.scale.setScalar(size);
   scene.add(mesh);
   return {
     update(car) {

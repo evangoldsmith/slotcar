@@ -1,6 +1,5 @@
-// PROTOTYPE: who and what is in a four-car race on Pinewood Park: four slots on
-// the usual road, cars at half size so they fit, and either three AI rivals or
-// three more people.
+// Who and what is in a four-car race: four slots on a track's usual road, and
+// either three AI rivals or three more people.
 
 import { getCar } from '../sim/cars';
 import { classOf, classRival } from '../sim/carClass';
@@ -8,18 +7,32 @@ import type { Difficulty, Personality } from '../sim/ai';
 import type { CarDefinition, CarPaint } from '../sim/carStats';
 import type { GroupDriver } from '../sim/groupRace';
 import type { TrackDefinition } from '../sim/track';
-import { pinewoodPark } from '../sim/tracks/pinewoodPark';
-import { AI_EASY_MISTAKE_CHANCE } from '../sim/tuning';
+import { AI_EASY_MISTAKE_CHANCE, AI_START_SKILL } from '../sim/tuning';
 
-/** The only track with four slots while this is a prototype. */
-export const FOUR_CAR_TRACK_ID = pinewoodPark.id;
-/** Four evenly spaced slots on the 4.8-wide road, half the usual 2.4 apart, units. */
+/** Four slots spread evenly over the 4.8-wide road every track has, units from its center. */
 const FOUR_LANES = [1.8, 0.6, -0.6, -1.8] as const;
-/** The cars' size, as the slots are half as far apart. */
-export const FOUR_CAR_SIZE = 0.5;
 export const FOUR_CAR_LANES = FOUR_LANES.length;
 
-export const fourCarTrack = (): TrackDefinition => ({ ...pinewoodPark, laneOffsets: FOUR_LANES });
+export const fourCarTrack = (track: TrackDefinition): TrackDefinition => ({
+  ...track,
+  laneOffsets: FOUR_LANES,
+});
+
+/** A track without its own rival settings (the demo circuit) gets the standard rival throughout. */
+function rivalDriver(
+  track: TrackDefinition,
+  difficulty: Difficulty,
+  personality: Personality,
+): GroupDriver {
+  const skill = track.kind === 'path' ? track.data.aiSkill : null;
+  if (skill && difficulty === 'hard') return { type: 'expert', slip: skill.hard };
+  return {
+    type: 'ai',
+    skill: skill && difficulty !== 'hard' ? skill[difficulty] : AI_START_SKILL,
+    personality,
+    mistakeChance: skill && difficulty === 'easy' ? AI_EASY_MISTAKE_CHANCE : 0,
+  };
+}
 
 export interface GroupEntry {
   name: string;
@@ -49,12 +62,12 @@ export function peopleEntries(car: CarDefinition, paint: CarPaint): GroupEntry[]
 
 /** The player in their lane, and a rival of each driving style in the others, in pace cars of the player's class. */
 export function rivalEntries(
+  track: TrackDefinition,
   car: CarDefinition,
   paint: CarPaint,
   lane: number,
   difficulty: Difficulty,
 ): GroupEntry[] {
-  const skill = pinewoodPark.data.aiSkill;
   const colors = otherColors(paint);
   const rivals = RIVAL_LOOKS.filter((id) => id !== car.id)
     .slice(0, RIVAL_STYLES.length)
@@ -62,17 +75,9 @@ export function rivalEntries(
       const look = getCar(id);
       return {
         name: look.shortName,
-        car: classRival(look, classOf(car), FOUR_CAR_TRACK_ID),
+        car: classRival(look, classOf(car), track.id),
         paint: { ...look.defaultPaint, body: colors[i] },
-        driver:
-          difficulty === 'hard'
-            ? { type: 'expert', slip: skill.hard }
-            : {
-                type: 'ai',
-                skill: skill[difficulty],
-                personality: RIVAL_STYLES[i],
-                mistakeChance: difficulty === 'easy' ? AI_EASY_MISTAKE_CHANCE : 0,
-              },
+        driver: rivalDriver(track, difficulty, RIVAL_STYLES[i]),
       };
     });
   rivals.splice(lane, 0, { name: 'You', car, paint, driver: { type: 'person' } });

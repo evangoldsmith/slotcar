@@ -2,8 +2,15 @@
 // These values set the game's feel; tests/race.test.ts pins the lap times
 // they produce, so a change here shows up in review.
 //
-// Units: distance in track units (a car is about 2 long), time in seconds,
+// Units: distance in track units (a car is about 1.2 long), time in seconds,
 // angles in radians.
+
+/**
+ * Size of the cars on the track next to their models, fraction. Small cars leave
+ * room for four slots on the road. It changes how cars look and tumble, not how
+ * fast they are.
+ */
+export const CAR_SCALE = 0.5;
 
 // ---------- simulation clock ----------
 
@@ -131,12 +138,12 @@ export const RESPAWN_DELAY = 1.7;
 /**
  * A flying car collides with the floor as this box, relative to its origin
  * (the front guide pin, facing +z, body extending back along -z), units.
- * It covers all the car models: about 1.4 wide, 0.85 tall and 2.45 long.
+ * It covers all the car models: about 1.4 wide, 0.85 tall and 2.45 long before scaling.
  */
-export const TUMBLE_BODY_HALF_WIDTH = 0.7;
-export const TUMBLE_BODY_HEIGHT = 0.85;
-export const TUMBLE_BODY_FRONT = 0.3;
-export const TUMBLE_BODY_REAR = -2.15;
+export const TUMBLE_BODY_HALF_WIDTH = 0.7 * CAR_SCALE;
+export const TUMBLE_BODY_HEIGHT = 0.85 * CAR_SCALE;
+export const TUMBLE_BODY_FRONT = 0.3 * CAR_SCALE;
+export const TUMBLE_BODY_REAR = -2.15 * CAR_SCALE;
 /** A flying car lands on a raised deck within this distance of its lane, units (the deck spans the lane ±1.2 to the track's edge ±3.4). */
 export const TUMBLE_DECK_REACH = 2.2;
 /** Height the marshal drops the car from when it is put back, units. */
@@ -146,7 +153,7 @@ export const RESPAWN_DROP_RATE = 4;
 /** Height of the car's origin above the ground while in the slot, units. */
 export const RIDE_HEIGHT = 0.05;
 /** A slotted car is pitched by the road's slope measured this far ahead of and behind it, units. */
-export const PITCH_HALF_SPAN = 0.8;
+export const PITCH_HALF_SPAN = 0.8 * CAR_SCALE;
 
 // ---------- rival AI ----------
 

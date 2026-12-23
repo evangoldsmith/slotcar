@@ -131,20 +131,22 @@ function startSession(setup: Omit<SessionSetup, 'cameraName'>): void {
   session = createSession({ ...setup, cameraName }, deps);
 }
 
-/** PROTOTYPE: four half-size cars on Pinewood Park. It pays and saves nothing. */
+/** Four cars on one track. It pays and saves nothing. */
 function startFourCarRace(choice: QuickRaceChoice): void {
   const player = fitted(choice.players[0]);
   const people = choice.fourCar === 'people';
+  const track = raceTrackFor(choice.track);
   const cameraName = session?.cameraName ?? settings.camera;
   session?.dispose();
   menus.hide();
   input.setPlayers(people ? 4 : 1);
   session = createGroupSession(
     {
+      track,
       player,
       entries: people
         ? peopleEntries(player.car, player.paint)
-        : rivalEntries(player.car, player.paint, choice.lane, choice.difficulty),
+        : rivalEntries(track, player.car, player.paint, choice.lane, choice.difficulty),
       laps: raceLaps(choice.laps),
       cameraName,
     },

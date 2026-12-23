@@ -40,7 +40,7 @@ export interface QuickRaceChoice {
   laps: number;
   /** Player 1's lane, from 0. */
   lane: number;
-  /** PROTOTYPE: a four-car race against the AI or between people; null for the usual two cars. */
+  /** A four-car race against the AI or between people; null for the usual two cars. */
   fourCar: FourCarDrivers | null;
 }
 

@@ -1,4 +1,4 @@
-// PROTOTYPE: the four-car race's HUD: a running order with each car's color,
+// The four-car race's HUD: a running order with each car's color,
 // lap and gap to the leader and, when four people drive, a GO button each along
 // the bottom of the screen. It reads race state only.
 

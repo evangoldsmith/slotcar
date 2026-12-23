@@ -1,8 +1,7 @@
-// PROTOTYPE: a race for four cars. It uses the same physics, AI drivers, start
+// A race for four cars. It uses the same physics, AI drivers, start
 // lights and lap timing as the two-car race (race.ts), for any number of cars,
-// each driven by a person or by the AI. It is separate from race.ts so the
-// finished game can't change while four cars are being tried out; if they stay,
-// the two should become one.
+// each driven by a person or by the AI. It is still separate from the
+// two-car race.ts; the two should become one before four-car races grow further.
 
 import {
   aiWantsThrottle,

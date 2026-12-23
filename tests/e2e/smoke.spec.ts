@@ -279,6 +279,38 @@ test('two players drive with W and the arrow keys on a split screen', async ({ p
   expect(errors).toEqual([]);
 });
 
+test('four cars race on Pinewood, against rivals or between four people', async ({ page }) => {
+  test.setTimeout(60_000);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(String(error)));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Quick race' }).click();
+  await page.getByRole('radio', { name: '4 cars' }).click();
+  await page.getByRole('radiogroup', { name: 'Lane' }).getByRole('radio', { name: '3' }).click();
+  await page.getByRole('button', { name: 'Start race' }).click();
+  await expect(page.locator('#groupBoard .group-row')).toHaveCount(4);
+  await expect(page.locator('#groupBoard')).toContainText('You');
+  await expect(page.locator('#groupGo')).toBeHidden();
+  await startFromLights(page);
+
+  // Four people: each key lights only its own GO button.
+  await page.keyboard.press('Escape');
+  await page.locator('#pause').getByRole('button', { name: 'Menu' }).click();
+  await expect(page.locator('#groupBoard')).toBeHidden();
+  await page.getByRole('button', { name: 'Quick race' }).click();
+  await page.getByRole('radio', { name: '4 people' }).click();
+  await page.getByRole('button', { name: 'Start race' }).click();
+  await expect(page.locator('#introFour')).toBeVisible();
+  const buttons = page.locator('#groupGo .group-go-btn');
+  for (const [i, key] of ['KeyW', 'KeyV', 'KeyP', 'ArrowUp'].entries()) {
+    await page.keyboard.down(key);
+    await expect(buttons.nth(i)).toHaveClass(/on/);
+    await expect(page.locator('#groupGo .on')).toHaveCount(1);
+    await page.keyboard.up(key);
+  }
+  expect(errors).toEqual([]);
+});
+
 test('settings keep sound, camera and graphics across a reload', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Settings' }).click();

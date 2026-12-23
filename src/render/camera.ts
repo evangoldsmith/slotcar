@@ -96,6 +96,8 @@ export function createCameraRig(
 ): CameraRig {
   const follow = sized(FOLLOW, carSize);
   const chase = sized(CHASE, carSize);
+  // Small cars need a closer table view, which only works if it stays nearer to them.
+  const followShare = 1 - (1 - TABLE_FOLLOW_SHARE) * carSize ** 2;
   let mode = CAMERA_NAMES.indexOf(initialName);
   let snapNext = true;
   let heading = 0;
@@ -119,13 +121,13 @@ export function createCameraRig(
     const maxZ =
       Math.max(...cars.map((car) => car.position.z)) +
       TABLE_CAR_MARGIN * carSize +
-      TABLE_NEAR_EXTRA;
-    const centerX = THREE.MathUtils.lerp(trackCenterX, (minX + maxX) / 2, TABLE_FOLLOW_SHARE);
-    const centerZ = THREE.MathUtils.lerp(trackCenterZ, (minZ + maxZ) / 2, TABLE_FOLLOW_SHARE);
+      TABLE_NEAR_EXTRA * carSize;
+    const centerX = THREE.MathUtils.lerp(trackCenterX, (minX + maxX) / 2, followShare);
+    const centerZ = THREE.MathUtils.lerp(trackCenterZ, (minZ + maxZ) / 2, followShare);
     // Aim at the height between the track's middle and the cars, for a track on a hill.
     const trackCenterY = (bounds.min.y + bounds.max.y) / 2;
     const carsY = cars.reduce((sum, car) => sum + car.position.y, 0) / cars.length;
-    const centerY = THREE.MathUtils.lerp(trackCenterY, carsY, TABLE_FOLLOW_SHARE);
+    const centerY = THREE.MathUtils.lerp(trackCenterY, carsY, followShare);
     // Wide and deep enough around that center to hold all of it, but no more than the whole track.
     const width = THREE.MathUtils.clamp(
       2 * Math.max(centerX - minX, maxX - centerX),

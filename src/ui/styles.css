@@ -325,7 +325,8 @@ body:not(.mode-test) #bGarage {
     font-size: 66px;
   }
   .dial {
-    --dial: min(230px, 62vw);
+    /* The share of the height keeps it off the player's car when a browser's bars are showing. */
+    --dial: min(230px, 62vw, 30vh);
     right: calc(50% - var(--dial) / 2);
   }
 }
@@ -796,6 +797,11 @@ body.mode-duo .lights {
   .results-buttons {
     grid-area: buttons;
     align-self: end;
+  }
+  /* The pause card has little on it, so it stays one narrow column. */
+  .pause .card {
+    display: block;
+    width: min(340px, 100%);
   }
 }
 .results-buttons {

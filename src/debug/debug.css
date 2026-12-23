@@ -63,10 +63,11 @@ canvas.debug-graph {
 .debug-driving:not(.is-open) {
   width: auto;
 }
-/* Upright phones keep the car in view below it; on their side it takes the full height. */
+/* Upright phones keep it between the gaps and the dial; on their side it takes the full height. */
 @media (max-width: 600px) {
   .debug-driving {
-    max-height: 48dvh;
+    top: calc(env(safe-area-inset-top) + 270px);
+    max-height: 36dvh;
   }
 }
 @media (max-height: 500px) {

@@ -632,3 +632,37 @@ test('a cup is entered from the title, its first race run and the points shown',
   await expect(page.locator('#results')).toBeHidden();
   expect(errors).toEqual([]);
 });
+
+for (const [width, height] of [
+  [1280, 720],
+  [390, 664],
+  [844, 390],
+]) {
+  test(`race setup fits a ${width} by ${height} window and only its lists scroll`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await expect(page.locator('#loading')).toBeHidden({ timeout: 30_000 });
+    const overflow = () =>
+      page.locator('.menu').evaluate((menu) => menu.scrollHeight - menu.clientHeight);
+    const cars = page.locator('.car-cards');
+    const scrolled = () => cars.evaluate((list) => list.scrollLeft + list.scrollTop);
+
+    await page.getByRole('button', { name: /^Quick race/ }).click();
+    expect(await overflow()).toBeLessThanOrEqual(0);
+    await expect(page.locator('.start-btn')).toBeInViewport({ ratio: 1 });
+
+    // The last car is reached by scrolling the list, which stays there after a choice.
+    await cars.getByRole('radio').last().click();
+    const position = await scrolled();
+    expect(position).toBeGreaterThan(0);
+    await page.getByRole('radio', { name: '10', exact: true }).click();
+    expect(await scrolled()).toBe(position);
+
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: /^Time trial/ }).click();
+    expect(await overflow()).toBeLessThanOrEqual(0);
+    await expect(cars.locator('[aria-checked="true"]')).toBeInViewport({ ratio: 0.9 });
+  });
+}

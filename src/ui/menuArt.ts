@@ -1,34 +1,16 @@
 // Drawings and icons for the menus, as SVG markup: the title's mode tiles
-// (crossed checkered flags, a cup on a plinth, a stopwatch with medals, the garage) and the
+// (a flag with start lights, a cup with stars, a stopwatch with medals, the garage) and the
 // small line icons (back, settings, sound, lock).
 
 const INK = '#1d2433';
 
-const FLAG =
-  '<path d="M126 134 L80 18" stroke="#1d2433" stroke-width="6" stroke-linecap="round"/>' +
-  '<path d="M80 18 C64 6 48 30 26 16 L42 64 C62 78 78 54 98 64 Z" fill="url(#menuChecker)" stroke="#1d2433" stroke-width="3.5" stroke-linejoin="round"/>' +
-  '<circle cx="80" cy="16" r="5" fill="#ffd23f" stroke="#1d2433" stroke-width="2.5"/>';
-
-/** Two crossed checkered flags, for Quick race. */
+/** A checkered flag beside start lights, for Quick race. */
 export const FLAGS_ART =
-  '<svg viewBox="0 0 200 140" aria-hidden="true"><defs>' +
-  '<pattern id="menuChecker" width="14" height="14" patternUnits="userSpaceOnUse">' +
-  '<rect width="14" height="14" fill="#fffdf7"/><rect width="7" height="7" fill="#1d2433"/>' +
-  '<rect x="7" y="7" width="7" height="7" fill="#1d2433"/></pattern></defs>' +
-  `<g>${FLAG}</g><g transform="translate(200 0) scale(-1 1)">${FLAG}</g></svg>`;
+  '<svg viewBox="0 0 200 140" aria-hidden="true"><path d="M34 18V128" stroke="#1d2433" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><path d="M34 24L39.5 25.9L45 27.5L50.5 28.6L56 29L61.5 28.6L67 27.5L72.5 25.9L78 24L83.5 22.1L89 20.5L94.5 19.4L100 19L105.5 19.4L111 20.5L116.5 22.1L122 24L122 82L116.5 80.1L111 78.5L105.5 77.4L100 77L94.5 77.4L89 78.5L83.5 80.1L78 82L72.5 83.9L67 85.5L61.5 86.6L56 87L50.5 86.6L45 85.5L39.5 83.9L34 82Z" fill="#fffdf7"/><path d="M34 43.3L38.4 44.9L42.8 46.3L47.2 47.4L51.6 48.1L56 48.3L56 67.7L51.6 67.4L47.2 66.7L42.8 65.6L38.4 64.2L34 62.7ZM56 29L60.4 28.8L64.8 28L69.2 26.9L73.6 25.5L78 24L78 43.3L73.6 44.9L69.2 46.3L64.8 47.4L60.4 48.1L56 48.3ZM56 67.7L60.4 67.4L64.8 66.7L69.2 65.6L73.6 64.2L78 62.7L78 82L73.6 83.5L69.2 84.9L64.8 86L60.4 86.8L56 87ZM78 43.3L82.4 41.8L86.8 40.4L91.2 39.3L95.6 38.6L100 38.3L100 57.7L95.6 57.9L91.2 58.6L86.8 59.7L82.4 61.1L78 62.7ZM100 19L104.4 19.2L108.8 20L113.2 21.1L117.6 22.5L122 24L122 43.3L117.6 41.8L113.2 40.4L108.8 39.3L104.4 38.6L100 38.3ZM100 57.7L104.4 57.9L108.8 58.6L113.2 59.7L117.6 61.1L122 62.7L122 82L117.6 80.5L113.2 79.1L108.8 78L104.4 77.2L100 77Z" fill="#1d2433"/><path d="M34 24L39.5 25.9L45 27.5L50.5 28.6L56 29L61.5 28.6L67 27.5L72.5 25.9L78 24L83.5 22.1L89 20.5L94.5 19.4L100 19L105.5 19.4L111 20.5L116.5 22.1L122 24L122 82L116.5 80.1L111 78.5L105.5 77.4L100 77L94.5 77.4L89 78.5L83.5 80.1L78 82L72.5 83.9L67 85.5L61.5 86.6L56 87L50.5 86.6L45 85.5L39.5 83.9L34 82Z" fill="none" stroke="#1d2433" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><rect x="141" y="12" width="38" height="116" rx="19" fill="#1d2433"/><circle cx="160" cy="34" r="12.5" fill="#ff5a4e"/><circle cx="160" cy="70" r="12.5" fill="#ffc93c"/><circle cx="160" cy="106" r="12.5" fill="#7bd389"/></svg>';
 
-/** A gold cup on a plinth with a star either side, for Cups. */
+/** A gold cup beside three stars, one per race, for Cups. */
 export const CUP_ART =
-  '<svg viewBox="0 0 200 140" aria-hidden="true">' +
-  `<g fill="#ffc93c" stroke="${INK}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">` +
-  '<path d="M66 16h68v36a34 34 0 0 1-68 0z"/>' +
-  '<path d="M66 26H46a18 18 0 0 0 24 26M134 26h20a18 18 0 0 1-24 26" fill="none"/>' +
-  '<path d="M92 86h16l4 18H88z"/></g>' +
-  `<rect x="70" y="104" width="60" height="18" rx="5" fill="#fffdf7" stroke="${INK}" stroke-width="4"/>` +
-  '<path d="M80 26v24a20 20 0 0 0 9 17" fill="none" stroke="#fff3b0" stroke-width="5" stroke-linecap="round"/>' +
-  `<g fill="#fffdf7" stroke="${INK}" stroke-width="3" stroke-linejoin="round">` +
-  '<path d="M28 58l5 10 11 1-8 7 3 11-11-6-10 6 3-11-8-7 11-1z"/>' +
-  '<path d="M172 58l5 10 11 1-8 7 3 11-11-6-10 6 3-11-8-7 11-1z"/></g></svg>';
+  '<svg viewBox="0 0 200 140" aria-hidden="true"><g transform="translate(-26 0)"><path d="M66 28H52C46 28 44 34 46 42C49 54 58 60 70 62" fill="none" stroke="#1d2433" stroke-width="19" stroke-linecap="round"/><path d="M134 28H148C154 28 156 34 154 42C151 54 142 60 130 62" fill="none" stroke="#1d2433" stroke-width="19" stroke-linecap="round"/><path d="M66 28H52C46 28 44 34 46 42C49 54 58 60 70 62" fill="none" stroke="#ffc93c" stroke-width="5" stroke-linecap="round"/><path d="M134 28H148C154 28 156 34 154 42C151 54 142 60 130 62" fill="none" stroke="#ffc93c" stroke-width="5" stroke-linecap="round"/><path d="M91 84H109V108H91Z" fill="#ffc93c" stroke="#1d2433" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><path d="M64 14H136V48A36 36 0 0 1 64 48Z" fill="#ffc93c" stroke="#1d2433" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><path d="M100 29L104.4 39.9L116.2 40.7L107.1 48.3L110 59.8L100 53.5L90 59.8L92.9 48.3L83.8 40.7L95.6 39.9Z" fill="#fffdf7" stroke="#1d2433" stroke-width="3.5" stroke-linejoin="round"/><rect x="68" y="106" width="64" height="20" rx="6" fill="#fffdf7" stroke="#1d2433" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/></g><path d="M166 17L170.4 27.9L182.2 28.7L173.1 36.3L176 47.8L166 41.5L156 47.8L158.9 36.3L149.8 28.7L161.6 27.9Z" fill="#fffdf7" stroke="#1d2433" stroke-width="3.5" stroke-linejoin="round"/><path d="M166 53L170.4 63.9L182.2 64.7L173.1 72.3L176 83.8L166 77.5L156 83.8L158.9 72.3L149.8 64.7L161.6 63.9Z" fill="#fffdf7" stroke="#1d2433" stroke-width="3.5" stroke-linejoin="round"/><path d="M166 89L170.4 99.9L182.2 100.7L173.1 108.3L176 119.8L166 113.5L156 119.8L158.9 108.3L149.8 100.7L161.6 99.9Z" fill="#fffdf7" stroke="#1d2433" stroke-width="3.5" stroke-linejoin="round"/></svg>';
 
 /** A stopwatch beside gold, silver and bronze medals, for Time trial. */
 export const STOPWATCH_ART =
@@ -39,28 +21,9 @@ export const STOPWATCH_ART =
   `<circle cx="160" cy="70" r="15" fill="#d7dde6" stroke="${INK}" stroke-width="3.5"/>` +
   `<circle cx="160" cy="106" r="15" fill="#e0a06a" stroke="${INK}" stroke-width="3.5"/></svg>`;
 
-/** A garage with its door half up and a car inside, and a stack of tires. */
+/** A garage with its door half up and a car inside. */
 export const GARAGE_ART =
-  '<svg viewBox="0 0 260 160" aria-hidden="true">' +
-  '<rect x="0" y="138" width="260" height="22" fill="#1d2433"/>' +
-  '<path d="M44 138 V58 L130 22 L216 58 V138 Z" fill="#fffdf7" stroke="#1d2433" stroke-width="4" stroke-linejoin="round"/>' +
-  '<path d="M34 62 L130 18 L226 62" fill="none" stroke="#ff5a4e" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>' +
-  '<path d="M34 56 L130 12 L226 56" fill="none" stroke="#1d2433" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
-  '<rect x="104" y="40" width="52" height="16" rx="4" fill="#1d2433"/>' +
-  '<text x="130" y="52" font-size="10" font-weight="700" letter-spacing="1.5" text-anchor="middle" fill="#ffd23f">GARAGE</text>' +
-  '<rect x="66" y="66" width="128" height="72" fill="#2c3548" stroke="#1d2433" stroke-width="4"/>' +
-  '<rect x="66" y="64" width="128" height="30" fill="#c8ccd4" stroke="#1d2433" stroke-width="4"/>' +
-  '<path d="M68 71 H192 M68 78 H192 M68 85 H192" stroke="#8a94a3" stroke-width="2.5"/>' +
-  '<path d="M92 112 L100 98 Q102 95 106 95 L154 95 Q158 95 160 98 L168 112 Z" fill="#a9dcf2" stroke="#1d2433" stroke-width="3" stroke-linejoin="round"/>' +
-  '<rect x="82" y="110" width="96" height="24" rx="8" fill="#f4f1ea" stroke="#1d2433" stroke-width="3"/>' +
-  '<rect x="82" y="124" width="96" height="4" fill="#ff4d4d"/>' +
-  '<circle cx="96" cy="118" r="5" fill="#fff4b8" stroke="#1d2433" stroke-width="2"/>' +
-  '<circle cx="164" cy="118" r="5" fill="#fff4b8" stroke="#1d2433" stroke-width="2"/>' +
-  '<rect x="114" y="114" width="32" height="8" rx="2" fill="#1d2433"/>' +
-  '<rect x="86" y="132" width="14" height="8" rx="2" fill="#1d2433"/><rect x="160" y="132" width="14" height="8" rx="2" fill="#1d2433"/>' +
-  '<rect x="222" y="112" width="26" height="9" rx="4" fill="#1d2433"/><rect x="222" y="121" width="26" height="9" rx="4" fill="#1d2433"/>' +
-  '<rect x="222" y="130" width="26" height="9" rx="4" fill="#1d2433"/>' +
-  '<path d="M226 116 H244 M226 125 H244 M226 134 H244" stroke="#4a5571" stroke-width="2"/></svg>';
+  '<svg viewBox="0 0 200 140" aria-hidden="true"><g transform="translate(20 0)"><path d="M28 126V52L80 16L132 52V126Z" fill="#fffdf7" stroke="#1d2433" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><rect x="44" y="60" width="72" height="66" fill="#3a4560" stroke="#1d2433" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><rect x="44" y="60" width="72" height="20" fill="#fffdf7" stroke="#1d2433" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><path d="M46 70H114" stroke="#1d2433" stroke-width="3.5"/><rect x="52" y="108" width="14" height="18" rx="4" fill="#1d2433"/><rect x="94" y="108" width="14" height="18" rx="4" fill="#1d2433"/><path d="M60 100L65 88H95L100 100Z" fill="#a9dcf2" stroke="#1d2433" stroke-width="3.5" stroke-linejoin="round"/><rect x="51" y="98" width="58" height="20" rx="7" fill="#ff5a4e" stroke="#1d2433" stroke-width="3.5"/><circle cx="61.5" cy="108" r="4.5" fill="#fff4b8"/><circle cx="98.5" cy="108" r="4.5" fill="#fff4b8"/><path d="M16 60L80 15L144 60" fill="none" stroke="#1d2433" stroke-width="19" stroke-linejoin="round" stroke-linecap="round"/><path d="M16 60L80 15L144 60" fill="none" stroke="#ff5a4e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><path d="M14 126H146" stroke="#1d2433" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/></g></svg>';
 
 function icon(paths: string, strokeWidth = 2.2): string {
   return (

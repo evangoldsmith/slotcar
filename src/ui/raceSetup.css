@@ -1,0 +1,764 @@
+/* The quick-race and time-trial setup: tracks, a picture of the chosen one,
+   the cars and the ticket. The whole screen fits the window and never scrolls;
+   the tracks, the cars and the ticket's options scroll inside their panels. */
+
+.menu[data-screen='quickRace'] .menu-screen,
+.menu[data-screen='timeTrial'] .menu-screen {
+  height: 100%;
+  min-height: 0;
+}
+
+.setup-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr) 330px;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 20px;
+  min-height: 0;
+  /* Room for the panels' shadows. */
+  padding-bottom: 6px;
+}
+.track-panel,
+.track-preview,
+.car-panel {
+  background: var(--card);
+  border: 4px solid var(--ink);
+  border-radius: 26px;
+  box-shadow: 0 6px 0 var(--ink);
+}
+/* The parts that scroll. The padding keeps focus rings from being cut off. */
+.track-items,
+.car-cards,
+.ticket-options {
+  min-height: 0;
+  margin: -4px;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scroll-padding: 12px;
+}
+.track-panel {
+  min-height: 0;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.track-items {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.track-item {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  text-align: left;
+  border: 0;
+  border-radius: 18px;
+  background: #f2ede3;
+  color: var(--ink);
+  cursor: pointer;
+}
+.track-item[aria-checked='true'] {
+  background: var(--ink);
+  color: var(--card);
+}
+.track-item.locked:not([aria-checked='true']) {
+  opacity: 0.7;
+}
+.track-outline {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  background: #d9ecc8;
+  display: grid;
+  place-items: center;
+}
+.track-item.locked .track-outline {
+  background: #e2e6ea;
+}
+.track-outline svg {
+  width: 52px;
+  height: 52px;
+}
+.track-name {
+  display: block;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.track-note {
+  display: block;
+  font-size: 13px;
+  line-height: 1.3;
+  opacity: 0.85;
+}
+.track-panel .menu-note {
+  margin-top: auto;
+}
+.setup-middle {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.track-preview {
+  position: relative;
+  flex: 1;
+  min-height: 72px;
+  overflow: hidden;
+  background: #cfe9b8;
+}
+.track-preview img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.preview-outline {
+  position: absolute;
+  inset: 18%;
+}
+.preview-outline svg {
+  width: 100%;
+  height: 100%;
+}
+.preview-top {
+  position: absolute;
+  left: 14px;
+  top: 14px;
+  right: 14px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.preview-name {
+  background: var(--card);
+  border-radius: 18px;
+  padding: 8px 16px 10px;
+  box-shadow: 0 4px 0 rgba(29, 36, 51, 0.25);
+}
+.preview-name h3 {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.15;
+}
+.preview-name p {
+  margin: 0;
+  font-size: 15px;
+  color: #3d4556;
+}
+.locked-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.locked-line svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.preview-top .locked-line {
+  flex: none;
+  background: var(--ink);
+  color: var(--card);
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.preview-chips {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--card);
+  border-radius: 999px;
+  padding: 6px 13px;
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: 0 3px 0 rgba(29, 36, 51, 0.25);
+}
+.car-panel {
+  max-height: 60%;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.car-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 10px;
+}
+.car-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 6px 8px;
+  border: 3px solid #e2dccf;
+  border-radius: 18px;
+  background: var(--card);
+  color: var(--ink);
+  cursor: pointer;
+}
+.car-card[aria-checked='true'] {
+  border-color: var(--ink);
+  background: #fff4d1;
+}
+.car-art {
+  width: 100%;
+  max-width: 150px;
+}
+.car-art img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.car-name {
+  font-size: 16px;
+  font-weight: 600;
+}
+.car-note,
+.car-card .locked-line {
+  font-size: 13px;
+  color: var(--muted-ink);
+}
+.car-card .locked-line svg {
+  width: 13px;
+  height: 13px;
+}
+.car-panel .swatches {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 0;
+}
+.car-panel .swatch {
+  width: 32px;
+  min-height: 0;
+}
+.car-card .car-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+/* A car that isn't owned yet: greyed out, still pickable to look at. */
+.car-card.locked {
+  background: #eeeae2;
+}
+.car-card.locked .car-art,
+.car-card.locked .car-name {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+.ticket {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 20px 20px;
+  border-radius: 26px;
+  overflow: hidden;
+  background: var(--ink);
+  color: var(--card);
+  box-shadow: 0 6px 0 rgba(29, 36, 51, 0.35);
+}
+.ticket-band {
+  height: 18px;
+  margin: 0 -20px 4px;
+  background: var(--checker);
+}
+.ticket-options {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  scrollbar-color: #5b6475 transparent;
+}
+.ticket-options > *,
+.ticket > :not(.ticket-options) {
+  flex: none;
+}
+.ticket-title {
+  margin: 0;
+  font-size: 15px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--sky);
+}
+.ticket .menu-label {
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #c3cad6;
+}
+.ticket .segmented {
+  background: #2c3548;
+}
+.ticket .seg {
+  color: var(--card);
+}
+.ticket .seg[aria-checked='true'] {
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: none;
+}
+.ticket-tear {
+  margin: 4px 0 0;
+  border-top: 3px dashed #4a5571;
+}
+.ticket-note {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #c3cad6;
+}
+.ticket-coins {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 16px;
+}
+.ticket-row {
+  display: flex;
+  justify-content: space-between;
+}
+.ticket-row strong {
+  color: #ffd23f;
+}
+.ticket-best {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.medal-targets {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #2c3548;
+}
+.medal-row {
+  display: grid;
+  grid-template-columns: 20px 1fr auto 18px;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  opacity: 0.65;
+}
+.medal-row.earned {
+  opacity: 1;
+}
+.medal-time {
+  font-variant-numeric: tabular-nums;
+}
+.medal-done {
+  color: #7bd389;
+  font-weight: 800;
+}
+.start-btn {
+  padding: 14px;
+  font-size: 24px;
+  box-shadow: 0 5px 0 #b8322a;
+}
+.start-btn:disabled {
+  opacity: 1;
+  background: #5b6475;
+  color: #e8ebf0;
+  box-shadow: 0 5px 0 #3d4556;
+}
+
+/* ---------- Upright phones and tablets: one column ---------- */
+
+@media (max-width: 1000px) and (max-aspect-ratio: 1/1) {
+  .setup-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .track-panel,
+  .ticket {
+    flex: none;
+  }
+  .track-items {
+    flex-direction: row;
+    overflow: auto hidden;
+  }
+  .track-item {
+    width: 230px;
+  }
+  .track-panel .menu-note {
+    display: none;
+  }
+  .setup-middle {
+    flex: 1;
+    gap: 12px;
+  }
+}
+
+/* ---------- Phones, tablets and small windows: tighter panels, cars in one row ---------- */
+
+@media (max-width: 1000px) and (max-aspect-ratio: 1/1),
+  (max-width: 1000px) and (min-aspect-ratio: 1/1),
+  (max-height: 500px) and (min-aspect-ratio: 1/1) {
+  .menu[data-screen='quickRace'] .menu-screen,
+  .menu[data-screen='timeTrial'] .menu-screen {
+    gap: 8px;
+  }
+  .setup-grid,
+  .setup-middle {
+    gap: 9px;
+  }
+  .track-panel,
+  .track-preview,
+  .car-panel,
+  .ticket {
+    border-radius: 18px;
+  }
+  .track-panel,
+  .track-preview,
+  .car-panel {
+    border-width: 3px;
+    box-shadow: 0 4px 0 var(--ink);
+  }
+  .track-panel,
+  .car-panel {
+    padding: 7px;
+  }
+  .track-panel .menu-label,
+  .track-panel .menu-note,
+  .track-how,
+  .preview-name p {
+    display: none;
+  }
+  .track-items {
+    gap: 7px;
+  }
+  .track-item {
+    gap: 8px;
+    padding: 6px;
+    border-radius: 12px;
+  }
+  .track-outline {
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
+  }
+  .track-outline svg {
+    width: 32px;
+    height: 32px;
+  }
+  .track-name {
+    font-size: 15px;
+  }
+  .track-note {
+    font-size: 11px;
+    line-height: 1.2;
+  }
+  .preview-top {
+    left: 8px;
+    top: 8px;
+    right: 8px;
+  }
+  .preview-chips {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    gap: 5px;
+  }
+  .preview-name {
+    border-radius: 12px;
+    padding: 3px 11px 5px;
+  }
+  .preview-name h3 {
+    font-size: 17px;
+  }
+  .preview-top .locked-line,
+  .chip {
+    padding: 3px 9px;
+    font-size: 12px;
+  }
+
+  .car-panel {
+    flex: none;
+    max-height: none;
+    gap: 7px;
+  }
+  .car-panel .seg {
+    min-height: 30px;
+  }
+  .car-cards {
+    display: flex;
+    gap: 6px;
+    overflow: auto hidden;
+  }
+  .car-card {
+    flex: none;
+    width: 106px;
+    gap: 1px;
+    padding: 3px 4px 4px;
+    border-radius: 12px;
+  }
+  .car-art {
+    max-width: 72px;
+  }
+  .car-card .car-name {
+    gap: 4px;
+    font-size: 13px;
+  }
+  .car-card .class-badge {
+    gap: 2px;
+    padding: 0 5px 0 1px;
+    font-size: 10px;
+  }
+  .car-card .class-badge b {
+    min-width: 14px;
+    height: 14px;
+    font-size: 10px;
+  }
+  .car-note,
+  .car-card .locked-line {
+    font-size: 11px;
+  }
+  .car-panel .swatches {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 7px;
+    margin: -4px;
+    padding: 4px;
+    overflow: auto hidden;
+  }
+  .car-panel .swatch {
+    flex: none;
+    width: 30px;
+    height: 30px;
+  }
+
+  .ticket {
+    gap: 8px;
+    padding: 0 12px 12px;
+  }
+  .ticket-band {
+    height: 10px;
+    margin: 0 -12px;
+    background-size: 10px 10px;
+  }
+  /* No room for these, and the start button says which mode it is. */
+  .ticket-title,
+  .ticket-extra,
+  .ticket-tear {
+    display: none;
+  }
+  .ticket-options {
+    gap: 6px;
+  }
+  .ticket .menu-group {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+  .ticket .menu-label {
+    flex: none;
+    width: 54px;
+    font-size: 13px;
+    line-height: 1.1;
+  }
+  .ticket .segmented,
+  .medal-targets {
+    flex: 1;
+    min-width: 0;
+    padding: 3px;
+    border-radius: 11px;
+  }
+  .ticket .seg {
+    min-height: 30px;
+    padding: 2px;
+    border-radius: 8px;
+    flex: 1 1 auto;
+    font-size: 14px;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .ticket-note,
+  .ticket-best {
+    font-size: 13px;
+  }
+  .ticket-coins {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 2px 8px;
+    font-size: 13px;
+  }
+  .ticket-row {
+    gap: 5px;
+  }
+  .start-btn {
+    padding: 9px;
+    font-size: 20px;
+  }
+}
+
+/* ---------- Upright phones and tablets, tighter ---------- */
+
+@media (max-width: 1000px) and (max-aspect-ratio: 1/1) {
+  .track-item {
+    width: 172px;
+  }
+  .setup-middle {
+    /* The ticket's options scroll before the picture gets too small to read. */
+    min-height: 218px;
+  }
+  .ticket {
+    flex: 0 1 auto;
+  }
+  .medal-targets {
+    grid-template-columns: repeat(3, auto);
+    justify-content: space-between;
+    gap: 4px;
+    padding: 7px 9px;
+  }
+  .medal-row {
+    grid-template-columns: repeat(3, auto);
+    gap: 5px;
+    font-size: 14px;
+  }
+  /* The medal's color stands in for its name, which screen readers still get. */
+  .medal-name {
+    position: absolute;
+    width: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* The smallest ones (or with the browser's bars showing): no picture, as the
+   list above says the rest, but a locked track still says how to open it. */
+@media (max-width: 600px) and (max-aspect-ratio: 1/1) and (max-height: 620px) {
+  .setup-middle {
+    min-height: 0;
+    flex: none;
+  }
+  .track-preview {
+    display: none;
+  }
+  .track-preview.locked {
+    display: block;
+    flex: none;
+    min-height: 40px;
+  }
+  .preview-top {
+    display: none;
+  }
+  .preview-chips .chip {
+    font-size: 11px;
+  }
+  .ticket .seg {
+    min-height: 26px;
+  }
+}
+
+/* ---------- Sideways phones and small windows: three narrow columns ---------- */
+
+@media (max-width: 1000px) and (min-aspect-ratio: 1/1),
+  (max-height: 500px) and (min-aspect-ratio: 1/1) {
+  .setup-grid {
+    display: grid;
+    grid-template-columns: minmax(150px, 0.8fr) minmax(0, 1.3fr) minmax(236px, 1fr);
+  }
+  .track-items {
+    flex-direction: column;
+    overflow: hidden auto;
+  }
+  .track-item {
+    width: auto;
+  }
+  .medal-row {
+    font-size: 13px;
+  }
+  .ticket .menu-label {
+    width: 46px;
+    font-size: 12px;
+  }
+  .ticket .seg {
+    font-size: 13px;
+  }
+}
+
+/* On its side a phone is too low for the name on the picture; the list beside it has it. */
+@media (max-height: 400px) and (min-aspect-ratio: 1/1) {
+  .track-preview {
+    min-height: 44px;
+  }
+  .preview-top {
+    display: none;
+  }
+  .preview-chips {
+    bottom: 5px;
+  }
+  .preview-chips .chip {
+    font-size: 11px;
+    line-height: 1.15;
+  }
+}
+
+/* ---------- Tablets and small windows: room for rows of cars ---------- */
+
+@media (min-width: 601px) and (max-width: 1000px) and (min-height: 501px) {
+  .car-panel {
+    flex: 0 1 auto;
+    max-height: 60%;
+  }
+  .car-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(max(104px, 15%), 1fr));
+    overflow: hidden auto;
+  }
+  .car-card {
+    width: auto;
+  }
+  .car-panel .swatches {
+    flex: none;
+    flex-wrap: wrap;
+    justify-content: center;
+    overflow: visible;
+  }
+}
+
+/* ---------- Laptops: the whole ticket shows without scrolling ---------- */
+
+@media (min-width: 1001px) and (min-height: 501px) and (max-height: 800px) {
+  .ticket,
+  .ticket-options {
+    gap: 8px;
+  }
+  .ticket .menu-group {
+    gap: 3px;
+  }
+  .ticket .seg {
+    min-height: 36px;
+  }
+}

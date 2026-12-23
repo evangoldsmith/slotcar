@@ -247,6 +247,8 @@ Each race starts with three red lights, then green. Throttle before green is a j
 
 **Camera**
 
+Cars on the track are half the size of their models, and every camera sits close to match (see `docs/small-cars-notes.md`).
+
 - Follow (default): behind and above the car, looking ahead so corners are visible in time. On the mountain it tilts with the slope.
 - Chase: low and close, for speed.
 - Table: the whole track from above, like standing over a real slot-car set. It fits the track to the screen, and on the street circuit it shows a sector at a time.

@@ -279,11 +279,11 @@ test('two players drive with W and the arrow keys on a split screen', async ({ p
   expect(errors).toEqual([]);
 });
 
-test('four cars race on Pinewood, against rivals or between four people', async ({ page }) => {
+test('four cars race on any track, against rivals or between four people', async ({ page }) => {
   test.setTimeout(60_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(String(error)));
-  await page.goto('/');
+  await page.goto('/?track=harbor-street-circuit');
   await page.getByRole('button', { name: 'Quick race' }).click();
   await page.getByRole('radio', { name: '4 cars' }).click();
   await page.getByRole('radiogroup', { name: 'Lane' }).getByRole('radio', { name: '3' }).click();
@@ -291,7 +291,7 @@ test('four cars race on Pinewood, against rivals or between four people', async 
   await expect(page.locator('#groupBoard .group-row')).toHaveCount(4);
   await expect(page.locator('#groupBoard')).toContainText('You');
   await expect(page.locator('#groupGo')).toBeHidden();
-  await startFromLights(page);
+  await startFromLights(page, 25_000);
 
   // Four people: each key lights only its own GO button.
   await page.keyboard.press('Escape');

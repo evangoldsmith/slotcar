@@ -79,11 +79,23 @@ export interface CameraRig {
   update(dt: number, player: CarState, others?: readonly CarState[]): void;
 }
 
+/** The settings for cars of another size: as much closer, with the same easing. */
+const sized = (settings: FollowSettings, size: number): FollowSettings => ({
+  ...settings,
+  back: settings.back * size,
+  height: settings.height * size,
+  lookAhead: settings.lookAhead * size,
+});
+
+/** `carSize` is 1 for full-size cars; the camera moves in as they shrink. */
 export function createCameraRig(
   camera: THREE.PerspectiveCamera,
   track: Track,
   initialName: CameraName = CAMERA_NAMES[0],
+  carSize = 1,
 ): CameraRig {
+  const follow = sized(FOLLOW, carSize);
+  const chase = sized(CHASE, carSize);
   let mode = CAMERA_NAMES.indexOf(initialName);
   let snapNext = true;
   let heading = 0;
@@ -101,11 +113,13 @@ export function createCameraRig(
     const trackCenterX = (bounds.min.x + bounds.max.x) / 2;
     const trackCenterZ = (bounds.min.z + bounds.max.z) / 2;
     // The ground each car needs around it; the near (+z, bottom of the screen) side gets extra.
-    const minX = Math.min(...cars.map((car) => car.position.x)) - TABLE_CAR_MARGIN;
-    const maxX = Math.max(...cars.map((car) => car.position.x)) + TABLE_CAR_MARGIN;
-    const minZ = Math.min(...cars.map((car) => car.position.z)) - TABLE_CAR_MARGIN;
+    const minX = Math.min(...cars.map((car) => car.position.x)) - TABLE_CAR_MARGIN * carSize;
+    const maxX = Math.max(...cars.map((car) => car.position.x)) + TABLE_CAR_MARGIN * carSize;
+    const minZ = Math.min(...cars.map((car) => car.position.z)) - TABLE_CAR_MARGIN * carSize;
     const maxZ =
-      Math.max(...cars.map((car) => car.position.z)) + TABLE_CAR_MARGIN + TABLE_NEAR_EXTRA;
+      Math.max(...cars.map((car) => car.position.z)) +
+      TABLE_CAR_MARGIN * carSize +
+      TABLE_NEAR_EXTRA;
     const centerX = THREE.MathUtils.lerp(trackCenterX, (minX + maxX) / 2, TABLE_FOLLOW_SHARE);
     const centerZ = THREE.MathUtils.lerp(trackCenterZ, (minZ + maxZ) / 2, TABLE_FOLLOW_SHARE);
     // Aim at the height between the track's middle and the cars, for a track on a hill.
@@ -115,12 +129,12 @@ export function createCameraRig(
     // Wide and deep enough around that center to hold all of it, but no more than the whole track.
     const width = THREE.MathUtils.clamp(
       2 * Math.max(centerX - minX, maxX - centerX),
-      TABLE_MIN_SPAN,
+      TABLE_MIN_SPAN * carSize,
       bounds.max.x - bounds.min.x + TABLE_MARGIN,
     );
     const depth = THREE.MathUtils.clamp(
       2 * Math.max(centerZ - minZ, maxZ - centerZ),
-      TABLE_MIN_SPAN,
+      TABLE_MIN_SPAN * carSize,
       bounds.max.z - bounds.min.z + TABLE_MARGIN,
     );
     const halfVertical = THREE.MathUtils.degToRad(camera.fov) / 2;
@@ -173,7 +187,7 @@ export function createCameraRig(
     const cameraZ = z - cos * settings.back;
     const behind = roadHeight(player, -settings.back);
     const ahead = roadHeight(player, settings.lookAhead);
-    const floor = track.terrain.height(cameraX, cameraZ) + GROUND_CLEARANCE;
+    const floor = track.terrain.height(cameraX, cameraZ) + GROUND_CLEARANCE * carSize;
     let height = Math.max(behind + settings.height, floor);
     // Under a roof the camera drops inside the tunnel instead of watching its roof.
     if (tunnelHeight !== null && nearTunnel(settings, player)) {
@@ -182,7 +196,7 @@ export function createCameraRig(
     targetPosition.set(cameraX, height, cameraZ);
     targetLookAt.set(
       x + sin * settings.lookAhead,
-      ahead + LOOK_HEIGHT,
+      ahead + LOOK_HEIGHT * carSize,
       z + cos * settings.lookAhead,
     );
   }
@@ -201,7 +215,7 @@ export function createCameraRig(
     },
     update(dt, player, others = []) {
       const name = CAMERA_NAMES[mode];
-      const settings = name === 'Chase cam' ? CHASE : FOLLOW;
+      const settings = name === 'Chase cam' ? chase : follow;
       const headingRate = name === 'Table view' ? TABLE_HEADING_RATE : settings.headingRate;
       const positionRate = name === 'Table view' ? TABLE_POSITION_RATE : settings.positionRate;
       heading += wrapAngle(player.heading - heading) * Math.min(1, dt * headingRate);

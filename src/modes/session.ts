@@ -34,9 +34,10 @@ import type { StartLightsView } from '../ui/startLights';
 import { formatLapTime } from '../ui/format';
 import type { Sound } from '../audio/sound';
 import { engineForModel } from '../audio/engines';
+import type { AutopilotView } from '../debug/autopilot';
 import type { TestDriveGhost } from './testDriveGhost';
 
-export type SessionKind = 'race' | 'testDrive' | 'timeTrial';
+export type SessionKind = 'race' | 'testDrive' | 'timeTrial' | 'fourCar';
 
 export interface SessionDeps {
   view: View;
@@ -49,7 +50,7 @@ export interface SessionDeps {
 }
 
 /** Each player's throttle: player 1 (or the only player) first. */
-export type Throttles = readonly [boolean, boolean];
+export type Throttles = readonly [boolean, boolean, boolean, boolean];
 
 export interface Entrant {
   car: CarDefinition;
@@ -100,8 +101,10 @@ export interface SessionSetup {
 
 export interface Session {
   readonly kind: SessionKind;
-  /** The race being driven; a restart replaces it. */
-  readonly race: Race;
+  /** The race being driven, or null for a four-car race; a restart replaces it. */
+  readonly race: Race | null;
+  /** What the debug autopilot needs to drive the player's car. */
+  readonly autopilot: AutopilotView;
   readonly player: Entrant;
   readonly cameraName: CameraName;
   readonly twoPlayer: boolean;
@@ -312,6 +315,9 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
     get race() {
       return race;
     },
+    get autopilot() {
+      return race;
+    },
     player: setup.player,
     get cameraName() {
       if (twoPlayer) return split ? 'Follow cam' : 'Table view';
@@ -347,7 +353,8 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
         splitRigs[0]?.update(dt, player);
         splitRigs[1]?.update(dt, rival);
       }
-      if (twoPlayer) duoHud.update(race, held, split && innerHeight > innerWidth * 0.9);
+      if (twoPlayer)
+        duoHud.update(race, [held[0], held[1]], split && innerHeight > innerWidth * 0.9);
       else {
         const best = trial ? trial.best() : ghost ? ghost.bestLap() : null;
         hud.update(race, held[0], best ?? race.timing.cars.player.bestLap);

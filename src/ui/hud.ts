@@ -24,9 +24,12 @@ const METER_SLIDING_COLOR = '#ff5a4e';
 /** Load above which the meter turns yellow. */
 const METER_WARNING_LOAD = 0.8;
 
+/** The parts of a race the HUD shows. */
+export type HudRace = Pick<Race, 'player' | 'rival' | 'timing' | 'laps' | 'standings'>;
+
 export interface Hud {
   /** Refreshes every readout from the race. `bestLap` is the best time to show, seconds. */
-  update(race: Race, throttleHeld: boolean, bestLap: number | null): void;
+  update(race: HudRace, throttleHeld: boolean, bestLap: number | null): void;
   /** Text for the line that shows the rival's lap in a race (the ghost on the test track). */
   setInfo(text: string): void;
   /** Shows the stat card for a car, or hides it. */

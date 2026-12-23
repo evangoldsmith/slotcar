@@ -25,6 +25,7 @@ import { createView } from './render/renderer';
 import { createTitleScene } from './render/titleScene';
 import { createHud } from './ui/hud';
 import { createDuoHud } from './ui/duoHud';
+import { createGroupHud } from './ui/groupHud';
 import { createIntro } from './ui/intro';
 import { createResults, type RaceRewardSummary } from './ui/results';
 import { createPause } from './ui/pause';
@@ -40,7 +41,9 @@ import { reloadTo, takeReopenedScreen } from './ui/reopen';
 import { createDebugTools } from './debug/debugTools';
 import { debugAvailable, loadDebugSettings } from './debug/debugSettings';
 import { createSound } from './audio/sound';
-import { createSession, type Session, type SessionSetup } from './modes/session';
+import { createSession, type Session, type SessionSetup, type Throttles } from './modes/session';
+import { peopleEntries, rivalEntries } from './modes/fourCar';
+import { createGroupSession } from './modes/groupSession';
 import { createCupFlow } from './ui/cup/cupFlow';
 import { createTestDriveGhost } from './modes/testDriveGhost';
 import { createProgress } from './progress/progress';
@@ -80,6 +83,7 @@ const deps = {
   results,
   duoHud: createDuoHud(),
 };
+const groupHud = createGroupHud();
 const rivalCar = getCar(DEMO_CAR_ID);
 const params = new URLSearchParams(location.search);
 /** `?laps=` shortens or lengthens races (1 to 10), mainly for testing. */
@@ -123,8 +127,29 @@ function startSession(setup: Omit<SessionSetup, 'cameraName'>): void {
   const cameraName = session?.cameraName ?? settings.camera;
   session?.dispose();
   menus.hide();
-  input.setTwoPlayer(!!setup.twoPlayer);
+  input.setPlayers(setup.twoPlayer ? 2 : 1);
   session = createSession({ ...setup, cameraName }, deps);
+}
+
+/** PROTOTYPE: four half-size cars on Pinewood Park. It pays and saves nothing. */
+function startFourCarRace(choice: QuickRaceChoice): void {
+  const player = fitted(choice.players[0]);
+  const people = choice.fourCar === 'people';
+  const cameraName = session?.cameraName ?? settings.camera;
+  session?.dispose();
+  menus.hide();
+  input.setPlayers(people ? 4 : 1);
+  session = createGroupSession(
+    {
+      player,
+      entries: people
+        ? peopleEntries(player.car, player.paint)
+        : rivalEntries(player.car, player.paint, choice.lane, choice.difficulty),
+      laps: raceLaps(choice.laps),
+      cameraName,
+    },
+    { ...deps, groupHud },
+  );
 }
 
 function startTestDrive(pick: Pick, build?: Build): void {
@@ -167,6 +192,10 @@ function payRace(
 
 function startQuickRace(choice: QuickRaceChoice): void {
   lastQuickRace = choice;
+  if (choice.fourCar) {
+    startFourCarRace(choice);
+    return;
+  }
   const first = fitted(choice.players[0]);
   const second = choice.players[1] && fitted(choice.players[1]);
   const track = raceTrackFor(choice.track);
@@ -251,7 +280,7 @@ function showTitle(): void {
   pause.hide();
   session?.dispose();
   session = null;
-  input.setTwoPlayer(false);
+  input.setPlayers(1);
   menus.showTitle();
 }
 
@@ -489,13 +518,18 @@ addEventListener('resize', () => {
 /** Draws whatever is up: the race, the frozen race behind the pause card, the garage or the title. */
 function drawFrame(dt: number, stepShare: number): void {
   if (session && driving()) {
-    const held = [input.isThrottleHeld(0), input.isThrottleHeld(1)] as const;
+    const held: Throttles = [
+      input.isThrottleHeld(0),
+      input.isThrottleHeld(1),
+      input.isThrottleHeld(2),
+      input.isThrottleHeld(3),
+    ];
     session.frame(dt * debug.raceSpeed, held, stepShare);
     return;
   }
   if (session && pause.isOpen) {
     // Keep drawing the race, frozen on its latest step and quiet, behind the pause card.
-    session.frame(0, [false, false], 1, true);
+    session.frame(0, [false, false, false, false], 1, true);
     return;
   }
   sound.updateEngines([]);
@@ -507,9 +541,14 @@ function drawFrame(dt: number, stepShare: number): void {
 startLoop({
   step() {
     const pressed = input.takeThrottleForStep(0);
-    const second = input.takeThrottleForStep(1);
-    if (session && driving()) session.step([debug.throttle(session.race, pressed), second]);
-    else if (!garage.isOpen) titleScene.step();
+    const others = [
+      input.takeThrottleForStep(1),
+      input.takeThrottleForStep(2),
+      input.takeThrottleForStep(3),
+    ] as const;
+    if (session && driving()) {
+      session.step([debug.throttle(session.autopilot, pressed), ...others]);
+    } else if (!garage.isOpen) titleScene.step();
   },
   speed: () => (driving() ? debug.raceSpeed : 1),
   frame(dt, stepShare) {

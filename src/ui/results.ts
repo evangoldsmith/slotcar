@@ -27,6 +27,15 @@ export interface ResultsActions {
   sound(name: UiSoundName): void;
 }
 
+export interface GroupResult {
+  /** The badge, e.g. "2nd" or "P3", and the title beside it. */
+  badge: string;
+  title: string;
+  won: boolean;
+  rows: readonly { name: string; time: number; you: boolean }[];
+  tiles: readonly { label: string; value: string }[];
+}
+
 export interface Results {
   /** `twoPlayer` names the winner and lists both players' laps; `reward` is null when unpaid. */
   show(
@@ -36,6 +45,8 @@ export interface Results {
     twoPlayer?: boolean,
     reward?: RaceRewardSummary | null,
   ): void;
+  /** A four-car race: every car in finishing order, and tiles for the people driving. */
+  showGroup(result: GroupResult): void;
   hide(): void;
   readonly isOpen: boolean;
 }
@@ -60,6 +71,24 @@ function tile(label: string, value: string): HTMLElement {
   const box = element('div', 'results-tile');
   box.append(element('span', 'value', value), element('span', 'label', label));
   return box;
+}
+
+/** One car's line in the finishing order. */
+function resultRow(
+  place: number,
+  name: string,
+  time: number,
+  gap: number,
+  you: boolean,
+): HTMLElement {
+  const row = element('div', 'results-row' + (you ? ' you' : ''));
+  row.append(
+    element('span', 'place', formatPlace(place)),
+    element('span', 'name', name),
+    element('span', 'time', formatLapTime(time)),
+    element('span', 'gap', place === 1 ? '' : formatGap(gap)),
+  );
+  return row;
 }
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -166,15 +195,8 @@ export function createResults(actions: ResultsActions): Results {
 
       table.replaceChildren(
         ...order.map((id, i) => {
-          const row = element('div', 'results-row' + (id === 'player' ? ' you' : ''));
           const time = race.standings[id].finishTime ?? 0;
-          row.append(
-            element('span', 'place', formatPlace(i + 1)),
-            element('span', 'name', names[id]),
-            element('span', 'time', formatLapTime(time)),
-            element('span', 'gap', i === 0 ? '' : formatGap(time - winnerTime)),
-          );
-          return row;
+          return resultRow(i + 1, names[id], time, time - winnerTime, id === 'player');
         }),
       );
 
@@ -214,6 +236,22 @@ export function createResults(actions: ResultsActions): Results {
       panel.hidden = false;
       const countEnds = reward ? countCoins(reward) : 0;
       showBanners(lines, reward ? countEnds : COUNT_DELAY_MS);
+    },
+    showGroup(result) {
+      stopAnimations();
+      panel.classList.toggle('won', result.won);
+      badge.textContent = result.badge;
+      title.textContent = result.title;
+      table.replaceChildren(
+        ...result.rows.map(({ name, time, you }, i) =>
+          resultRow(i + 1, name, time, time - result.rows[0].time, you),
+        ),
+      );
+      tiles.replaceChildren(...result.tiles.map(({ label, value }) => tile(label, value)));
+      tiles.classList.remove('duo');
+      coinRow.hidden = true;
+      panel.hidden = false;
+      showBanners([], 0);
     },
     hide() {
       stopAnimations();

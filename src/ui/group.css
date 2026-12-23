@@ -1,0 +1,70 @@
+/* PROTOTYPE: the four-car race's running order and GO buttons. */
+body.mode-group-people .tl,
+body.mode-group-people .bl,
+body.mode-group-people #go,
+.group-board[hidden],
+.group-go[hidden] {
+  display: none;
+}
+.group-board {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 108px);
+  left: calc(env(safe-area-inset-left) + 12px);
+  width: 178px;
+  padding: 6px 12px;
+}
+body.mode-group-people .group-board {
+  top: calc(env(safe-area-inset-top) + 12px);
+}
+.group-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.group-dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paint);
+}
+.group-info {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+/* One quarter of the screen each, matching where each player's touches count. */
+.group-go {
+  position: absolute;
+  inset: auto 0 calc(env(safe-area-inset-bottom) + 14px);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  justify-items: center;
+}
+.group-go-btn {
+  width: 76px;
+  height: 76px;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  border: 4px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paint);
+  color: #fff;
+  -webkit-text-stroke: 3px var(--ink);
+  paint-order: stroke fill;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 6px 0 var(--ink);
+}
+.group-go-btn small {
+  font-size: 14px;
+}
+.group-go-btn.on {
+  transform: translateY(5px);
+  box-shadow: 0 1px 0 var(--ink);
+}

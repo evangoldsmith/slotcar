@@ -16,7 +16,7 @@ import type { Progress } from '../progress/progress';
 import { byId } from './dom';
 import { button, element, group, screenHeader, segmented } from './menuKit';
 import type { PaintStore } from './paints';
-import { buildRaceSetup, type SetupState } from './raceSetup';
+import { buildRaceSetup, type FourCarDrivers, type SetupState } from './raceSetup';
 import type { GraphicsMode } from '../render/graphics';
 import type { Settings } from './settings';
 import { buildTitle, type TitleInfo } from './titleScreen';
@@ -38,8 +38,10 @@ export interface QuickRaceChoice {
   /** How hard the AI rival drives (one-player races). */
   difficulty: Difficulty;
   laps: number;
-  /** Player 1's lane, 0 or 1. */
+  /** Player 1's lane, from 0. */
   lane: number;
+  /** PROTOTYPE: a four-car race against the AI or between people; null for the usual two cars. */
+  fourCar: FourCarDrivers | null;
 }
 
 export interface TimeTrialChoice {
@@ -99,6 +101,7 @@ export function createMenus(
     difficulty: 'normal',
     laps: raceTracks[0].laps,
     lane: 0,
+    fourCar: null,
     track: raceTracks[0],
     picks: [
       { car: starter, paint: paints.get(starter) },
@@ -228,6 +231,7 @@ export function createMenus(
           difficulty: state.difficulty,
           laps: state.laps,
           lane: state.lane,
+          fourCar: state.fourCar,
         });
       },
       pickCar(index, car) {

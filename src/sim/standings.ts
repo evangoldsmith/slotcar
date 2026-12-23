@@ -22,7 +22,7 @@ export interface Standing {
 
 export type Standings = Record<RacerId, Standing>;
 
-function createStanding(): Standing {
+export function createStanding(): Standing {
   return { splits: [], penalty: 0, finishTime: null, cleanLaps: 0, lapDeslots: 0 };
 }
 

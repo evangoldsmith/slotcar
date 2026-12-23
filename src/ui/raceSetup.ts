@@ -9,6 +9,7 @@ import type { CarDefinition } from '../sim/carStats';
 import type { TrackDefinition } from '../sim/track';
 import { MEDALS, PROGRESSION, raceCoins } from '../progress/progression';
 import type { Progress } from '../progress/progress';
+import { FOUR_CAR_LANES, FOUR_CAR_TRACK_ID } from '../modes/fourCar';
 import { carIcon } from './carArt';
 import { classBadge, classLockText, fittedRating } from './classBadge';
 import { classMedalTimes } from '../sim/carClass';
@@ -32,12 +33,17 @@ import type { Pick } from './menus';
 /** Race lengths offered in a quick race. */
 const LAP_CHOICES = [3, 5, 10];
 
+/** PROTOTYPE: a four-car race is the player against three AI rivals, or four people. */
+export type FourCarDrivers = 'rivals' | 'people';
+
 export interface SetupState {
   twoPlayer: boolean;
   difficulty: Difficulty;
   laps: number;
-  /** Player 1's lane, 0 or 1. */
+  /** Player 1's lane, from 0. */
   lane: number;
+  /** PROTOTYPE: who drives in a four-car race; null for the usual two cars. */
+  fourCar: FourCarDrivers | null;
   track: TrackDefinition;
   /** Player 1, then player 2. */
   picks: [Pick, Pick];
@@ -57,6 +63,12 @@ export interface SetupContext {
   start(): void;
   pickCar(index: 0 | 1, car: CarDefinition): void;
   pickColor(index: 0 | 1, color: string): void;
+}
+
+/** Back to two cars, which have two lanes. */
+function leaveFourCar(state: SetupState): void {
+  state.fourCar = null;
+  state.lane = Math.min(state.lane, 1);
 }
 
 function lockedLine(content: string): HTMLElement {
@@ -88,6 +100,7 @@ function trackList(ctx: SetupContext): HTMLElement {
     if (!ctx.progress.isTrackOpen(track.id)) item.classList.add('locked');
     item.onclick = () => {
       ctx.state.track = track;
+      if (track.id !== FOUR_CAR_TRACK_ID) leaveFourCar(ctx.state);
       ctx.state.laps = track.laps;
       ctx.redraw();
     };
@@ -238,19 +251,37 @@ function coinRows(rows: [string, number][]): HTMLElement {
 
 function quickRaceTicket(ctx: SetupContext): HTMLElement[] {
   const { state } = ctx;
-  const players = segmented<boolean>(
+  const { fourCar } = state;
+  const players = segmented<1 | 2 | 4>(
     'Players',
     [
-      { value: false, text: '1 player' },
-      { value: true, text: '2 players' },
+      { value: 1, text: '1 player' },
+      { value: 2, text: '2 players' },
+      ...(state.track.id === FOUR_CAR_TRACK_ID ? [{ value: 4 as const, text: '4 cars' }] : []),
     ],
-    state.twoPlayer,
+    fourCar ? 4 : state.twoPlayer ? 2 : 1,
     (value) => {
-      state.twoPlayer = value;
+      state.twoPlayer = value === 2;
+      if (value === 4) state.fourCar = 'rivals';
+      else leaveFourCar(state);
       state.choosing = 0;
       ctx.redraw();
     },
   );
+  const drivers = segmented<FourCarDrivers>(
+    'Drivers',
+    [
+      { value: 'rivals', text: 'You + 3 rivals' },
+      { value: 'people', text: '4 people' },
+    ],
+    fourCar ?? 'rivals',
+    (value) => {
+      state.fourCar = value;
+      ctx.redraw();
+    },
+  );
+  /** People drive every car, so there is no rival to set and nothing to pay. */
+  const allPeople = state.twoPlayer || fourCar === 'people';
   const laps = segmented(
     'Laps',
     LAP_CHOICES.map((n) => ({ value: n, text: String(n) })),
@@ -263,10 +294,12 @@ function quickRaceTicket(ctx: SetupContext): HTMLElement[] {
   const laneLabel = state.twoPlayer ? 'Player 1 lane' : 'Lane';
   const lane = segmented(
     laneLabel,
-    [
-      { value: 0, text: 'Lane 1' },
-      { value: 1, text: 'Lane 2' },
-    ],
+    fourCar
+      ? Array.from({ length: FOUR_CAR_LANES }, (_, i) => ({ value: i, text: String(i + 1) }))
+      : [
+          { value: 0, text: 'Lane 1' },
+          { value: 1, text: 'Lane 2' },
+        ],
     state.lane,
     (value) => {
       state.lane = value;
@@ -285,17 +318,26 @@ function quickRaceTicket(ctx: SetupContext): HTMLElement[] {
   const playerClass = fittedRating(state.picks[0].car, ctx.progress).carClass.id;
   const parts = [
     group('Players', players),
+    ...(fourCar ? [group('Drivers', drivers)] : []),
     group('Laps', laps),
-    group(laneLabel, lane),
-    ...(state.twoPlayer
+    ...(fourCar === 'people' ? [] : [group(laneLabel, lane)]),
+    ...(allPeople
       ? []
       : [
           group('Rival', rival),
-          element('p', 'ticket-note', `Your rival drives a class ${playerClass} car.`),
+          element(
+            'p',
+            'ticket-note',
+            fourCar
+              ? `Your rivals drive class ${playerClass} cars.`
+              : `Your rival drives a class ${playerClass} car.`,
+          ),
         ]),
     element('div', 'ticket-tear'),
   ];
-  if (state.twoPlayer) {
+  if (fourCar) {
+    parts.push(element('p', 'ticket-note', 'Four cars is a prototype and pays no coins.'));
+  } else if (state.twoPlayer) {
     parts.push(element('p', 'ticket-note', 'Two-player races pay no coins.'));
   } else {
     const difficulty = state.difficulty;

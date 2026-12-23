@@ -7,7 +7,7 @@ import type { Progress } from '../progress/progress';
 import type { GraphicsMode } from '../render/graphics';
 import type { Race } from '../sim/race';
 import { reloadTo } from '../ui/reopen';
-import { autopilotThrottle } from './autopilot';
+import { autopilotThrottle, type AutopilotView } from './autopilot';
 import { buildDebugMenu, type RaceTools } from './debugMenu';
 import { saveDebugSettings, type DebugSettings } from './debugSettings';
 import { createRivalOverlay } from './rivalOverlay';
@@ -32,7 +32,7 @@ export interface DebugTools {
   /** How fast races run, 1 for real time. */
   readonly raceSpeed: number;
   /** The player's throttle: what they press, or the autopilot's choice. */
-  throttle(race: Race, pressed: boolean): boolean;
+  throttle(race: AutopilotView, pressed: boolean): boolean;
   /** Call around everything a frame does, with the race being driven, if any. */
   frameStart(): void;
   frameEnd(race: Race | null): void;

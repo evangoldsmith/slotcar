@@ -32,6 +32,15 @@ const BRAID_OUTER = 0.42;
 const SLOT_COLOR = 0x15171c;
 /** Half the width of each slot, units. */
 const SLOT_HALF_WIDTH = 0.07;
+/** Slots this far apart or more are drawn full size, units; closer ones shrink to match. */
+const FULL_SIZE_SPACING = 2.4;
+
+/** How big to draw slots and braids, 1 for full size, from the closest two slots. */
+function slotSize(offsets: readonly number[]): number {
+  const sorted = [...offsets].sort((a, b) => a - b);
+  const gaps = sorted.slice(1).map((offset, i) => offset - sorted[i]);
+  return Math.min(1, ...gaps.map((gap) => gap / FULL_SIZE_SPACING));
+}
 
 /**
  * Draw order of the stacked layers, so they never flicker from afar (see
@@ -168,13 +177,14 @@ export function addTrackMesh(scene: THREE.Scene, track: Track): void {
     ribbon(track, -halfWidth, halfWidth, HEIGHT.surface, () => SURFACE_COLOR, flat(LAYER.surface)),
   );
 
+  const size = slotSize(track.definition.laneOffsets);
   for (const offset of track.definition.laneOffsets) {
     const braid = () => BRAID_COLOR;
     scene.add(
       ribbon(
         track,
-        offset - BRAID_OUTER,
-        offset - BRAID_INNER,
+        offset - BRAID_OUTER * size,
+        offset - BRAID_INNER * size,
         HEIGHT.braid,
         braid,
         lines(LAYER.braid),
@@ -183,8 +193,8 @@ export function addTrackMesh(scene: THREE.Scene, track: Track): void {
     scene.add(
       ribbon(
         track,
-        offset + BRAID_INNER,
-        offset + BRAID_OUTER,
+        offset + BRAID_INNER * size,
+        offset + BRAID_OUTER * size,
         HEIGHT.braid,
         braid,
         lines(LAYER.braid),
@@ -193,8 +203,8 @@ export function addTrackMesh(scene: THREE.Scene, track: Track): void {
     scene.add(
       ribbon(
         track,
-        offset - SLOT_HALF_WIDTH,
-        offset + SLOT_HALF_WIDTH,
+        offset - SLOT_HALF_WIDTH * size,
+        offset + SLOT_HALF_WIDTH * size,
         HEIGHT.slot,
         () => SLOT_COLOR,
         lines(LAYER.slot),

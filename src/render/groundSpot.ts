@@ -42,10 +42,11 @@ function spotTexture(): THREE.CanvasTexture {
   return new THREE.CanvasTexture(canvas);
 }
 
-/** `groundHeight` gives the ground's height where a tumbling car is. */
+/** `groundHeight` gives the ground's height where a tumbling car is; `size` is 1 for a full-size car. */
 export function createGroundSpot(
   scene: THREE.Scene,
   groundHeight: (x: number, z: number) => number,
+  size = 1,
 ): GroundSpot {
   const texture = spotTexture();
   const geometry = new THREE.PlaneGeometry(SPOT_WIDTH, SPOT_LENGTH)
@@ -62,6 +63,7 @@ export function createGroundSpot(
   });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.rotation.order = 'YXZ';
+  mesh.scale.setScalar(size);
   scene.add(mesh);
   return {
     update(car) {

@@ -383,6 +383,27 @@ test('debug menu: counter, coins, unlocks and a graphics override', async ({ pag
   expect(errors).toEqual([]);
 });
 
+test('debug menu: driving physics sliders over a race', async ({ page }) => {
+  await page.goto('/?testing');
+  await page.getByRole('button', { name: 'Debug' }).click();
+  const toggle = page.getByRole('radiogroup', { name: 'Driving physics' });
+  await toggle.getByRole('radio', { name: 'On' }).click();
+  await page.getByRole('button', { name: 'Back' }).click();
+  const panel = page.locator('.debug-driving');
+  await expect(panel).toHaveCount(0);
+
+  await startQuickRace(page);
+  await panel.getByRole('button', { name: 'Smooth' }).click();
+  const drag = panel.getByRole('slider', { name: 'Sliding slows the car' });
+  await expect(drag).toHaveValue('50');
+  await drag.fill('80');
+  await expect(panel.locator('.is-changed')).toHaveCount(3);
+  // Presses on the panel are not the gas: the start lights still wait for one.
+  await expect(page.locator('#intro')).toBeVisible();
+  await panel.getByRole('button', { name: 'Game' }).click();
+  await expect(panel.locator('.is-changed')).toHaveCount(0);
+});
+
 test('garage picks a car and paint, then opens the test track', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(String(error)));

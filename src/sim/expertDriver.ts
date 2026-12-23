@@ -39,7 +39,7 @@ export function expertWantsThrottle(
     const slope = sampleLane(lane, distance).slope;
     speed = Math.max(
       0,
-      speed + longitudinalAcceleration(speed, throttle, physics, slope) * SIM_STEP,
+      speed + longitudinalAcceleration(speed, throttle, physics, slope, slip) * SIM_STEP,
     );
     distance += speed * SIM_STEP;
     const here = sampleLane(lane, distance);

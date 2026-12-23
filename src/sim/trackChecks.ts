@@ -4,6 +4,7 @@
 
 import type { CarPhysics } from './carStats';
 import { getCar, DEMO_CAR_ID } from './cars';
+import { driving } from './driving';
 import { buildLane, type Lane } from './lane';
 import { smoothLoop } from './math';
 import { parsePath } from './path';
@@ -15,14 +16,7 @@ import { fairgroundLayout } from './themes/fairgroundLayout';
 import { buildTrack, pathTrackDefinition, type Track } from './track';
 import { townBuildings } from './town';
 import { mapToWorld, type TrackData } from './trackData';
-import {
-  CURVATURE_SMOOTHING_SAMPLES,
-  GRAVITY,
-  LIFT_OFF_BRAKING,
-  LIFT_OFF_BRAKING_PER_SPEED,
-  MAX_DIP_GRIP,
-  PACE,
-} from './tuning';
+import { CURVATURE_SMOOTHING_SAMPLES, GRAVITY, MAX_DIP_GRIP, PACE } from './tuning';
 
 /** Limits from the spec and docs/handoff-pinewood.md. */
 export const TRACK_RULES = {
@@ -111,7 +105,7 @@ export function idealLapTime(lane: Lane, physics: CarPhysics, slope = false): nu
   for (let pass = 0; pass < 2; pass++) {
     for (let i = n - 1; i >= 0; i--) {
       const next = speed[(i + 1) % n];
-      const braking = LIFT_OFF_BRAKING + LIFT_OFF_BRAKING_PER_SPEED * next + gravity(i);
+      const braking = driving.liftOffBraking + driving.liftOffBrakingPerSpeed * next + gravity(i);
       speed[i] = Math.min(
         speed[i],
         Math.sqrt(Math.max(0, next * next + 2 * braking * lane.segmentLength[i])),

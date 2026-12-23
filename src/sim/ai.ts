@@ -13,6 +13,7 @@
 
 import type { CarState } from './car';
 import type { CarPhysics } from './carStats';
+import { driving } from './driving';
 import { sampleLane, type Lane } from './lane';
 import type { Rng } from './rng';
 import {
@@ -38,8 +39,6 @@ import {
   AI_SKILL_MIN,
   AI_SKILL_RANGE,
   AI_START_SKILL,
-  LIFT_OFF_BRAKING,
-  LIFT_OFF_BRAKING_PER_SPEED,
   MAX_DIP_GRIP,
 } from './tuning';
 
@@ -92,7 +91,7 @@ export function buildSpeedProfile(
     for (let i = n - 1; i >= 0; i--) {
       const next = profile[(i + 1) % n];
       const braking =
-        LIFT_OFF_BRAKING + LIFT_OFF_BRAKING_PER_SPEED * next + GRAVITY * lane.slope[i];
+        driving.liftOffBraking + driving.liftOffBrakingPerSpeed * next + GRAVITY * lane.slope[i];
       profile[i] = Math.min(
         profile[i],
         Math.sqrt(Math.max(0, next * next + 2 * braking * lane.segmentLength[i])),

@@ -4,6 +4,7 @@
 // the reload a graphics change needs. Without the tools, nothing here applies.
 
 import type { GraphicsProfile } from '../render/graphics';
+import { setDriving, type DrivingValues } from '../sim/driving';
 import { STORAGE_PREFIX } from '../ui/settings';
 
 const DEBUG_KEY = STORAGE_PREFIX + 'debug';
@@ -20,6 +21,10 @@ export interface DebugSettings {
   smoothMotion: boolean;
   /** Parts of the graphics mode replaced to see what each one costs. */
   graphics: Partial<GraphicsProfile>;
+  /** The driving physics panel, and with it the values below. Off is the real game. */
+  customDriving: boolean;
+  /** Driving values that differ from the game's, kept while the panel is off. */
+  driving: Partial<DrivingValues>;
 }
 
 const defaults = (): DebugSettings => ({
@@ -27,6 +32,8 @@ const defaults = (): DebugSettings => ({
   showRival: false,
   smoothMotion: true,
   graphics: {},
+  customDriving: false,
+  driving: {},
 });
 
 export function loadDebugSettings(available: boolean): DebugSettings {
@@ -37,6 +44,11 @@ export function loadDebugSettings(available: boolean): DebugSettings {
   } catch {
     return defaults();
   }
+}
+
+/** Makes the cars drive by the saved values, or by the game's own while the panel is off. */
+export function applyDriving({ customDriving, driving }: DebugSettings): void {
+  setDriving(customDriving ? driving : {});
 }
 
 export function saveDebugSettings(settings: DebugSettings): void {

@@ -1,5 +1,5 @@
 // The debug menu's screen: the frame-rate counter and graphics overrides for
-// finding what is slow, a rival read-out, autopilot and race speed for getting
+// finding what is slow, the driving physics sliders, a rival read-out, autopilot and race speed for getting
 // through races quickly, and shortcuts for coins and unlocks.
 
 import type { GraphicsProfile } from '../render/graphics';
@@ -114,6 +114,17 @@ export function buildDebugMenu(deps: DebugMenuDeps): HTMLElement[] {
     ),
 
     element('h3', 'debug-heading', 'Racing'),
+    choice(
+      'Driving physics',
+      ON_OFF,
+      settings.customDriving,
+      (on) => (settings.customDriving = on),
+    ),
+    element(
+      'p',
+      'menu-note',
+      'On shows sliders during a race. While any of them is moved, races pay no coins and laps earn no medals or records. Cups still count.',
+    ),
     choice('Rival info', ON_OFF, settings.showRival, (on) => (settings.showRival = on)),
     choice('Autopilot', ON_OFF, tools.autopilot, (on) => (tools.autopilot = on)),
     choice(

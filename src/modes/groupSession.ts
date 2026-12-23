@@ -20,6 +20,7 @@ import {
 } from '../sim/groupRace';
 import { formatLapTime, formatPlace } from '../ui/format';
 import type { GroupHud } from '../ui/groupHud';
+import { refreshPhysics, withCurrentPhysics } from '../sim/carStats';
 import { carInTunnel } from '../sim/tunnel';
 import type { TrackDefinition } from '../sim/track';
 import type { GroupEntry } from './fourCar';
@@ -45,7 +46,8 @@ const newSeed = () => Math.floor(Math.random() * 2 ** 32);
 
 export function createGroupSession(setup: GroupSessionSetup, deps: GroupSessionDeps): Session {
   const { view, hud, intro, sound, lights, results, duoHud, groupHud } = deps;
-  const { entries } = setup;
+  // Copies, so the debug tools can change how they drive mid-race.
+  const entries = setup.entries.map((entry) => ({ ...entry, car: withCurrentPhysics(entry.car) }));
   const people = entries.flatMap(({ driver }, lane) => (driver.type === 'person' ? [lane] : []));
   const everyone = people.length > 1;
   /** The lane the single-player HUD and cameras follow. */
@@ -233,6 +235,9 @@ export function createGroupSession(setup: GroupSessionSetup, deps: GroupSessionD
       results.hide();
       intro.show(introKind);
       cameraRig.snap();
+    },
+    drivingChanged() {
+      for (const { car } of entries) refreshPhysics(car);
     },
     cycleCamera() {
       // The table view is the only one that shows all four people's cars.

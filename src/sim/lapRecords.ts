@@ -9,6 +9,8 @@ export interface LapRecords {
   /** Stores the lap if it is the car's best so far. Returns true if it was. */
   submit(lap: GhostLap): boolean;
   best(carId: string): GhostLap | undefined;
+  /** Forgets every lap, e.g. because the cars now drive differently. */
+  clear(): void;
   /** The lap to show as the ghost while driving `currentCarId`. */
   ghostFor(currentCarId: string, previousCarId: string | null): GhostLap | undefined;
 }
@@ -24,6 +26,7 @@ export function createLapRecords(): LapRecords {
       return true;
     },
     best: (carId) => bests.get(carId),
+    clear: () => bests.clear(),
     ghostFor(currentCarId, previousCarId) {
       return bests.get(currentCarId) ?? (previousCarId ? bests.get(previousCarId) : undefined);
     },

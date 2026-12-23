@@ -1,6 +1,7 @@
 // Car definitions: what a car JSON file in data/cars/ contains, how it is
 // checked, and how its 1–10 stats turn into the physics values the sim uses.
 
+import { driving } from './driving';
 import {
   GRIP_BASE,
   GRIP_PER_POINT,
@@ -90,13 +91,24 @@ export interface CarDefinition {
 
 export function carPhysics(stats: CarStats): CarPhysics {
   return {
-    topSpeed: TOP_SPEED_BASE + TOP_SPEED_PER_POINT * stats.speed,
+    topSpeed: (TOP_SPEED_BASE + TOP_SPEED_PER_POINT * stats.speed) * driving.topSpeedScale,
     launchAcceleration:
-      LAUNCH_ACCELERATION_BASE + LAUNCH_ACCELERATION_PER_POINT * stats.acceleration,
-    grip: GRIP_BASE + GRIP_PER_POINT * stats.handling,
-    slipLimit: SLIP_LIMIT_BASE + SLIP_LIMIT_PER_POINT * stats.handling,
+      (LAUNCH_ACCELERATION_BASE + LAUNCH_ACCELERATION_PER_POINT * stats.acceleration) *
+      driving.accelerationScale,
+    grip: (GRIP_BASE + GRIP_PER_POINT * stats.handling) * driving.gripScale,
+    slipLimit: (SLIP_LIMIT_BASE + SLIP_LIMIT_PER_POINT * stats.handling) * driving.slipLimitScale,
     tailOutScale: 1 + TAIL_OUT_SCALE_PER_POINT * (TAIL_OUT_ANCHOR_HANDLING - stats.handling),
   };
+}
+
+/** A copy of the car with its own physics, worked out from the driving values in use now (see driving.ts). */
+export function withCurrentPhysics(car: CarDefinition): CarDefinition {
+  return { ...car, physics: carPhysics(car.stats) };
+}
+
+/** Works a copy's physics out again in place, so a car already racing drives by the new values. */
+export function refreshPhysics(copy: CarDefinition): void {
+  Object.assign(copy.physics, carPhysics(copy.stats));
 }
 
 const MODEL_IDS: readonly CarModelId[] = [

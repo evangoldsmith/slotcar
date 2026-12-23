@@ -84,6 +84,14 @@ export const THROTTLE_FALL_RATE = 12;
 export const SLIP_GROWTH_RATE = 4 * PACE;
 /** Slip lost per second once corner load is back at or under 1, slip/s. */
 export const SLIP_HEAL_RATE = 2 * PACE;
+/**
+ * How strongly a slide levels out while the load is still over the limit, 1/s:
+ * a steady corner holds a slide of growth × overload ÷ settle. 0 is off, so a
+ * slide keeps growing until the driver lifts or the car flies off.
+ */
+export const SLIP_SETTLE_RATE = 0;
+/** Speed a slide scrubs off, (units/s²) per slip unit. 0 is off: sliding costs no speed. */
+export const SLIDE_DRAG = 0;
 /** Tightest corner radius the grip model sees; sharper geometry is capped to this, units. */
 export const MIN_CORNER_RADIUS = 5.2;
 /** Curvature is averaged over this many samples either side of each point, samples. */

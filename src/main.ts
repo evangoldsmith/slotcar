@@ -41,7 +41,7 @@ import { createPaintStore, samePaint } from './ui/paints';
 import { clearSavedData, loadSettings, saveSettings } from './ui/settings';
 import { reloadTo, takeReopenedScreen } from './ui/reopen';
 import { createDebugTools } from './debug/debugTools';
-import { debugAvailable, loadDebugSettings } from './debug/debugSettings';
+import { applyDriving, debugAvailable, loadDebugSettings } from './debug/debugSettings';
 import { createSound } from './audio/sound';
 import { createSession, type Session, type SessionSetup, type Throttles } from './modes/session';
 import { peopleEntries, rivalEntries } from './modes/fourCar';
@@ -60,6 +60,7 @@ const loading = createLoading();
 const settings = loadSettings();
 const withDebug = debugAvailable();
 const debugSettings = loadDebugSettings(withDebug);
+applyDriving(debugSettings);
 const view = createView(
   graphicsProfile(settings.graphics, devicePixelRatio || 1, debugSettings.graphics),
 );
@@ -338,6 +339,13 @@ const debug = createDebugTools({
   trackIds: RACE_TRACKS.map((track) => track.id),
   showScreen: (build, back) => menus.showScreen(build, back),
   redrawScreen: (build) => menus.redrawScreen(build),
+  drivingChanged() {
+    // Ghost laps only replay truly with the values they were driven by.
+    for (const records of [lapRecords, ...trialRecords.values()]) records.clear();
+    session?.drivingChanged();
+  },
+  restart: () => restart(),
+  canRestart: () => session?.canRestart ?? false,
 });
 
 const cupFlow = createCupFlow({

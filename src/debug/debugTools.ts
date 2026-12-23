@@ -10,7 +10,8 @@ import type { Race } from '../sim/race';
 import { reloadTo } from '../ui/reopen';
 import { autopilotThrottle, type AutopilotView } from './autopilot';
 import { buildDebugMenu, type RaceTools } from './debugMenu';
-import { saveDebugSettings, type DebugSettings } from './debugSettings';
+import { applyDriving, saveDebugSettings, type DebugSettings } from './debugSettings';
+import { createDrivingPanel } from './drivingPanel';
 import { createRivalOverlay } from './rivalOverlay';
 import { createStatsOverlay } from './statsOverlay';
 
@@ -24,6 +25,10 @@ export interface DebugToolsDeps {
   /** Shows a menu screen; `back` is what Esc and the back button do. */
   showScreen(build: () => HTMLElement[], back: () => void): void;
   redrawScreen(build: () => HTMLElement[]): void;
+  /** The driving values changed: cars in a race need them now. */
+  drivingChanged(): void;
+  restart(): void;
+  canRestart(): boolean;
 }
 
 export interface DebugTools {
@@ -49,9 +54,25 @@ export function createDebugTools(deps: DebugToolsDeps): DebugTools {
   );
   const rival = createRivalOverlay();
 
+  function drivingChanged(): void {
+    saveDebugSettings(settings);
+    applyDriving(settings);
+    deps.drivingChanged();
+  }
+  const drivingPanel = createDrivingPanel({
+    values: settings.driving,
+    changed: drivingChanged,
+    restart: deps.restart,
+  });
+  let drivingWasCustom = settings.customDriving;
+
   function changed(): void {
     saveDebugSettings(settings);
     stats.setShown(settings.showStats);
+    if (settings.customDriving !== drivingWasCustom) {
+      drivingWasCustom = settings.customDriving;
+      drivingChanged();
+    }
   }
   stats.setShown(settings.showStats);
 
@@ -78,11 +99,17 @@ export function createDebugTools(deps: DebugToolsDeps): DebugTools {
     get raceSpeed() {
       return tools.speed;
     },
-    throttle: (race, pressed) => (tools.autopilot ? autopilotThrottle(race) : pressed),
+    throttle(race, pressed) {
+      const throttle = tools.autopilot ? autopilotThrottle(race) : pressed;
+      if (settings.customDriving) drivingPanel.step(race.player, throttle);
+      return throttle;
+    },
     frameStart: () => stats.frameStart(performance.now()),
     frameEnd(race) {
       stats.frameEnd(performance.now());
       rival.update(settings.showRival ? race : null);
+      drivingPanel.setShown(settings.customDriving && race !== null);
+      drivingPanel.frame(deps.canRestart());
     },
   };
 }

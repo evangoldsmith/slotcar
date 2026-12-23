@@ -7,6 +7,7 @@
 import { bounceOffBarrier, type BarrierLine } from './barriers';
 import type { CarState } from './car';
 import type { CarModelId, CarPhysics } from './carStats';
+import { driving } from './driving';
 import { FLAT_FLOOR, type Floor } from './floor';
 import { laneSlopeAngle, sampleLane, type Lane, type LaneSample } from './lane';
 import { clamp } from './math';
@@ -27,8 +28,6 @@ import {
   DESLOT_UP_PER_SPEED,
   DESLOT_UP_SPEED,
   GRAVITY,
-  LIFT_OFF_BRAKING,
-  LIFT_OFF_BRAKING_PER_SPEED,
   MAX_DIP_GRIP,
   RESPAWN_DELAY,
   TUMBLE_BODY,
@@ -44,15 +43,8 @@ import {
   RESPAWN_DROP_HEIGHT,
   RESPAWN_DROP_RATE,
   RIDE_HEIGHT,
-  SLIP_GROWTH_RATE,
-  SLIP_HEAL_RATE,
-  TAIL_OUT_EASE_RATE,
   TAIL_OUT_LOAD_RANGE,
-  TAIL_OUT_MAX_FROM_LOAD,
-  TAIL_OUT_PER_SLIP,
   TAIL_OUT_START_LOAD,
-  THROTTLE_FALL_RATE,
-  THROTTLE_RISE_RATE,
   TUMBLE_GRAVITY,
 } from './tuning';
 
@@ -62,24 +54,26 @@ export type PhysicsEvent = 'lap' | 'deslot' | 'respawn';
 /** Moves the throttle toward fully on or fully off at the ramp rates. */
 export function rampThrottle(throttle: number, held: boolean, dt: number): number {
   return held
-    ? Math.min(1, throttle + THROTTLE_RISE_RATE * dt)
-    : Math.max(0, throttle - THROTTLE_FALL_RATE * dt);
+    ? Math.min(1, throttle + driving.throttleRiseRate * dt)
+    : Math.max(0, throttle - driving.throttleFallRate * dt);
 }
 
 /**
  * Acceleration along the slot: motor drive fading toward top speed, blended
  * with lift-off braking, plus gravity along the slope (rise over run, positive
- * uphill), units/s².
+ * uphill) and the speed a slide scrubs off, units/s².
  */
 export function longitudinalAcceleration(
   speed: number,
   throttle: number,
   physics: CarPhysics,
   slope = 0,
+  slip = 0,
 ): number {
   const drive = physics.launchAcceleration * throttle * (1 - speed / physics.topSpeed);
-  const braking = (1 - throttle) * (LIFT_OFF_BRAKING + LIFT_OFF_BRAKING_PER_SPEED * speed);
-  return drive - braking - GRAVITY * slope;
+  const braking =
+    (1 - throttle) * (driving.liftOffBraking + driving.liftOffBrakingPerSpeed * speed);
+  return drive - braking - GRAVITY * slope - driving.slideDrag * slip;
 }
 
 /**
@@ -103,11 +97,11 @@ export function cornerLoad(speed: number, curvature: number, grip: number): numb
   return lateral / grip;
 }
 
-/** Slip builds while the load is over the limit and heals once it is back under. */
+/** Slip builds while the load is over the limit (levelling out if slides settle) and heals once it is back under. */
 export function updateSlip(slip: number, load: number, dt: number): number {
   return load > 1
-    ? slip + (load - 1) * SLIP_GROWTH_RATE * dt
-    : Math.max(0, slip - dt * SLIP_HEAL_RATE);
+    ? slip + ((load - 1) * driving.slipGrowthRate - driving.slipSettleRate * slip) * dt
+    : Math.max(0, slip - dt * driving.slipHealRate);
 }
 
 /** Highest speed at which a corner of this curvature stays at or under the grip limit, units/s. */
@@ -122,10 +116,10 @@ export function cornerSafeSpeed(curvature: number, grip: number): number {
 function targetTailYaw(car: CarState, curvature: number): number {
   const fromLoad =
     clamp((car.cornerLoad - TAIL_OUT_START_LOAD) / TAIL_OUT_LOAD_RANGE, 0, 1) *
-    TAIL_OUT_MAX_FROM_LOAD;
+    driving.tailOutMaxFromLoad;
   return (
     Math.sign(curvature) *
-    (fromLoad + car.slip * TAIL_OUT_PER_SLIP) *
+    (fromLoad + car.slip * driving.tailOutPerSlip) *
     car.definition.physics.tailOutScale
   );
 }
@@ -137,7 +131,7 @@ function targetTailYaw(car: CarState, curvature: number): number {
  */
 export function placeInSlot(car: CarState, here: LaneSample, dt: number, pitch = 0): void {
   car.tailYaw +=
-    (targetTailYaw(car, here.curvature) - car.tailYaw) * Math.min(1, dt * TAIL_OUT_EASE_RATE);
+    (targetTailYaw(car, here.curvature) - car.tailYaw) * Math.min(1, dt * driving.tailOutEaseRate);
   car.dropIn = Math.max(0, car.dropIn - dt * RESPAWN_DROP_RATE);
   car.heading = here.heading;
   setVec3(
@@ -375,7 +369,7 @@ export function stepCar(
   const slope = sampleLane(lane, car.distance).slope;
   car.speed = Math.max(
     0,
-    car.speed + longitudinalAcceleration(car.speed, car.throttle, physics, slope) * dt,
+    car.speed + longitudinalAcceleration(car.speed, car.throttle, physics, slope, car.slip) * dt,
   );
   car.distance += car.speed * dt;
   car.odometer += car.speed * dt;

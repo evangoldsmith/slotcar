@@ -73,6 +73,26 @@ Measured for the slowest and fastest garage cars. "Lap" is the ideal lap average
 
 Top speed is in units per second; the HUD shows about 4.6 mph for each at the current pace. That mph rate rises as `PACE` falls, so the display hardly changes with `PACE`.
 
+### Trying it live: the driving physics panel
+
+In the debug menu, switch **Driving physics** on and start a race. A panel of sliders appears over the track, and a change applies to every car at once, mid-corner included.
+
+- **Smooth** loads a starting point for one lift per turn. **Game** puts every slider back. Pressing a slider's value puts just that one back.
+- **Lifts** counts how often you let go of the gas each lap, and the bar above it shows how much of the allowed slide you are using.
+- **Restart** starts the race over. Rivals plan their speeds when a race starts, so do this after a big change.
+- **Copy** copies the changed values, named after their constants in `tuning.ts`. A `×` line means multiply both constants by it.
+
+For fewer taps per turn, these matter most:
+
+| Slider | Constant | What it does |
+| --- | --- | --- |
+| Slides settle | `SLIP_SETTLE_RATE` | A slide levels out instead of growing until the car flies off. |
+| Sliding slows the car | `SLIDE_DRAG` | A slide scrubs off speed, so the gas can stay on. Too high and a turn needs no lift at all. |
+| Grip | `GRIP_*` | Less grip means more sliding. |
+| Slide before flying off | `SLIP_LIMIT_*` | How big a slide is safe. |
+
+The first two are 0 (off) in the game today. The panel changes only your own browser. While any value differs from the game's, races pay no coins and laps earn no medals or records; cups still count. Turning the switch off goes back to the real game and keeps your values for next time.
+
 ## Cars, parts and classes
 
 - **A car:** `stats` in `data/cars/<car>.json`, whole numbers from 1 to 10. Its price is under `unlock`.

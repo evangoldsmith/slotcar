@@ -41,14 +41,14 @@ canvas.debug-graph {
   font-size: 20px;
 }
 
-/* The driving physics panel, down the left side of a race. */
+/* The driving physics panel, down the left side of a race under the place and gaps. */
 .debug-driving {
   position: fixed;
   z-index: 4;
   left: calc(env(safe-area-inset-left) + 8px);
-  top: calc(env(safe-area-inset-top) + 96px);
+  top: calc(env(safe-area-inset-top) + 208px);
   width: min(270px, calc(100vw - 16px));
-  max-height: min(560px, calc(100dvh - 210px));
+  max-height: min(560px, calc(100dvh - 224px));
   display: grid;
   grid-template-rows: auto auto auto auto minmax(0, 1fr);
   gap: 6px;

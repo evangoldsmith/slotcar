@@ -69,87 +69,129 @@ canvas {
   box-shadow: 0 4px 0 rgba(29, 36, 51, 0.18);
   padding: 8px 14px;
 }
-.tl {
+/* The clock sits top center, with the place and gaps down the left side. */
+.clock {
   position: absolute;
-  top: inherit;
-  left: inherit;
-  top: calc(env(safe-area-inset-top) + 12px);
-  left: calc(env(safe-area-inset-left) + 12px);
-}
-.lap {
+  top: calc(env(safe-area-inset-top) + 16px);
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 200px;
+  padding: 7px 20px 10px;
+  border-radius: 24px;
   display: flex;
-  align-items: baseline;
-  gap: 10px;
-  font-weight: 700;
-}
-.lap b {
-  font-size: 15px;
-  color: var(--red);
-}
-.lap span {
-  font-size: 28px;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.1;
-}
-.lap-main {
-  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 4px;
+  box-shadow: 0 5px 0 rgba(29, 36, 51, 0.2);
 }
-.lap-col {
+.clock-time {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+.lap-pips {
+  width: 144px;
+  display: flex;
+  gap: 5px;
+}
+.lap-pips i {
+  flex: 1;
+  height: 11px;
+  border-radius: 6px;
+  background: #d9d3c4;
+}
+.lap-pips i.done {
+  background: var(--ink);
+}
+.lap-pips i.now {
+  background: var(--red);
+}
+.clock-lap {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.clock-lap b {
+  margin-right: 6px;
+  color: #c2362b;
+}
+/* In a race the pips say it; the words stay for screen readers. */
+.clock.racing .clock-lap {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.clock:not(.racing) .lap-pips {
+  display: none;
+}
+.race-side {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 14px);
+  left: calc(env(safe-area-inset-left) + 20px);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  gap: 12px;
 }
-/* The race place: a round badge, gold while leading, that pops when it changes. */
-.pos {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: #e2dccf;
+/* The race place in big outlined letters, gold while leading, that pops when it changes. */
+.pos,
+.let-go {
+  color: #fff;
   font-weight: 700;
-  font-size: 20px;
-  box-shadow: inset 0 -4px 0 rgba(29, 36, 51, 0.15);
+  line-height: 1;
+  white-space: nowrap;
+  -webkit-text-stroke: 11px var(--ink);
+  paint-order: stroke fill;
 }
-.pos[hidden],
-.gap-chip[hidden],
-.sub[hidden] {
-  display: none;
+.pos {
+  padding-left: 6px;
+  font-size: 86px;
 }
 .pos.first {
-  background: #ffc93c;
-  box-shadow:
-    inset 0 0 0 3px #ffe08a,
-    inset 0 -4px 0 #d99a0b;
+  color: #ffc93c;
 }
 .pos.bump {
   animation: results-pop 0.4s cubic-bezier(0.2, 1.4, 0.4, 1);
 }
-.gap-chip {
-  margin-top: 2px;
-  padding: 1px 9px;
-  border-radius: 999px;
-  font-size: 14px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  background: #ffe1de;
-  color: #c2362b;
-}
-.gap-chip.ahead {
-  background: #dff3e2;
-  color: #2f8a3e;
-}
-.sub {
-  font-size: 13px;
-  font-weight: 500;
-  opacity: 0.8;
-  font-variant-numeric: tabular-nums;
+.rival-gaps {
   display: flex;
-  flex-wrap: wrap;
-  gap: 2px 12px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.rival-gap,
+.info-pill {
+  height: 36px;
+  padding: 0 14px 0 11px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: 0 5px 0 rgba(29, 36, 51, 0.2);
+  font-size: 18px;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.info-pill {
+  padding: 0 16px;
+  font-size: 17px;
+}
+.rival-dot {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+}
+.pos[hidden],
+.info-pill[hidden] {
+  display: none;
 }
 /* The garage is reached from the title, or from the test track it leads to. */
 body:not(.mode-test) #bGarage {
@@ -162,13 +204,6 @@ body:not(.mode-test) #bGarage {
   display: flex;
   gap: 8px;
   pointer-events: auto;
-}
-/* On narrow phones the four buttons sit in a 2x2 block so they clear the lap card. */
-@media (max-width: 440px) {
-  .tr {
-    display: grid;
-    grid-template-columns: repeat(2, 44px);
-  }
 }
 .ui-btn {
   width: 44px;
@@ -193,52 +228,134 @@ body:not(.mode-test) #bGarage {
   width: 22px;
   height: 22px;
 }
-.bl {
+.tr .ui-btn {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  box-shadow: 0 5px 0 rgba(29, 36, 51, 0.2);
+}
+.tr .ui-btn svg {
+  width: 26px;
+  height: 26px;
+}
+/* The GO dial. Everything in it is a share of --dial, so it scales as one. */
+.dial {
+  --dial: 222px;
   position: absolute;
-  left: calc(env(safe-area-inset-left) + 12px);
-  bottom: calc(env(safe-area-inset-bottom) + 14px);
-  width: min(230px, 46vw);
+  right: calc(env(safe-area-inset-right) + 26px);
+  bottom: calc(env(safe-area-inset-bottom) + 34px);
+  width: var(--dial);
+  height: var(--dial);
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: 0 5px 0 rgba(29, 36, 51, 0.2);
 }
-.bl .row {
-  display: flex;
-  justify-content: space-between;
-  font-weight: 600;
-  font-size: 13px;
-}
-.bl .spd {
-  font-size: 24px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-.meter {
-  height: 14px;
-  border-radius: 8px;
-  background: #e5e1d6;
-  overflow: hidden;
-  margin-top: 6px;
-  position: relative;
-}
-.meter i {
+.gauge {
   position: absolute;
-  inset: 0 auto 0 0;
-  width: 0;
-  background: #5bc26a;
-  border-radius: 8px;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-width: 20;
+  stroke-linecap: round;
 }
-/* Tick at a corner load of 1.0 (the meter's full width is 1.25). */
-.meter::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: calc(100% / 1.25);
-  width: 2px;
-  background: var(--ink);
-  opacity: 0.5;
+.gauge-track {
+  stroke: #e5e1d6;
 }
-.meter.hot {
+.gauge-limit {
+  stroke: #ffc9c4;
+}
+.gauge-tick {
+  stroke: var(--ink);
+  stroke-width: 5;
+}
+.gauge.hot {
   animation: shake 0.12s infinite;
+}
+.dial .go {
+  inset: 15.8% auto auto 19.4%;
+  width: 61.2%;
+  height: 61.2%;
+  font-size: calc(var(--dial) * 0.162);
+}
+.dial .spd {
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  transform: translateX(-50%);
+  min-width: calc(var(--dial) * 0.5);
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--card);
+  text-align: center;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: calc(var(--dial) * 0.19);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.dial .spd b {
+  font-size: calc(var(--dial) * 0.122);
+}
+.let-go {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 28%;
+  text-align: center;
+  font-size: clamp(44px, 11vw, 60px);
+  opacity: 0;
+}
+.let-go.show {
+  opacity: 1;
+}
+/* Upright phones: the clock moves left to clear the pause button, and the dial to the middle. */
+@media (max-width: 700px) and (orientation: portrait) {
+  .clock {
+    left: calc(env(safe-area-inset-left) + 14px);
+    top: calc(env(safe-area-inset-top) + 14px);
+    transform: none;
+  }
+  .race-side {
+    top: calc(env(safe-area-inset-top) + 110px);
+    left: calc(env(safe-area-inset-left) + 14px);
+  }
+  .pos {
+    font-size: 66px;
+  }
+  .dial {
+    --dial: min(230px, 62vw);
+    right: calc(50% - var(--dial) / 2);
+  }
+}
+/* Phones held sideways. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .clock {
+    top: calc(env(safe-area-inset-top) + 10px);
+    padding: 4px 16px 8px;
+    min-width: 170px;
+  }
+  .clock-time {
+    font-size: 26px;
+  }
+  .race-side {
+    top: calc(env(safe-area-inset-top) + 8px);
+    gap: 8px;
+  }
+  .pos {
+    font-size: 60px;
+  }
+  .rival-gap,
+  .info-pill {
+    height: 32px;
+    font-size: 16px;
+  }
+  .dial {
+    --dial: 172px;
+    right: calc(env(safe-area-inset-right) + 18px);
+    bottom: calc(env(safe-area-inset-bottom) + 20px);
+  }
 }
 @keyframes shake {
   50% {
@@ -303,11 +420,43 @@ body:not(.mode-test) #bGarage {
   box-shadow: 0 4px 0 rgba(29, 36, 51, 0.18);
 }
 
+.pause-options {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.pause-option {
+  min-height: 48px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  border-radius: 14px;
+  background: #f3eee2;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pause-option svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+.pause-option b {
+  margin-left: auto;
+}
+.pause-option:focus-visible {
+  outline: 3px solid var(--red);
+  outline-offset: 2px;
+}
+
 /* ---------- two players ---------- */
 
-body.mode-duo .tl,
-body.mode-duo .bl,
-body.mode-duo #go {
+body.mode-duo .race-info,
+body.mode-duo .dial,
+body.mode-duo .let-go {
   display: none;
 }
 .duo[hidden] {
@@ -317,6 +466,27 @@ body.mode-duo #go {
   position: absolute;
   top: calc(env(safe-area-inset-top) + 12px);
   border-left: 6px solid var(--paint, var(--red));
+}
+.duo-card .lap {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-weight: 700;
+}
+.duo-card .lap b {
+  font-size: 15px;
+  color: #c2362b;
+}
+.duo-card .lap span {
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.duo-info {
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0.8;
+  font-variant-numeric: tabular-nums;
 }
 .duo-name {
   font-size: 13px;
@@ -369,7 +539,7 @@ body.mode-duo .lights {
 .lights {
   position: absolute;
   left: 50%;
-  top: calc(env(safe-area-inset-top) + 14px);
+  top: calc(env(safe-area-inset-top) + 104px);
   transform: translateX(-50%);
   display: flex;
   gap: 10px;
@@ -379,10 +549,10 @@ body.mode-duo .lights {
 .lights[hidden] {
   display: none;
 }
-/* Narrow portrait screens have no room beside the lap card: drop the lights below it. */
+/* On upright phones they go below the gaps on the left. */
 @media (max-width: 600px) and (orientation: portrait) {
   .lights {
-    top: calc(env(safe-area-inset-top) + 130px);
+    top: calc(env(safe-area-inset-top) + 284px);
   }
 }
 .lights i {
@@ -701,21 +871,11 @@ body.mode-duo .lights {
   display: none;
 }
 
-/* ---------- test track: bigger meter and the car's stat card ---------- */
+/* ---------- test track: the car's stat card ---------- */
 
-body.mode-test .bl {
-  width: min(280px, 56vw);
-}
-body.mode-test .meter {
-  height: 24px;
-  border-radius: 12px;
-}
-body.mode-test .meter i {
-  border-radius: 12px;
-}
 .stat-card {
   position: absolute;
-  left: calc(env(safe-area-inset-left) + 12px + min(280px, 56vw) + 10px);
+  left: calc(env(safe-area-inset-left) + 20px);
   bottom: calc(env(safe-area-inset-bottom) + 14px);
   width: 230px;
   font-size: 13px;
@@ -740,12 +900,12 @@ body.mode-test .meter i {
   content: ' · ';
   white-space: normal;
 }
-/* On narrow screens the stat card sits above the speed card instead of beside it. */
+/* On upright phones the dial takes the bottom, so the stat card goes under the ghost's line. */
 @media (max-width: 700px) {
   .stat-card {
-    left: calc(env(safe-area-inset-left) + 12px);
-    bottom: calc(env(safe-area-inset-bottom) + 14px + 128px);
-    width: min(280px, 56vw);
+    left: calc(env(safe-area-inset-left) + 14px);
+    top: calc(env(safe-area-inset-top) + 164px);
+    bottom: auto;
   }
   /* Bars take too much of a phone screen; name and best laps stay. */
   #statBars {

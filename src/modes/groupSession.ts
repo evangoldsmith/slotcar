@@ -21,6 +21,7 @@ import {
 import { formatLapTime, formatPlace } from '../ui/format';
 import type { GroupHud } from '../ui/groupHud';
 import { refreshPhysics, withCurrentPhysics } from '../sim/carStats';
+import { groupField } from '../ui/raceField';
 import { carInTunnel } from '../sim/tunnel';
 import type { TrackDefinition } from '../sim/track';
 import type { GroupEntry } from './fourCar';
@@ -79,6 +80,7 @@ export function createGroupSession(setup: GroupSessionSetup, deps: GroupSessionD
     everyone ? 'Table view' : setup.cameraName,
   );
 
+  const labels = entries.map(({ name, paint }) => ({ name, color: paint.body }));
   const introKind = everyone ? 'fourPlayer' : 'race';
   document.body.classList.remove('mode-test');
   document.body.classList.toggle('mode-cup', !!setup.onCupFinish);
@@ -200,18 +202,16 @@ export function createGroupSession(setup: GroupSessionSetup, deps: GroupSessionD
       const others = everyone ? drawn.filter((_, lane) => lane !== mine) : [];
       cameraRig.update(dt, drawn[mine], others);
       groupHud.update(race, held);
-      const place = runningOrder(race.racers).indexOf(mine) + 1;
-      hud.setInfo(`${formatPlace(place)} of ${race.racers.length}`);
       hud.update(
         {
           player: player.car,
-          rival: null,
           timing: player.timing,
           laps: race.laps,
           standings: { player: player.standing, rival: player.standing },
         },
         held[0],
         player.timing.cars.player.bestLap,
+        groupField(race.racers, mine, labels),
       );
       hud.tick(dt);
       sound.updateEngines(

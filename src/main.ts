@@ -469,7 +469,10 @@ document.addEventListener('visibilitychange', () => {
 });
 
 function cycleCamera(): void {
-  if (driving()) session?.cycleCamera();
+  if (!driving() && !pause.isOpen) return;
+  session?.cycleCamera();
+  // Time stands still on the pause card, so the new view has to be there at once.
+  if (pause.isOpen) session?.snapCamera();
 }
 
 function toggleSound(): void {
@@ -500,7 +503,6 @@ function back(): void {
 const buttons = createButtons({
   openMenu: () => (results.isOpen ? showTitle() : pauseSession()),
   openGarage: () => openGarage(),
-  restart,
   cycleCamera,
   toggleSound() {
     sound.unlock();

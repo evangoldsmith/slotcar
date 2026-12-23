@@ -27,9 +27,19 @@ first race on a track sets the record without a banner.
 
 ## Race HUD
 
-A P1/P2 badge (gold while leading, pops on a change) from `playerPlace` in `src/sim/standings.ts`,
-and a gap chip, green ahead and red behind, that freezes to the final margin once both cars have
-finished. Two-player cards show each player's place. The info line is only shown outside races.
+Redrawn since (the GO dial). `src/ui/hud.ts` fills it in, `src/ui/raceField.ts` works out the place
+and the two nearest cars.
+
+- **Dial:** corner load wraps round GO, with the speed below. The tick marks a load of 1, where the
+  car starts to slide. Everything in it scales from `--dial` in `styles.css`.
+- **"Let go!"** shows while the load is past 1 and GO is held.
+- **Clock** with a pip per lap. Lap times pop up after each lap; offs are on the results card.
+- **Place and gaps:** the car just ahead and the car just behind. A gap is the other car's time from
+  yours: -0.42 is ahead of you, +0.18 is behind. It freezes to the final margin once both cars have
+  finished a one-on-one race.
+- **One pause button.** Camera, sound and restart are on the pause card.
+- Time trials and the test track have no place, so they show the lap, the best lap and the next medal
+  or the ghost. Two and four players keep their own cards.
 
 ## Garage
 
@@ -44,10 +54,10 @@ the garage opens quick race setup with that car picked for player 1.
 
 ## Pause
 
-Esc or the home button during a race, time trial or test drive opens a pause card (Resume,
-Restart, Menu); leaving the tab or locking the phone opens it too. The race stands still and the
+Esc or the pause button during a race, time trial or test drive opens a pause card (camera,
+sound, Resume, Restart, Menu); leaving the tab or locking the phone opens it too. The race stands still and the
 engines go quiet while it is open; Esc again resumes. Once the results card is up, Esc and the
-home button go straight to the title.
+pause button go straight to the title.
 
 ## Phones and launch
 

@@ -1,6 +1,6 @@
-// The four-car race's HUD: a running order with each car's color,
-// lap and gap to the leader and, when four people drive, a GO button each along
-// the bottom of the screen. It reads race state only.
+// The HUD when four people drive: a running order with each car's color, lap
+// and gap to the leader, and a GO button each along the bottom of the screen.
+// One person against three rivals gets the usual HUD (hud.ts). It reads race state only.
 
 import type { CarPaint } from '../sim/carStats';
 import { gapBetween, runningOrder, type GroupRace } from '../sim/groupRace';
@@ -25,7 +25,7 @@ export function createGroupHud(): GroupHud {
 
   return {
     show(cars, people = false) {
-      board.hidden = cars === null;
+      board.hidden = cars === null || !people;
       goRow.hidden = cars === null || !people;
       document.body.classList.toggle('mode-group', cars !== null);
       document.body.classList.toggle('mode-group-people', cars !== null && people);

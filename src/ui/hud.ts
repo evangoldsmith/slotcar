@@ -1,22 +1,22 @@
-// The in-race HUD: lap card (in a race: place badge, lap n/total and a
-// coloured gap chip; current, best and last time, deslots, and an info line
-// for the ghost or the next medal), speed, camera name, corner-load meter, the GO button's
-// pressed state and pop-up toasts. On the test track it also shows the car's
-// stat card and best lap per car beside a larger meter (styled by the
-// body's mode-test class). It reads race state; it never changes it.
+// The in-race HUD: the clock with a pip per lap, the player's place and the
+// gaps to the cars around them, the GO dial (corner load wrapped round the
+// button, speed below it), the "Let go!" warning, pop-up toasts, and an info
+// line for the ghost or the next medal. On the test track it also shows the
+// car's stat card and best lap per car. It reads race state; it never changes it.
 
 import type { CarDefinition } from '../sim/carStats';
 import type { Race } from '../sim/race';
-import { gapToRival, playerPlace } from '../sim/standings';
 import { currentLapTime } from '../sim/timing';
 import { clamp } from '../sim/math';
 import { STAT_MAX } from '../sim/tuning';
 import { byId } from './dom';
-import { formatGap, formatLapTime, formatSpeed } from './format';
+import { formatGap, formatLapTime, formatPlace, formatSpeed } from './format';
+import { element } from './menuKit';
+import type { RaceField } from './raceField';
 
 /** Seconds a toast stays up. */
 const TOAST_DURATION = 1.3;
-/** Corner load shown at the meter's full width (the tick marks 1.0). */
+/** Corner load at the end of the gauge (its tick, drawn in index.html, marks 1). */
 const METER_FULL_LOAD = 1.25;
 const METER_SAFE_COLOR = '#5bc26a';
 const METER_WARNING_COLOR = '#ffc23f';
@@ -25,12 +25,20 @@ const METER_SLIDING_COLOR = '#ff5a4e';
 const METER_WARNING_LOAD = 0.8;
 
 /** The parts of a race the HUD shows. */
-export type HudRace = Pick<Race, 'player' | 'rival' | 'timing' | 'laps' | 'standings'>;
+export type HudRace = Pick<Race, 'player' | 'timing' | 'laps' | 'standings'>;
 
 export interface Hud {
-  /** Refreshes every readout from the race. `bestLap` is the best time to show, seconds. */
-  update(race: HudRace, throttleHeld: boolean, bestLap: number | null): void;
-  /** Text for the line that shows the rival's lap in a race (the ghost on the test track). */
+  /**
+   * Refreshes every readout from the race. `bestLap` is the best time to show,
+   * seconds; `field` is the place and the cars around, or null without rivals.
+   */
+  update(
+    race: HudRace,
+    throttleHeld: boolean,
+    bestLap: number | null,
+    field: RaceField | null,
+  ): void;
+  /** Text for the line that shows the ghost or the next medal. */
   setInfo(text: string): void;
   /** Shows the stat card for a car, or hides it. */
   showCar(car: CarDefinition | null): void;
@@ -44,20 +52,23 @@ export interface Hud {
 
 export function createHud(): Hud {
   const lapNumber = byId('lapN');
+  const lapPips = byId('lapPips');
+  const clock = byId('clock');
   const current = byId('cur');
   const best = byId('best');
-  const last = byId('last');
-  const deslots = byId('offs');
-  const rivalLap = byId('rival');
+  const rivalGaps = byId('rivalGaps');
+  const info = byId('rival');
   const infoRow = byId('infoRow');
   const place = byId('pos');
-  const gapChip = byId('gapChip');
   let shownPlace: number | null = null;
-  const speed = byId('spd');
+  let shownRivals = '';
+  let shownLaps = '';
+  const speed = byId('spd').querySelector('b');
   const cameraName = byId('camName');
   const meter = byId('meter');
   const meterFill = byId('fill');
   const goButton = byId('go');
+  const letGo = byId('letGo');
   const toast = byId('toast');
   const statCard = byId('statCard');
   const statName = byId('statName');
@@ -69,55 +80,68 @@ export function createHud(): Hud {
     if (el.textContent !== text) el.textContent = text;
   }
 
+  /** One pip per lap: done, this one, still to come. */
+  function showLaps(lap: number, laps: number | null): void {
+    const key = lap + '/' + laps;
+    if (key === shownLaps) return;
+    shownLaps = key;
+    clock.classList.toggle('racing', laps !== null);
+    setText(lapNumber, 'LAP ' + (laps === null ? lap : key));
+    lapPips.replaceChildren(
+      ...Array.from({ length: laps ?? 0 }, (_, i) =>
+        element('i', i + 1 < lap ? 'done' : i + 1 === lap ? 'now' : ''),
+      ),
+    );
+  }
+
+  function showPlace(now: number | null): void {
+    if (now === shownPlace) return;
+    shownPlace = now;
+    place.hidden = now === null;
+    if (now === null) return;
+    place.textContent = formatPlace(now);
+    place.classList.toggle('first', now === 1);
+    // Replay the pop each time the place changes.
+    place.classList.remove('bump');
+    void place.offsetWidth;
+    place.classList.add('bump');
+  }
+
+  function showRivals(field: RaceField | null): void {
+    const rivals = field?.rivals ?? [];
+    const key = rivals.map(({ name, color, gap }) => name + color + formatGap(gap)).join('|');
+    if (key === shownRivals) return;
+    shownRivals = key;
+    rivalGaps.replaceChildren(
+      ...rivals.map(({ name, color, gap }) => {
+        const pill = element('div', 'rival-gap');
+        const dot = element('i', 'rival-dot');
+        dot.style.background = color;
+        pill.append(dot, element('span', 'rival-name', name), element('b', '', formatGap(gap)));
+        return pill;
+      }),
+    );
+  }
+
   return {
-    update(race, throttleHeld, bestLap) {
-      const { player, rival, timing } = race;
-      const playerTiming = timing.cars.player;
-      lapNumber.textContent =
-        race.laps === null
-          ? 'LAP ' + (player.laps + 1)
-          : 'LAP ' + Math.min(player.laps + 1, race.laps) + '/' + race.laps;
+    update(race, throttleHeld, bestLap, field) {
+      const { player, timing } = race;
+      showLaps(Math.min(player.laps + 1, race.laps ?? Infinity), race.laps);
       // After the flag the clock shows the player's race time instead of the cool-down lap.
       const finishTime = race.standings.player.finishTime;
-      current.textContent = formatLapTime(finishTime ?? currentLapTime(timing, 'player'));
-      best.textContent = 'Best ' + formatLapTime(bestLap);
-      last.textContent = 'Last ' + formatLapTime(playerTiming.lastLap);
-      deslots.textContent = 'Offs ' + playerTiming.deslots;
-      // A race to the finish shows the place and gap; otherwise the info line does the talking.
-      const racing = rival !== null && race.laps !== null;
-      const nowPlace = racing ? playerPlace(race.standings) : null;
-      place.hidden = nowPlace === null;
-      if (nowPlace !== shownPlace) {
-        if (nowPlace !== null) {
-          place.textContent = 'P' + nowPlace;
-          place.classList.toggle('first', nowPlace === 1);
-          // Replay the pop each time the place changes.
-          place.classList.remove('bump');
-          void place.offsetWidth;
-          place.classList.add('bump');
-        }
-        shownPlace = nowPlace;
-      }
-      // Once both have finished, the gap is the final margin, not the cool-down lap's.
-      const mine = race.standings.player.finishTime;
-      const theirs = race.standings.rival.finishTime;
-      const gap = !racing
-        ? null
-        : mine !== null && theirs !== null
-          ? mine - theirs
-          : gapToRival(race.standings);
-      gapChip.hidden = gap === null;
-      if (gap !== null) {
-        setText(gapChip, formatGap(gap) + ' s');
-        gapChip.classList.toggle('ahead', gap <= 0);
-      }
-      infoRow.hidden = racing;
-      if (rival && !racing) setText(rivalLap, 'Rival lap ' + (rival.laps + 1));
-      speed.textContent = formatSpeed(player.speed);
+      setText(current, formatLapTime(finishTime ?? currentLapTime(timing, 'player')));
+      setText(best, 'Best ' + formatLapTime(bestLap));
+      showPlace(field?.place ?? null);
+      showRivals(field);
+      infoRow.hidden = field !== null || !info.textContent;
+      if (speed) setText(speed, String(parseInt(formatSpeed(player.speed), 10)));
 
       const load = player.mode === 'tumbling' ? 0 : player.cornerLoad;
-      meterFill.style.width = clamp(load / METER_FULL_LOAD, 0, 1) * 100 + '%';
-      meterFill.style.background =
+      const share = clamp(load / METER_FULL_LOAD, 0, 1);
+      // The gauge is 100 long; an empty one is hidden, as its round end would still show.
+      meterFill.style.strokeDasharray = share * 100 + ' 200';
+      meterFill.style.opacity = share > 0 ? '1' : '0';
+      meterFill.style.stroke =
         load > 1
           ? METER_SLIDING_COLOR
           : load > METER_WARNING_LOAD
@@ -125,9 +149,11 @@ export function createHud(): Hud {
             : METER_SAFE_COLOR;
       meter.classList.toggle('hot', player.slip > 0);
       goButton.classList.toggle('on', throttleHeld);
+      // A toast sits in the same place and wins.
+      letGo.classList.toggle('show', load > 1 && throttleHeld && toastTimeLeft <= 0);
     },
     setInfo(text) {
-      setText(rivalLap, text);
+      setText(info, text);
     },
     showCar(car) {
       statCard.hidden = car === null;

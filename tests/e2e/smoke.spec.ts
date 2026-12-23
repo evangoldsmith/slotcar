@@ -132,6 +132,20 @@ test('R restarts the race and shows the intro again', async ({ page }) => {
   await expect(page.locator('#cur')).toHaveText('0:00.00');
 });
 
+test('the pause card changes the camera and the sound', async ({ page }) => {
+  await page.goto('/');
+  await startQuickRace(page);
+  await page.getByRole('button', { name: 'Pause' }).click();
+  const pause = page.locator('#pause');
+  await expect(pause).toBeVisible();
+  await pause.getByRole('button', { name: 'Camera Follow cam' }).click();
+  await expect(pause.getByRole('button', { name: 'Camera Chase cam' })).toBeVisible();
+  await pause.getByRole('button', { name: 'Sound On' }).click();
+  await expect(pause.getByRole('button', { name: 'Sound Off' })).toBeVisible();
+  await pause.getByRole('button', { name: 'Resume' }).click();
+  await expect(pause).toBeHidden();
+});
+
 test('Summit Hill Climb can be picked in the quick race and driven', async ({ page }) => {
   // Software WebGL draws the mountain's fine terrain slowly, so the sim runs well behind real time.
   test.setTimeout(120_000);
@@ -309,8 +323,9 @@ test('four cars race on any track, against rivals or between four people', async
   await page.getByRole('radiogroup', { name: 'Lane' }).getByRole('radio', { name: '3' }).click();
   await page.getByRole('button', { name: 'Start race' }).click();
   await pastLoading(page);
-  await expect(page.locator('#groupBoard .group-row')).toHaveCount(4);
-  await expect(page.locator('#groupBoard')).toContainText('You');
+  // Lane 3 starts between two rivals, so both gaps show.
+  await expect(page.locator('#rivalGaps .rival-gap')).toHaveCount(2);
+  await expect(page.locator('#groupBoard')).toBeHidden();
   await expect(page.locator('#groupGo')).toBeHidden();
   await startFromLights(page);
 
@@ -323,6 +338,8 @@ test('four cars race on any track, against rivals or between four people', async
   await page.getByRole('button', { name: 'Start race' }).click();
   await pastLoading(page);
   await expect(page.locator('#introFour')).toBeVisible();
+  await expect(page.locator('#groupBoard .group-row')).toHaveCount(4);
+  await expect(page.locator('#dial')).toBeHidden();
   const buttons = page.locator('#groupGo .group-go-btn');
   for (const [i, key] of ['KeyW', 'KeyV', 'KeyP', 'ArrowUp'].entries()) {
     await page.keyboard.down(key);
@@ -641,7 +658,7 @@ test('text on screen cannot be selected by a long press or drag', async ({ page 
   const text = await page.locator('#introRace p').first().boundingBox();
   if (text) await page.mouse.click(text.x + 20, text.y + text.height / 2, { clickCount: 3 });
   expect(await page.evaluate(() => document.getSelection()?.toString() ?? '')).toBe('');
-  const box = await page.locator('.tl').boundingBox();
+  const box = await page.locator('#clock').boundingBox();
   if (box) {
     await page.mouse.move(box.x + 4, box.y + 10);
     await page.mouse.down();
@@ -677,7 +694,11 @@ test('a cup is entered from the title, its first race run and the points shown',
   await page.getByRole('button', { name: 'Start race 1' }).click();
   await expect(page.locator('#menu')).toBeHidden();
   // A cup race has to be raced to the end.
-  await expect(page.locator('#bReset')).toBeHidden();
+  await pastLoading(page);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pause')).toBeVisible();
+  await expect(page.locator('#pRestart')).toBeHidden();
+  await page.keyboard.press('Escape');
   await startFromLights(page);
   const menu = page.locator('#menu');
   for (let i = 0; i < 90 && !(await menu.isVisible()); i++) {

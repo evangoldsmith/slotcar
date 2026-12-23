@@ -75,35 +75,19 @@
     </div>
     <!-- The WebGL canvas is inserted first in <body> by src/render/scene.ts. -->
     <div class="hud">
-      <div class="tl card">
-        <div class="lap-main">
-          <span class="pos" id="pos" hidden>P1</span>
-          <div class="lap-col">
-            <div class="lap"><b id="lapN">LAP 1</b><span id="cur">0:00.00</span></div>
-            <div class="gap-chip" id="gapChip" hidden></div>
-          </div>
+      <div class="race-info">
+        <div class="clock card" id="clock">
+          <span class="clock-time" id="cur">0:00.00</span>
+          <div class="lap-pips" id="lapPips" aria-hidden="true"></div>
+          <div class="clock-lap"><b id="lapN">LAP 1</b> <span id="best">Best –</span></div>
         </div>
-        <div class="sub">
-          <span id="best">Best –</span><span id="last">Last –</span><span id="offs">Offs 0</span>
+        <div class="race-side">
+          <div class="pos" id="pos" hidden></div>
+          <div class="rival-gaps" id="rivalGaps"></div>
+          <div class="info-pill" id="infoRow"><span id="rival"></span></div>
         </div>
-        <div class="sub" id="infoRow"><span id="rival"></span></div>
       </div>
       <div class="tr">
-        <button class="ui-btn" id="bMenu" aria-label="Menu" title="Menu (Esc)">
-          <svg
-            viewBox="0 0 24 24"
-            width="22"
-            height="22"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M4 11 12 4l8 7" />
-            <path d="M6 10v9h12v-9" />
-          </svg>
-        </button>
         <button class="ui-btn" id="bGarage" aria-label="Garage" title="Garage (G)">
           <svg
             viewBox="0 0 24 24"
@@ -121,58 +105,35 @@
             <circle cx="17" cy="16.5" r="1.8" />
           </svg>
         </button>
-        <button class="ui-btn" id="bReset" aria-label="Restart" title="Restart (R)">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.4"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M4 12a8 8 0 1 0 2.4-5.7" />
-            <path d="M4 4v4h4" />
-          </svg>
-        </button>
-        <button class="ui-btn" id="bCam" aria-label="Change camera" title="Camera (C)">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.2"
-            stroke-linejoin="round"
-          >
-            <rect x="3" y="7" width="13" height="11" rx="2" />
-            <path d="m16 11 5-3v9l-5-3z" />
-          </svg>
-        </button>
-        <button class="ui-btn" id="bSnd" aria-label="Mute" title="Sound (M)">
-          <svg
-            id="sndIcon"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M4 10v4h4l5 4V6L8 10z" />
-            <path d="M16.5 8.5a5 5 0 0 1 0 7" />
+        <button class="ui-btn pause-btn" id="bMenu" aria-label="Pause" title="Pause (Esc)">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <rect x="5.5" y="4.5" width="4.6" height="15" rx="1.8" />
+            <rect x="13.9" y="4.5" width="4.6" height="15" rx="1.8" />
           </svg>
         </button>
       </div>
-      <div class="bl card">
-        <div class="row"><span>Speed</span><span id="camName">Follow cam</span></div>
-        <div class="spd" id="spd">0 mph</div>
-        <div class="row" style="margin-top: 6px"><span>Corner load</span></div>
-        <div class="meter" id="meter"><i id="fill"></i></div>
+      <!-- The GO button with the corner load around it. The gauge runs from 0 to a load of 1.25; the tick is at 1. -->
+      <div class="dial" id="dial">
+        <svg class="gauge" id="meter" viewBox="0 0 222 222" aria-hidden="true">
+          <path class="gauge-track" d="M45.9 176.1A92 92 0 1 1 176.1 176.1" />
+          <path class="gauge-limit" d="M201.9 96.6A92 92 0 0 1 176.1 176.1" />
+          <path
+            class="gauge-fill"
+            id="fill"
+            pathLength="100"
+            d="M45.9 176.1A92 92 0 1 1 176.1 176.1"
+          />
+          <path class="gauge-tick" d="M190 98.5L213.7 94.7" />
+        </svg>
+        <div class="go" id="go">GO</div>
+        <div class="spd" id="spd"><b>0</b> mph</div>
       </div>
+      <div class="let-go" id="letGo" aria-hidden="true">Let go!</div>
       <div class="stat-card card" id="statCard" hidden>
         <div class="stat-name" id="statName"></div>
         <div id="statBars"></div>
         <div class="stat-bests"><b>Best laps</b> <span id="statBests"></span></div>
       </div>
-      <div class="go" id="go">GO</div>
       <div class="toast" id="toast"></div>
       <div class="lights card" id="lights" hidden></div>
       <div class="group-board card" id="groupBoard" hidden></div>
@@ -264,6 +225,36 @@
     <div class="results pause" id="pause" hidden>
       <div class="card">
         <h2>Paused</h2>
+        <div class="pause-options">
+          <button class="pause-option" id="bCam" title="Camera (C)">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linejoin="round"
+            >
+              <rect x="3" y="7" width="13" height="11" rx="2" />
+              <path d="m16 11 5-3v9l-5-3z" />
+            </svg>
+            <span>Camera</span><b id="camName">Follow cam</b>
+          </button>
+          <button class="pause-option" id="bSnd" title="Sound (M)">
+            <svg
+              id="sndIcon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M4 10v4h4l5 4V6L8 10z" />
+              <path d="M16.5 8.5a5 5 0 0 1 0 7" />
+            </svg>
+            <span>Sound</span><b id="sndName">On</b>
+          </button>
+        </div>
         <div class="results-buttons">
           <button id="pResume">Resume</button>
           <button id="pRestart">Restart</button>

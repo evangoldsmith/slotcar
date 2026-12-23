@@ -3,7 +3,6 @@
    windows get a stacked layout on a 390 x 800 page instead. */
 
 /* A cup race has to be raced to the end. */
-body.mode-cup #bReset,
 body.mode-cup #pRestart {
   display: none;
 }

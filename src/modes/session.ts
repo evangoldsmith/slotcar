@@ -33,6 +33,7 @@ import { buildWorld } from '../render/world';
 import type { Hud } from '../ui/hud';
 import type { Intro, IntroKind } from '../ui/intro';
 import type { DuoHud } from '../ui/duoHud';
+import { duelField } from '../ui/raceField';
 import type { RaceRewardSummary, Results } from '../ui/results';
 import type { Medal } from '../progress/progression';
 import type { StartLightsView } from '../ui/startLights';
@@ -222,7 +223,7 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
         : 'testDrive';
   document.body.classList.toggle('mode-test', setup.kind === 'testDrive');
   document.body.classList.remove('mode-cup');
-  hud.setCameraName(cameraRig.name);
+  hud.setCameraName(split ? 'Split screen' : cameraRig.name);
   duoHud.show(
     twoPlayer && setup.rival
       ? {
@@ -243,6 +244,9 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
         player: 'You · ' + setup.player.car.name,
         rival: 'Rival · ' + (setup.rival?.car.name ?? ''),
       };
+  /** The AI rival as the HUD shows it. */
+  const rivalLabel =
+    racing && setup.rival ? { name: 'Rival', color: setup.rival.paint.body } : null;
   /** Toasts name the player in two-player races. */
   const toastFor = (car: string, text: string) =>
     twoPlayer ? (car === 'player' ? 'P1 ' : 'P2 ') + text : text;
@@ -351,7 +355,8 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
         duoHud.update(race, [held[0], held[1]], split && innerHeight > innerWidth * 0.9);
       else {
         const best = trial && countsForReal ? trial.best() : ghost ? ghost.bestLap() : null;
-        hud.update(race, held[0], best ?? race.timing.cars.player.bestLap);
+        const field = rivalLabel && duelField(race.standings, rivalLabel);
+        hud.update(race, held[0], best ?? race.timing.cars.player.bestLap, field);
       }
       if (trial) hud.setInfo(trial.info());
       else if (ghost) {
@@ -396,6 +401,7 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
       if (twoPlayer) {
         split = !split;
         const name = split ? 'Split screen' : 'Table view';
+        hud.setCameraName(name);
         hud.showToast(name, true);
         return name;
       }

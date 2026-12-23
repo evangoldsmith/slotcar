@@ -31,7 +31,7 @@ screen; pick a car and color each), **Garage** and **Settings** (sound, starting
 data).
 
 **Controls:** hold anywhere on screen, or hold Space, W or Up, to accelerate. C changes camera,
-M mutes, R restarts, G opens the garage (pick a car and paint, then race or try it on the test
+M mutes (both are also on the pause card), R restarts, G opens the garage (pick a car and paint, then race or try it on the test
 track). Escape closes the garage, steps back in the menus, or leaves a race for the title.
 
 **Two players:** player 1 holds W (or Space, or the left half of the screen), player 2 holds an

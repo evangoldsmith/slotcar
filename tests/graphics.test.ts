@@ -8,6 +8,7 @@ import { graphicsProfile } from '../src/render/graphics';
 describe('graphics modes', () => {
   it('quality keeps the full look', () => {
     expect(graphicsProfile('quality', 2)).toEqual({
+      detail: 'light',
       shadows: 'live',
       antialias: true,
       maxPixelRatio: 2,

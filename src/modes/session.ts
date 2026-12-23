@@ -164,7 +164,7 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
 
   let race = newRace();
   const { shadows } = view.graphics;
-  const world = buildWorld(race.track, shadows);
+  const world = buildWorld(race.track, view.graphics);
   const { floor } = race.track;
   view.camera.far = world.cameraFar;
   view.camera.updateProjectionMatrix();

@@ -91,6 +91,10 @@ export function buildDebugMenu(deps: DebugMenuDeps): HTMLElement[] {
     element('h3', 'debug-heading', 'Performance'),
     choice('Frame rate counter', ON_OFF, settings.showStats, (on) => (settings.showStats = on)),
     choice('Smooth motion', ON_OFF, settings.smoothMotion, (on) => (settings.smoothMotion = on)),
+    override('Scenery detail', 'detail', [
+      { value: 'light', text: 'Light' },
+      { value: 'full', text: 'Full' },
+    ]),
     override('Shadows', 'shadows', [
       { value: 'live', text: 'Live' },
       { value: 'once', text: 'Drawn once' },
@@ -106,7 +110,7 @@ export function buildDebugMenu(deps: DebugMenuDeps): HTMLElement[] {
     element(
       'p',
       'menu-note',
-      'Auto follows the graphics mode in Settings. Changing shadows, resolution or edges reloads the game.',
+      'Auto follows the graphics mode in Settings. Changing detail, shadows, resolution or edges reloads the game.',
     ),
 
     element('h3', 'debug-heading', 'Racing'),

@@ -61,7 +61,7 @@ export function createGroupSession(setup: GroupSessionSetup, deps: GroupSessionD
 
   let race = newRace();
   const { shadows } = view.graphics;
-  const world = buildWorld(race.track, shadows);
+  const world = buildWorld(race.track, view.graphics);
   view.camera.far = world.cameraFar;
   view.camera.updateProjectionMatrix();
   const puffs = createDustPuffs(world.scene);

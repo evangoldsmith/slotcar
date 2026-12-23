@@ -8,7 +8,7 @@ import { createShowRace, type ShowRace } from '../sim/showRace';
 import { pinewoodPark } from '../sim/tracks/pinewoodPark';
 import { createCarMotion } from './carMotion';
 import { createCarView, type CarView } from './cars';
-import type { ShadowMode } from './graphics';
+import type { GraphicsProfile } from './graphics';
 import { createDustPuffs, type DustPuffs } from './particles';
 import type { View } from './renderer';
 import { buildWorld, type World } from './world';
@@ -48,15 +48,15 @@ interface Show {
   puffs: DustPuffs;
 }
 
-function buildShow(shadows: ShadowMode): Show {
+function buildShow(graphics: GraphicsProfile): Show {
   const showRace = createShowRace(pinewoodPark);
   const { track, racers } = showRace.race;
-  const world = buildWorld(track, shadows);
+  const world = buildWorld(track, graphics);
   return {
     world,
     showRace,
     views: racers.map(({ car }, lane) =>
-      createCarView(world.scene, car, showRace.paints[lane], shadows, track.floor),
+      createCarView(world.scene, car, showRace.paints[lane], graphics.shadows, track.floor),
     ),
     puffs: createDustPuffs(world.scene),
   };
@@ -105,7 +105,7 @@ export function createTitleScene(): TitleScene {
       }
     },
     render(view, dt, stepShare) {
-      show ??= buildShow(view.graphics.shadows);
+      show ??= buildShow(view.graphics);
       const { world, showRace, views, puffs } = show;
       const { racers } = showRace.race;
       middle.set(0, 0, 0);

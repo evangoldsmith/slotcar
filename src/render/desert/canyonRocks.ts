@@ -1,8 +1,8 @@
 // The desert's big rock: the canyon's buttes and the mesas, the natural
 // arch over the start straight, the outcrop the sweeper's tunnel is bored
 // through, and the ridge the road climbs over at a rock crest. Each is a
-// lumpy, layered surface (rock.ts), not a stack of boxes, and all of it is
-// merged into one mesh.
+// lumpy, layered surface (rock.ts), not a stack of boxes, merged into two
+// meshes.
 
 import * as THREE from 'three';
 import { chunked } from '../chunks';
@@ -386,7 +386,10 @@ function addCrestRidge(batch: RockBatch, track: Track, data: TrackData): void {
   }
 }
 
-/** Adds every big rock of the canyon to the scene as one mesh. */
+/**
+ * Adds every big rock of the canyon to the scene as two meshes: the buttes,
+ * which the table view's camera can pass through, and the rest.
+ */
 export function addCanyonRocks(
   scene: THREE.Scene,
   track: Track,
@@ -394,14 +397,15 @@ export function addCanyonRocks(
   desert: DesertScenery,
   buttes: readonly Butte[],
 ): void {
-  const batch = createRockBatch({
-    layers: [DEEP_ROCK, ...desert.rockColors],
-    cap: desert.rockCap,
-  });
-  for (const butte of buttes) batch.add(butteGeometry(butte));
-  addArch(batch, track, data, desert);
-  addOutcrop(batch, track, data);
-  addCrestRidge(batch, track, data);
-  const mesh = batch.build();
-  if (mesh) scene.add(chunked(mesh, ROCK_CHUNK));
+  const look = { layers: [DEEP_ROCK, ...desert.rockColors], cap: desert.rockCap };
+  const walls = createRockBatch({ ...look, seeThroughInside: true });
+  for (const butte of buttes) walls.add(butteGeometry(butte));
+  const formations = createRockBatch(look);
+  addArch(formations, track, data, desert);
+  addOutcrop(formations, track, data);
+  addCrestRidge(formations, track, data);
+  for (const batch of [walls, formations]) {
+    const mesh = batch.build();
+    if (mesh) scene.add(chunked(mesh, ROCK_CHUNK));
+  }
 }

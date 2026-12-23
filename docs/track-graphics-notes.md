@@ -15,7 +15,7 @@ One frame at the start line with four cars, shadows included:
 | Pinewood Park         | 430 → 658                   | 288k → 699k (1,035k)          | 230 → 449                       | 175k → 457k            |
 | Summit Hill Climb     | 425 → 710                   | 414k → 701k (1,012k)          | 197 → 461                       | 317k → 470k            |
 | Harbor Street Circuit | 256 → 440                   | 347k → 757k (969k)            | 129 → 301                       | 231k → 505k            |
-| Desert Canyon Run     | 140 → 479                   | 329k → 757k (1,183k)          | 82 → 296                        | 197k → 425k            |
+| Desert Canyon Run     | 140 → 487                   | 329k → 757k (1,183k)          | 82 → 299                        | 197k → 425k            |
 | The Living Room       | 334 → 264                   | 231k → 350k (499k)            | 86 → 130                        | 130k → 176k            |
 | Theme Park            | 1,139 → 677                 | 538k → 810k (1,043k)          | 157 → 379                       | 296k → 473k            |
 
@@ -47,3 +47,4 @@ Paths are under `src/render/` unless they say otherwise.
 - **New scenery must ask `site` for room** (`isFree`, `roadDistance`, then `claim`), or it can land on the road.
 - **Keep the start gantry's height.** Follow passes over it and Chase passes under it.
 - **Free scenes with `disposeObject`.** Instanced copies hold buffers of their own, which it also frees.
+- **The table view's camera flies through Desert's canyon walls.** They hide their inside faces (`seeThroughInside`) so the road stays in view. The arch, tunnel rock and ridge are drawn on both sides, because some of their faces point inward.

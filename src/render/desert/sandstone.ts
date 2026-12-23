@@ -70,13 +70,19 @@ export interface SandstoneLook {
   /** One picture of the grain covers this much, units. */
   grain?: number;
   fog?: boolean;
+  /** Hides faces seen from inside, so a camera passing through the rock still sees out. */
+  seeThroughInside?: boolean;
 }
 
 export function sandstone(look: SandstoneLook): THREE.MeshLambertMaterial {
   const { color, relief } = bedPictures(look.layers.map((c) => new THREE.Color(c).getHex()));
   const beds = look.beds ?? 13;
   const grain = look.grain ?? 5.5;
-  const material = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, fog: look.fog ?? true });
+  const material = new THREE.MeshLambertMaterial({
+    side: look.seeThroughInside ? THREE.FrontSide : THREE.DoubleSide,
+    shadowSide: THREE.DoubleSide,
+    fog: look.fog ?? true,
+  });
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
       uBeds: { value: color },

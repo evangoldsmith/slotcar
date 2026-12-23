@@ -367,7 +367,7 @@ html.cup-screens .menu-screen {
 }
 .cup-poster-title {
   position: relative;
-  width: 11.5rem;
+  width: 12.6rem;
   text-align: left;
 }
 .cup-poster-title b {
@@ -755,11 +755,12 @@ html.cup-screens .menu-screen {
   box-sizing: border-box;
   display: flex;
   align-items: center;
+  border: 0.15rem solid transparent;
   border-radius: 0.9rem;
   background: #f0ede3;
 }
 .cup-row.you {
-  border: 0.15rem solid var(--ink);
+  border-color: var(--ink);
   background: #ffe9a8;
 }
 .cup-row-name {
@@ -1189,7 +1190,9 @@ html.cup-screens .menu-screen {
   line-height: 1.15;
 }
 .cup-final-row {
-  min-height: 3.1rem;
+  flex: 1;
+  max-height: 3.9rem;
+  min-height: 2.6rem;
   gap: 0.7rem;
   padding: 0 0.7rem;
 }
@@ -1297,7 +1300,7 @@ html.cup-screens .menu-screen {
 
 @media (max-aspect-ratio: 1 / 1) {
   html.cup-screens {
-    font-size: clamp(16px, min(100vw / 19.5, 100dvh / 40), 32px);
+    font-size: clamp(15px, min(100vw / 19.5, 100dvh / 42), 32px);
   }
   .cup-screen {
     padding: calc(env(safe-area-inset-top) + 0.9rem) calc(env(safe-area-inset-right) + 0.9rem)
@@ -1306,7 +1309,8 @@ html.cup-screens .menu-screen {
   .cup-head {
     gap: 0.5rem;
   }
-  .cup-head .cup-chip {
+  .cup-head .cup-chip,
+  .cup-car .cup-head .coin-badge {
     display: none;
   }
   .cup-screen .round-btn {
@@ -1396,7 +1400,7 @@ html.cup-screens .menu-screen {
   }
   .cup-select .cup-note {
     text-align: center;
-    font-size: 0.8rem;
+    font-size: 0.74rem;
     padding: 0.4rem;
   }
 
@@ -1440,14 +1444,14 @@ html.cup-screens .menu-screen {
   .cup-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 1rem 0.8rem;
-    margin: 1.2rem 0;
+    gap: 0.9rem 0.8rem;
+    margin: 1rem 0 0.9rem;
   }
   .cup-driver {
-    height: 11.6rem;
+    height: 10.2rem;
   }
   .cup-driver-top {
-    height: 5.2rem;
+    height: 4.8rem;
   }
   .cup-driver-top .cup-car-picture {
     bottom: 0.25rem;
@@ -1484,18 +1488,26 @@ html.cup-screens .menu-screen {
     font-size: 0.75rem;
   }
   .cup-route {
+    align-items: flex-start;
+    gap: 0.5rem;
+    margin: 0 0 0.9rem;
+    padding: 0.5rem 0.6rem;
+  }
+  .cup-leg {
     flex-direction: column;
     align-items: stretch;
-    gap: 0.4rem;
-    margin: 0 0 1.1rem;
-    padding: 0.6rem 0.7rem;
+    gap: 0.25rem;
+    text-align: center;
+  }
+  .cup-leg b {
+    font-size: 0.75rem;
   }
   .cup-route .cup-icon {
     display: none;
   }
   .cup-leg .cup-thumb {
-    width: 4rem;
-    height: 2.5rem;
+    width: 100%;
+    height: 3rem;
   }
   .cup-pays {
     justify-content: space-between;
@@ -1539,14 +1551,14 @@ html.cup-screens .menu-screen {
     gap: 0.6rem;
   }
   .cup-race-hero {
-    height: 10.4rem;
+    height: 9.4rem;
   }
   .cup-race-hero .cup-shout {
     font-size: 5.8rem;
   }
   .cup-race-hero .cup-car-picture {
-    width: 11.4rem;
-    margin-left: -5.7rem;
+    width: 11rem;
+    margin-left: -5.5rem;
   }
   .cup-race-gain {
     right: 0;
@@ -1720,8 +1732,8 @@ html.cup-screens .menu-screen {
     text-align: center;
   }
   .cup-big-trophy {
-    width: 4.4rem;
-    height: 4.4rem;
+    width: 3.4rem;
+    height: 3.4rem;
   }
   .cup-podium {
     margin: 0.5rem 0 0;
@@ -1744,13 +1756,13 @@ html.cup-screens .menu-screen {
     font-size: 1.4rem;
   }
   .step-1 .cup-step-block {
-    height: 5.4rem;
+    height: 4.8rem;
   }
   .step-2 .cup-step-block {
-    height: 4.4rem;
+    height: 3.9rem;
   }
   .step-3 .cup-step-block {
-    height: 3.6rem;
+    height: 3.1rem;
   }
   .cup-end-right {
     flex: 1;
@@ -1787,14 +1799,218 @@ html.cup-screens .menu-screen {
     font-size: 1.1rem;
   }
   .cup-reward {
-    padding: 0.4rem 0.5rem;
-    font-size: 0.8rem;
+    padding: 0.35rem 0.5rem;
+    gap: 0.35rem;
+    font-size: 0.78rem;
   }
   .cup-end-buttons {
     margin-top: auto;
   }
   .cup-end-buttons .cup-cta {
     font-size: 1.05rem;
+  }
+}
+
+/* A phone held sideways: the desktop layout, packed into fewer lines. */
+@media (min-aspect-ratio: 1 / 1) and (max-height: 500px) {
+  html.cup-screens {
+    font-size: clamp(12.5px, min(100vw / 64, 100dvh / 30), 28px);
+  }
+  .cup-screen {
+    padding-top: calc(env(safe-area-inset-top) + 0.8rem);
+    padding-bottom: calc(env(safe-area-inset-bottom) + 0.9rem);
+  }
+  .cup-screen > .cup-classes {
+    position: absolute;
+    top: calc(env(safe-area-inset-top) + 0.6rem);
+    left: 50%;
+    width: 24rem;
+    margin: 0;
+    transform: translateX(-50%);
+  }
+  .cup-class-tab {
+    min-height: 2.2rem;
+  }
+  .cup-posters {
+    align-self: stretch;
+    justify-content: center;
+    margin: 1.4rem 0 1rem;
+  }
+  .cup-poster {
+    flex: 0 1 25rem;
+    height: 17.6rem;
+  }
+  .cup-poster-top {
+    height: 7rem;
+  }
+  .cup-poster .cup-emblem {
+    width: 5.4rem;
+    height: 5.4rem;
+  }
+  .cup-poster-title {
+    flex: 0 1 12.6rem;
+  }
+  .cup-poster-title b {
+    font-size: 1.8rem;
+  }
+  .cup-stage-row .round-btn {
+    width: 2.6rem;
+    height: 2.6rem;
+  }
+  .cup-car-panel {
+    padding: 0.7rem 1rem 0.9rem;
+    gap: 0.35rem;
+  }
+  .cup-car-panel h3 {
+    font-size: 1.4rem;
+  }
+  .cup-strip {
+    margin-top: 0.8rem;
+  }
+  .cup-strip-car {
+    height: 4.2rem;
+  }
+  .cup-strip-car .cup-car-picture {
+    height: 2.1rem;
+  }
+  .cup-grid {
+    margin: 1rem 0 1.1rem;
+  }
+  .cup-driver {
+    height: 12.9rem;
+  }
+  .cup-driver-top {
+    height: 6rem;
+  }
+  .cup-driver-top .cup-car-picture {
+    bottom: 0.3rem;
+    width: 9.4rem;
+    margin-left: -4.7rem;
+  }
+  .cup-driver-text {
+    padding: 0.5rem 0.6rem;
+  }
+  .cup-stars {
+    letter-spacing: 0;
+  }
+  .cup-route {
+    margin-bottom: 1rem;
+    padding: 0.5rem 0.8rem;
+  }
+  .cup-leg .cup-thumb {
+    width: 3.6rem;
+    height: 2.4rem;
+  }
+  .cup-view {
+    margin-top: 1rem;
+  }
+  .cup-race-you {
+    width: 21rem;
+    gap: 0.6rem;
+  }
+  .cup-race-hero {
+    height: 11.4rem;
+  }
+  .cup-race-hero .cup-shout {
+    font-size: 6.6rem;
+  }
+  .cup-race-hero .cup-car-picture {
+    width: 13rem;
+    margin-left: -6.5rem;
+  }
+  .cup-race-gain {
+    top: 0.3rem;
+  }
+  .cup-tile b {
+    font-size: 1.2rem;
+  }
+  .cup-order {
+    padding: 0.6rem 0.8rem 0.8rem;
+    gap: 0.35rem;
+  }
+  .cup-result .cup-car-picture {
+    width: 4.2rem;
+  }
+  .cup-table-panel {
+    --row-step: 3.8rem;
+    padding: 0.7rem 0.9rem;
+  }
+  .cup-table-head .cup-emblem {
+    width: 2.3rem;
+    height: 2.3rem;
+  }
+  .cup-table-labels {
+    padding-top: 0.3rem;
+  }
+  .cup-standing .cup-car-picture {
+    width: 4rem;
+  }
+  .cup-next-side {
+    width: 16rem;
+  }
+  .cup-next-text {
+    padding: 0.6rem 0.8rem;
+  }
+  .cup-end-left .cup-shout {
+    margin-top: 0;
+    font-size: 3.4rem;
+  }
+  .cup-big-trophy {
+    width: 3.4rem;
+    height: 3.4rem;
+  }
+  .cup-step {
+    flex: 0 1 8.4rem;
+    width: auto;
+    min-width: 0;
+  }
+  .cup-step .cup-car-picture {
+    width: 7.4rem;
+  }
+  .cup-step-block {
+    padding-top: 0.4rem;
+  }
+  .cup-step-block b {
+    font-size: 1.7rem;
+  }
+  .cup-podium {
+    margin-bottom: calc(-0.9rem - env(safe-area-inset-bottom));
+  }
+  .step-1 .cup-step-block {
+    height: 6.6rem;
+  }
+  .step-2 .cup-step-block {
+    height: 5.4rem;
+  }
+  .step-3 .cup-step-block {
+    height: 4.3rem;
+  }
+  .cup-end-right {
+    margin-top: 0.7rem;
+    gap: 0.9rem;
+  }
+  .cup-final {
+    padding: 0.6rem 0.8rem;
+    gap: 0.3rem;
+  }
+  .cup-final-row {
+    min-height: 2.2rem;
+  }
+}
+
+/* Small windows may still need to scroll; the button to go on stays in reach. */
+@media (max-height: 740px) {
+  .cup-screen .cup-foot,
+  .cup-screen .cup-end-buttons {
+    position: sticky;
+    bottom: calc(env(safe-area-inset-bottom) + 0.6rem);
+    z-index: 2;
+  }
+}
+@media (max-aspect-ratio: 1 / 1) and (max-height: 740px) {
+  .cup-select .cup-note,
+  .cup-big-trophy {
+    display: none;
   }
 }
 

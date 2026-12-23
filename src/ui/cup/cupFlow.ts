@@ -22,7 +22,7 @@ import type { UiSoundName } from '../../audio/uiSounds';
 import type { GroupEntry } from '../../modes/fourCar';
 import type { CupReward, Progress } from '../../progress/progress';
 import type { Pick } from '../menus';
-import { cupBackdrop } from './cupArt';
+import { cupBackdrop, surname } from './cupArt';
 import { buildCupCar, carsForClass } from './cupCar';
 import { buildCupDrivers } from './cupDrivers';
 import { buildCupEnd } from './cupEnd';
@@ -81,9 +81,6 @@ export interface CupFlow {
 const FINISH_PAUSE_MS = 2000;
 /** A fresh seed per cup. Math.random is fine here: the sim only sees the seed. */
 const newSeed = () => Math.floor(Math.random() * 2 ** 32);
-
-/** The last word of the name, for the small in-race list. */
-const surname = (name: string) => name.split(' ').pop() ?? name;
 
 export function createCupFlow(deps: CupFlowDeps): CupFlow {
   const { progress, cars } = deps;
@@ -186,7 +183,7 @@ export function createCupFlow(deps: CupFlowDeps): CupFlow {
     const track = findTrack(run.tracks[run.results.length]);
     const you = run.drivers[PLAYER];
     const entries = run.drivers.map((driver): GroupEntry => ({
-      name: surname(driver.name),
+      name: surname(driver),
       paint: driver.paint,
       car: rivalCarOn(driver, run.classId, track.id),
       driver: driver.isPlayer

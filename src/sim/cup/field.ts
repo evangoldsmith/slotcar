@@ -25,6 +25,8 @@ const RIVAL_COLORS = [
   '#f4f1ea',
   '#9aa3ad',
 ];
+/** Colors closer than this look alike from afar, so no rival gets one so close to the player's. */
+const ALIKE_COLORS = 100;
 /** Race numbers rivals are given, 2 to 99 (the player keeps their own). */
 const LOWEST_NUMBER = 2;
 const HIGHEST_NUMBER = 99;
@@ -61,6 +63,12 @@ function shuffled<T>(rng: Rng, list: readonly T[]): T[] {
     [out[i], out[j]] = [out[j], out[i]];
   }
   return out;
+}
+
+/** How far apart two #rrggbb colors are, 0 to about 440. */
+function colorDistance(one: string, two: string): number {
+  const channel = (color: string, i: number) => parseInt(color.slice(1 + i * 2, 3 + i * 2), 16);
+  return Math.hypot(...[0, 1, 2].map((i) => channel(one, i) - channel(two, i)));
 }
 
 const clampStat = (value: number) => Math.min(STAT_MAX, Math.max(STAT_MIN, value));
@@ -107,8 +115,9 @@ export function createField(
 ): CupDriver[] {
   const rng = createRng(deriveSeed(seed, FIELD_STREAM));
   const names = shuffled(rng, config.rivals);
-  // No rival is painted like the player.
-  const colors = shuffled(rng, RIVAL_COLORS).filter((color) => color !== player.paint.body);
+  const colors = shuffled(rng, RIVAL_COLORS).filter(
+    (color) => colorDistance(color, player.paint.body) > ALIKE_COLORS,
+  );
   const pace = findClass(classId).paceCar;
   const usedNumbers = new Set([player.paint.number]);
   const you: CupDriver = {

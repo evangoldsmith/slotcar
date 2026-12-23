@@ -41,7 +41,7 @@ function whatItTakes({ safePlace, bestPossible }: LastRaceStakes, run: CupRun): 
       ? 'The cup is out of reach, so race for pride.'
       : `The cup is out of reach, but ${formatPlace(bestPossible)} is still on.`;
   }
-  if (safePlace === null) return 'Win this one and hope for a slip-up.';
+  if (safePlace === null) return 'Win this one and hope the others slip up.';
   if (safePlace === run.drivers.length) return 'The cup is already yours!';
   if (safePlace === 1) return 'Win this one and the cup is yours.';
   return `Finish ${formatPlace(safePlace)} or better and the cup is yours.`;

@@ -197,7 +197,7 @@ Every race is two cars, one per lane, over several laps, as in real slot racing.
 
 | Mode | What happens | Rewards |
 | --- | --- | --- |
-| Cup | An eight-driver knockout over three of the cup's tracks, at class B, A or S (see Cups). | Coins by place; winning opens the next cup level and the cup's tracks |
+| Cup | Three four-car races against the same three rivals, one on each of the cup's tracks, at class B, A or S. Most points wins (see Cups). | Coins by place; winning opens the next cup level and the cup's tracks |
 | Quick race | One race: pick track, car, lane, rival, laps (3 / 5 / 10) and difficulty | Coins |
 | Time trial | Solo laps against your ghost, with bronze / silver / gold target times per track | Coins for each new medal |
 | Test track | Free driving at the Proving Ground (see Test track) | None |
@@ -206,10 +206,11 @@ Every race is two cars, one per lane, over several laps, as in real slot racing.
 **Cups**
 
 - Two cups of three tracks each: the **Pinecone Cup** (Pinewood Park, Summit Hill Climb, Harbor Street Circuit) and the **Carousel Cup** (Desert Canyon Run, The Living Room, Theme Park). Each runs at class B, A and S; the player enters with an owned car of that class.
-- A field of eight. The player is always seed 5; the seven rivals are named after racing legends (Max Firstappen, Ayrton Sennett and friends), seeded with one to five stars of skill, and drive their class's pace car for that track with a small build tweak (short gears, grip tyres and so on).
-- Quarter-final, semi-final and final, one on each of the cup's tracks, 3 laps each. Each round is two-car races; the other matches are simulated headless with the same physics. Lose a race and the cup ends, with a one-click retry and a fresh draw.
-- **Catch-up (your cup races only):** the rival's pace follows the gap. Within 1 s nothing changes. Beyond that the rival eases off by 4% of its pace per extra second (at most 6%) when you are behind, or speeds up the same way (at most 4%) when you are ahead, blending in at 5% per second. Measured with `npm run catchup`: one off at equal pace costs about 2.8 s without catch-up and about 1.5 s with it. All `CATCH_UP_*` values are in `src/sim/tuning.ts`. AI-vs-AI cup matches don't use it.
-- Places: winner 1st, beaten finalist 2nd, beaten semi-finalists 3rd–4th, beaten quarter-finalists 5th–8th. Ties inside a round go to the better best lap. Points 10 / 7 / 5 / 5 / 2 / 2 / 2 / 2.
+- Four drivers: the player, always in lane 1, and three rivals drawn for the cup and kept for all three races. Rivals are named after racing legends (Max Firstappen, Ayrton Sennett and friends), have 5, 4 and 2 stars of skill, and drive a car of the cup's class with a small build tweak (short gears, grip tyres and so on). No rival is painted close to the player's color.
+- Three races of 3 laps, one on each of the cup's tracks. Nobody is knocked out. Each race pays 10 / 6 / 3 / 1 points for 1st to 4th.
+- **Catch-up (your cup races only):** each rival's pace follows its own gap to you. Within 1 s nothing changes. Beyond that a rival eases off by 4% of its pace per extra second (at most 6%) when you are behind, or speeds up the same way (at most 4%) when you are ahead, blending in at 5% per second. Measured with `npm run catchup`: one off at equal pace leaves you about 3.6 s behind the best rival without catch-up and about 1.6 s with it. All `CATCH_UP_*` values are in `src/sim/tuning.ts`.
+- Most points after three races wins the cup. A tie goes to whoever finished higher in the last race. The top three stand on the podium and get gold, silver and bronze trophies.
+- After a race the player sees that race's result first: place, points, race time, best lap and the finishing order. After a few seconds it turns to the cup standings, which lead on to the next track. Both can be opened from the tabs at the top.
 - Coins by place (1600 for a win down to 300), times 1.5 at class A and 2 at class S.
 - Unlocks come only from winning: a win opens the next class of the same cup, Pinecone B opens Carousel B, and a win opens any of the cup's tracks not yet open in quick race and time trial.
 - Cup data lives in `data/cups.json`; logic in `src/sim/cup/` and `src/progress/cupRules.ts`.
@@ -228,8 +229,8 @@ Every race is two cars, one per lane, over several laps, as in real slot racing.
   - **Aggressive** plans corners at 98% of grip and pushes 8% of corners. About 1.5% quicker over a lap than balanced; it flies off in about half of 3-lap races.
   - A pushed corner is aimed at 101–106% of the full safe speed whatever the rival's skill, so pushing is a real risk for slow and fast rivals alike.
   - Head to head at equal skill, aggressive beats balanced about 50–60% of the time, and balanced beats steady about 70%.
-  - Cup rivals have a fixed personality in `data/cups.json`, shown as a tag on the draw and matchup screens. A quick-race rival rolls one per race: steady or balanced on easy, any of the three on normal. Hard is the expert driver.
-- No rubber-banding: times stay honest, so a ghost or leaderboard means something.
+  - Cup rivals have a fixed personality in `data/cups.json`, shown as a tag on the drivers screen. A quick-race rival rolls one per race: steady or balanced on easy, any of the three on normal. Hard is the expert driver.
+- No rubber-banding outside cups: times stay honest, so a ghost or leaderboard means something.
 
 ## Controls, camera, HUD and menus
 

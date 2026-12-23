@@ -10,16 +10,14 @@ import { disposeObject } from './dispose';
 import { addSunlight } from './environments/lighting';
 import { applyShadowMode } from './shadows';
 
-/** Picture size, pixels: sharp at the largest size the cup screens show it. */
-const WIDTH = 640;
-const HEIGHT = 340;
+/** Size drawn at, pixels, before the empty edges are cut off: sharp at the cup screens' largest. */
+const WIDTH = 1000;
+const HEIGHT = 560;
 /** Smooths the edges. */
 const SAMPLES = 4;
 const FOV = 24;
-/** Where the camera stands, seen from the car; the distance is set to fit the car. */
-const VIEW_DIRECTION = new THREE.Vector3(-0.62, 0.42, 0.9).normalize();
-/** Room left around the car, as a share of the picture. */
-const MARGIN = 1.03;
+/** Where the camera stands, seen from the car; the distance is set to fit it. */
+const VIEW_DIRECTION = new THREE.Vector3(1, 0.4, 0.72).normalize();
 
 export type CarPortrait = (car: CarDefinition, paint: CarPaint, build?: Build) => string;
 
@@ -42,24 +40,40 @@ function frameBox(camera: THREE.PerspectiveCamera, box: THREE.Box3): void {
     const seen = corner.applyMatrix4(toCamera);
     return Math.max(Math.abs(seen.x) / tanX, Math.abs(seen.y) / tanY) + seen.z;
   });
-  camera.position.addScaledVector(VIEW_DIRECTION, Math.max(...back) * MARGIN);
+  camera.position.addScaledVector(VIEW_DIRECTION, Math.max(...back));
   camera.updateMatrixWorld();
+}
+
+/** The rows and columns that hold anything, so the picture ends where the car does. */
+function carBounds(pixels: Uint8Array) {
+  const bounds = { left: WIDTH, right: -1, top: HEIGHT, bottom: -1 };
+  for (let y = 0; y < HEIGHT; y++) {
+    for (let x = 0; x < WIDTH; x++) {
+      if (pixels[((HEIGHT - 1 - y) * WIDTH + x) * 4 + 3] === 0) continue;
+      bounds.left = Math.min(bounds.left, x);
+      bounds.right = Math.max(bounds.right, x);
+      bounds.top = Math.min(bounds.top, y);
+      bounds.bottom = Math.max(bounds.bottom, y);
+    }
+  }
+  return bounds;
 }
 
 /** Copies the target's pixels, stored bottom row first and premultiplied, into an image. */
 function toPicture(renderer: THREE.WebGLRenderer, target: THREE.WebGLRenderTarget): string {
   const pixels = new Uint8Array(WIDTH * HEIGHT * 4);
   renderer.readRenderTargetPixels(target, 0, 0, WIDTH, HEIGHT, pixels);
+  const { left, right, top, bottom } = carBounds(pixels);
   const canvas = document.createElement('canvas');
-  canvas.width = WIDTH;
-  canvas.height = HEIGHT;
   const context = canvas.getContext('2d');
-  if (!context) return '';
-  const image = context.createImageData(WIDTH, HEIGHT);
-  for (let y = 0; y < HEIGHT; y++) {
-    for (let x = 0; x < WIDTH; x++) {
-      const from = ((HEIGHT - 1 - y) * WIDTH + x) * 4;
-      const to = (y * WIDTH + x) * 4;
+  if (!context || right < left) return '';
+  canvas.width = right - left + 1;
+  canvas.height = bottom - top + 1;
+  const image = context.createImageData(canvas.width, canvas.height);
+  for (let y = 0; y < canvas.height; y++) {
+    for (let x = 0; x < canvas.width; x++) {
+      const from = ((HEIGHT - 1 - y - top) * WIDTH + x + left) * 4;
+      const to = (y * canvas.width + x) * 4;
       const alpha = pixels[from + 3] / 255;
       for (let c = 0; c < 3; c++) image.data[to + c] = alpha > 0 ? pixels[from + c] / alpha : 0;
       image.data[to + 3] = pixels[from + 3];

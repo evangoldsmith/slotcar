@@ -116,13 +116,15 @@ Raise a grip share to make that style faster. Raise a push chance to make it fly
 | --- | --- | --- |
 | `cupSkill` `low`, `high` | each track | The skill range for cup rivals on that track. |
 | `starSkill` | `data/cups.json` | Where each star level sits in that range, from 1 to 5 stars. 0 is `low`, 1 is `high`; 5 stars is 1.1, just past `high`. |
-| `seedStars` | `data/cups.json` | How many stars each of the seven rivals gets. |
+| `rivalStars` | `data/cups.json` | How many stars each of the three rivals gets, best first. |
+| `points` | `data/cups.json` | Points for 1st to 4th in each race. |
+| `coins` | `data/cups.json` | Coins for 1st to 4th in the cup, before the class multiplier (`classCoinScale`). |
 
-To make cups easier overall, lower `cupSkill` on every track with `--calibrate-cup`. To make only the top rivals easier, lower the last numbers of `starSkill`.
+To make cups easier overall, lower `cupSkill` on every track with `--calibrate-cup`. To make only one rival easier, lower its number in `rivalStars`.
 
 ### Cup catch-up
 
-In cups, a rival's pace follows the gap to you. In `tuning.ts`:
+In cups, each rival's pace follows its own gap to you. In `tuning.ts`:
 
 | Value | Now | What it does |
 | --- | --- | --- |
@@ -224,15 +226,18 @@ git checkout data/tracks
 
 ### `npm run catchup`
 
-Shows what cup catch-up does. A robot player drives a bit slower or faster than the rival, with catch-up off and on. Changes nothing.
+Shows what cup catch-up does. A robot player drives four-car cup races a bit slower or faster than the best rival, with catch-up off and on. Changes nothing.
 
 ```
- player pace  offs  win% off   win% on   gap off    gap on  rival offs off/on
-         95%     0        0%        0%     5.72s     2.91s        0.11 / 0.11
-        105%     1       50%       67%    -0.66s    -0.62s        0.11 / 0.11
+ player pace  offs          wins        points       gap to best    rival offs
+         95%     0       0% / 0%     1.9 / 1.8     5.77s / 3.01s   0.03 / 0.03
+        105%     1     39% / 44%     6.8 / 7.2    0.19s / -0.10s   0.03 / 0.00
 ```
 
-- **Gap:** seconds you finish behind the rival. Negative means ahead.
+Each pair is catch-up off, then on.
+
+- **Points:** average cup points per race.
+- **Gap to best:** seconds you finish behind the best rival. Negative means ahead.
 - **Good:** gaps shrink, a clearly slower player still loses, a clearly faster one still wins, and rival offs hardly change.
 - **Rival offs much higher with it on?** Catch-up is pushing rivals too hard. Lower `CATCH_UP_MAX_FASTER`.
 

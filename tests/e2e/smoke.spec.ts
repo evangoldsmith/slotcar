@@ -6,8 +6,8 @@
 // two-player race splits the throttle between W and the arrow keys, settings
 // survive a reload, the garage opens, recolors a car and starts a test drive
 // against your ghost, a time trial runs on one centre slot, saved coins
-// buy a car and locked tracks stay locked, and a cup's quarter-final is
-// raced from the draw to the bracket or the knocked-out screen.
+// buy a car and locked tracks stay locked, and a cup's first race is
+// run from the drivers screen to the points table.
 
 import { expect, test, type Page } from '@playwright/test';
 
@@ -595,7 +595,7 @@ test('text on screen cannot be selected by a long press or drag', async ({ page 
   expect(await page.evaluate(() => document.getSelection()?.toString() ?? '')).toBe('');
 });
 
-test('a cup is entered from the title, its quarter-final raced and the cup moves on', async ({
+test('a cup is entered from the title, its first race run and the points shown', async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -606,12 +606,11 @@ test('a cup is entered from the title, its quarter-final raced and the cup moves
   await page.goto('/?track=demo-circuit&laps=1');
   await page.getByRole('button', { name: /^Cups/ }).click();
   // Only Pinecone Cup class B is open to a new player in the class B starter.
-  await expect(page.getByRole('button', { name: /Carousel Cup, class B/ })).toHaveCount(0);
-  await page.getByRole('button', { name: /Pinecone Cup, class B/ }).click();
-  await expect(page.locator('.cup-driver')).toHaveCount(8);
-  await page.getByRole('button', { name: 'Race the quarter-final' }).click();
-  await expect(page.locator('.cup-shout')).toHaveText('Quarter-final');
-  await page.getByRole('button', { name: 'Race' }).click();
+  await expect(page.locator('.cup-poster.carousel')).toContainText('to open');
+  await page.getByRole('button', { name: 'Choose your car' }).click();
+  await page.getByRole('button', { name: 'Meet the drivers' }).click();
+  await expect(page.locator('.cup-driver')).toHaveCount(4);
+  await page.getByRole('button', { name: 'Start race 1' }).click();
   await expect(page.locator('#menu')).toBeHidden();
   // A cup race has to be raced to the end.
   await expect(page.locator('#bReset')).toBeHidden();
@@ -625,10 +624,11 @@ test('a cup is entered from the title, its quarter-final raced and the cup moves
     await page.waitForTimeout(200);
   }
   await expect(menu).toBeVisible({ timeout: 20_000 });
-  // Through to the semis, or out with a place and a retry.
-  await expect(page.getByRole('button', { name: /Race the semi-final|Retry cup/ })).toBeVisible({
-    timeout: 20_000,
-  });
+  // First this race's result, then the points table, then on to race two.
+  await expect(page.locator('.cup-result')).toHaveCount(4);
+  await page.getByRole('button', { name: 'Cup standings' }).click();
+  await expect(page.locator('.cup-standing')).toHaveCount(4);
+  await expect(page.getByRole('button', { name: 'Next race' })).toBeVisible();
   await expect(page.locator('#results')).toBeHidden();
   expect(errors).toEqual([]);
 });

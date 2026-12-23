@@ -16,6 +16,7 @@ import {
   cupEmblem,
   placeDisc,
   placeTrophy,
+  surname,
 } from './cupArt';
 import { cupScreen, mainButton, sideButton } from './cupScreen';
 import { cupEndLine } from './cupWords';
@@ -113,7 +114,7 @@ export function buildCupEnd(context: CupEndContext): HTMLElement {
         box(
           `cup-step-block place-${place}`,
           element('b', '', String(place)),
-          element('span', '', run.drivers[driver].name),
+          element('span', '', surname(run.drivers[driver])),
         ),
       );
     }),

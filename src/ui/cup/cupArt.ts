@@ -123,6 +123,9 @@ const SHORT_TRACK_NAMES: Record<string, string> = {
 export const trackName = (trackId: string) => findTrack(trackId).name;
 export const shortTrackName = (trackId: string) => SHORT_TRACK_NAMES[trackId] ?? trackName(trackId);
 
+/** The last word of the driver's name, where the whole one doesn't fit. */
+export const surname = (driver: CupDriver) => driver.name.split(' ').pop() ?? driver.name;
+
 /** A car's picture (see render/carPortrait.ts). */
 export function carPicture(url: string, className: string, name = ''): HTMLImageElement {
   const img = element('img', className);

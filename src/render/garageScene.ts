@@ -14,6 +14,8 @@ const BACKDROP_COLOR = 0x3b3440;
 const PLATFORM_COLOR = 0xe9e3d6;
 const PLATFORM_RIM_COLOR = 0xff5a4e;
 const PLATFORM_RADIUS = 2.4;
+/** Against a cup's picture the turntable is this much smaller, and drawn closer. */
+const CUP_PLATFORM_SCALE = 0.8;
 /** Turntable speed, radians per second. */
 const SPIN_RATE = 0.5;
 /** After a drag, how long before the table turns on its own again, seconds. */
@@ -64,12 +66,15 @@ export function createGarageScene(): GarageScene {
     flatMaterial(PLATFORM_RIM_COLOR),
   );
   rim.position.y = -0.16;
-  table.add(top, rim);
+  const platform = new THREE.Group();
+  platform.add(top, rim);
+  table.add(platform);
   scene.add(table);
 
   const plainWall = new THREE.Color(BACKDROP_COLOR);
   const pictures = new Map<string, THREE.Texture>();
   let picture: THREE.Texture | null = null;
+  let platformScale = 1;
   scene.background = plainWall;
 
   /** Fits the picture to the window like CSS "cover": filled, centered and cropped. */
@@ -102,6 +107,8 @@ export function createGarageScene(): GarageScene {
       picture = url === null ? null : (pictures.get(url) ?? new THREE.TextureLoader().load(url));
       if (url && picture) pictures.set(url, picture);
       scene.background = picture ?? plainWall;
+      platformScale = picture ? CUP_PLATFORM_SCALE : 1;
+      platform.scale.set(platformScale, 1, platformScale);
     },
     turnBy(radians) {
       table.rotation.y += radians;
@@ -121,7 +128,7 @@ export function createGarageScene(): GarageScene {
       // Zoom to fit the free area: the stage is about two thirds of a
       // turntable wide, so the rim can tuck under the panels beside it.
       const share = Math.min(freeArea.width / width, freeArea.height / height);
-      camera.zoom = THREE.MathUtils.clamp(share * STAGE_ZOOM, 0.45, 1);
+      camera.zoom = THREE.MathUtils.clamp((share * STAGE_ZOOM) / platformScale, 0.45, 1);
       camera.updateProjectionMatrix();
       renderer.render(scene, camera);
     },

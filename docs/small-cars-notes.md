@@ -5,27 +5,14 @@
 Cars on the track are half the size of their models, in every mode (`CAR_SCALE` in `src/sim/tuning.ts`). The slots, the cameras and the box a tumbling car lands on match. The garage still shows cars at full size.
 
 - **Lanes did not move.** Two slots 1.2 units from the center already split the 4.8-wide road evenly, so the racing lines are unchanged. Time trials keep their single center slot.
-- **Speeds came down.** Small cars look faster at the same speed, so everything now runs at 0.8 pace. See "How to tune the speed".
+- **Speeds came down.** Small cars look faster at the same speed, so everything now runs at 0.8 pace. See "Speed".
 - **Cameras.** Chase and table view are the four-car prototype's. Follow is nearer and lower than the prototype's: about a third of the way to chase. All in `src/render/camera.ts`.
 
 Scenery hides the car from each camera no more often than before the change. The table view improved most: on The Living Room the car was hidden at 42% of spots around the lap and is now hidden at 15%.
 
-## How to tune the speed
+## Speed
 
-All of it is in `src/sim/tuning.ts`. Change a value, save, and `npm run dev` reloads.
-
-| To change | Edit | Now |
-| --- | --- | --- |
-| How fast every car is | `PACE` (1 = the old speed) | 0.8 |
-| How much faster the fast cars are | `TOP_SPEED_PER_POINT` | 1.1 × `PACE` |
-| How much harder they launch | `LAUNCH_ACCELERATION_PER_POINT` | 2.4 × `PACE`² |
-| How much better they corner | `GRIP_PER_POINT` | 0.42 × `PACE`² |
-
-- `PACE` works like slow motion: speeds are multiplied by it, and accelerations, grip and gravity by its square. Corners need the same braking, and medals, rivals, the mph readout and the engine sound follow.
-- Change the three `PER_POINT` values together, or one stat becomes the only one worth buying. `npm run balance` shows what each is worth (now about 5% of a lap from stat 1 to 10; it was 8 to 9%).
-- After a `PER_POINT` change, check the garage cars' classes at the end of `npm run balance`. The class limits are in `data/classes.json`.
-- `npm run difficulty` shows how far each rival is off the ideal lap.
-- `npx vitest run -u` updates most of the pinned lap times; a few are written into the tests by hand.
+Everything runs at 0.8 of the old pace, and the gap between slow and fast cars is smaller. How to change it: [tuning-guide.md](tuning-guide.md).
 
 | Car | Top speed before, units/s | Now |
 | --- | --- | --- |

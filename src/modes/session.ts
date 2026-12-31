@@ -14,7 +14,13 @@ import { createRace, type Race, type RaceEvent } from '../sim/race';
 import type { RacerId } from '../sim/timing';
 import type { Difficulty, Personality } from '../sim/ai';
 import { AI_EASY_MISTAKES_PER_LAP } from '../sim/tuning';
-import type { CarDefinition, CarPaint } from '../sim/carStats';
+import {
+  refreshPhysics,
+  withCurrentPhysics,
+  type CarDefinition,
+  type CarPaint,
+} from '../sim/carStats';
+import { isCustomDriving } from '../sim/driving';
 import type { TrackDefinition } from '../sim/track';
 import { carInTunnel } from '../sim/tunnel';
 import * as THREE from 'three';
@@ -27,6 +33,7 @@ import { buildWorld } from '../render/world';
 import type { Hud } from '../ui/hud';
 import type { Intro, IntroKind } from '../ui/intro';
 import type { DuoHud } from '../ui/duoHud';
+import { duelField } from '../ui/raceField';
 import type { RaceRewardSummary, Results } from '../ui/results';
 import type { Medal } from '../progress/progression';
 import type { StartLightsView } from '../ui/startLights';
@@ -111,6 +118,8 @@ export interface Session {
   frame(dt: number, held: Throttles, stepShare: number, paused?: boolean): void;
   /** Starts over on the grid, with the intro card up. */
   restart(): void;
+  /** The debug tools changed the driving values: the cars take them on at once. */
+  drivingChanged(): void;
   /** Switches camera (split screen and table view in two-player) and returns its name. */
   cycleCamera(): string;
   /** Jumps the camera to its target, e.g. after a resize. */
@@ -149,12 +158,17 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
           rivalMistakesPerLap: difficulty === 'easy' ? AI_EASY_MISTAKES_PER_LAP : 0,
         };
   };
+  // Copies, so the debug tools can change how they drive mid-race.
+  const playerCar = withCurrentPhysics(setup.player.car);
+  const rivalCar = setup.rival && withCurrentPhysics(setup.rival.car);
+  /** False once the cars have driven by debug values: such a race pays and records nothing. */
+  let countsForReal = !isCustomDriving();
   const newRace = (): Race =>
     createRace({
       seed: newSeed(),
       track: setup.track,
-      playerCar: setup.player.car,
-      rivalCar: setup.rival?.car ?? null,
+      playerCar,
+      rivalCar,
       start: racing ? 'lights' : 'firstPress',
       laps: racing ? (setup.laps ?? setup.track.laps) : null,
       playerLane: racing ? (setup.lane ?? 0) : 0,
@@ -209,7 +223,7 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
         : 'testDrive';
   document.body.classList.toggle('mode-test', setup.kind === 'testDrive');
   document.body.classList.remove('mode-cup');
-  hud.setCameraName(cameraRig.name);
+  hud.setCameraName(split ? 'Split screen' : cameraRig.name);
   duoHud.show(
     twoPlayer && setup.rival
       ? {
@@ -230,6 +244,9 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
         player: 'You · ' + setup.player.car.name,
         rival: 'Rival · ' + (setup.rival?.car.name ?? ''),
       };
+  /** The AI rival as the HUD shows it. */
+  const rivalLabel =
+    racing && setup.rival ? { name: 'Rival', color: setup.rival.paint.body } : null;
   /** Toasts name the player in two-player races. */
   const toastFor = (car: string, text: string) =>
     twoPlayer ? (car === 'player' ? 'P1 ' : 'P2 ') + text : text;
@@ -250,7 +267,8 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
         if (isHuman(event.car)) hud.showToast(toastFor(event.car, 'Back on!'), true);
         break;
       case 'lapComplete': {
-        const medal = trial && event.car === 'player' ? trial.lap(event.lapTime) : null;
+        const medal =
+          trial && countsForReal && event.car === 'player' ? trial.lap(event.lapTime) : null;
         if (medal) {
           hud.showToast(medal.toast);
           sound.ui(medal.medal);
@@ -284,7 +302,7 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
           event.order,
           names,
           twoPlayer,
-          setup.onRaceOver?.(race, event.order) ?? null,
+          (countsForReal && setup.onRaceOver?.(race, event.order)) || null,
         );
         break;
     }
@@ -336,8 +354,9 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
       if (twoPlayer)
         duoHud.update(race, [held[0], held[1]], split && innerHeight > innerWidth * 0.9);
       else {
-        const best = trial ? trial.best() : ghost ? ghost.bestLap() : null;
-        hud.update(race, held[0], best ?? race.timing.cars.player.bestLap);
+        const best = trial && countsForReal ? trial.best() : ghost ? ghost.bestLap() : null;
+        const field = rivalLabel && duelField(race.standings, rivalLabel);
+        hud.update(race, held[0], best ?? race.timing.cars.player.bestLap, field);
       }
       if (trial) hud.setInfo(trial.info());
       else if (ghost) {
@@ -363,6 +382,7 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
       }
     },
     restart() {
+      countsForReal = !isCustomDriving();
       race = newRace();
       results.hide();
       ghost?.reset();
@@ -370,10 +390,18 @@ export function createSession(setup: SessionSetup, deps: SessionDeps): Session {
       cameraRig.snap();
       for (const rig of splitRigs) rig.snap();
     },
+    drivingChanged() {
+      if (isCustomDriving()) countsForReal = false;
+      refreshPhysics(playerCar);
+      if (rivalCar) refreshPhysics(rivalCar);
+      // The ghost, and the lap being recorded, drove by the old values.
+      ghost?.reset();
+    },
     cycleCamera() {
       if (twoPlayer) {
         split = !split;
         const name = split ? 'Split screen' : 'Table view';
+        hud.setCameraName(name);
         hud.showToast(name, true);
         return name;
       }

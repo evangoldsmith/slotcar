@@ -36,54 +36,54 @@ describe('cars on the demo circuit', () => {
             "car": "Civic",
             "deslots": 0,
             "laps": [
-              16.5333,
-              15.725,
-              15.7417,
+              15.9167,
+              14.4167,
+              14.4333,
             ],
           },
           {
             "car": "MX-5",
             "deslots": 0,
             "laps": [
-              16.5583,
-              15.7167,
-              15.7083,
+              15.875,
+              14.225,
+              14.225,
             ],
           },
           {
             "car": "M3",
             "deslots": 0,
             "laps": [
-              15.8167,
-              15.075,
-              15.075,
+              14.825,
+              13.5,
+              13.4917,
             ],
           },
           {
             "car": "GT-R",
             "deslots": 0,
             "laps": [
-              15.6833,
-              15.025,
-              15.0167,
+              14.7917,
+              13.5833,
+              13.525,
             ],
           },
           {
             "car": "911",
             "deslots": 0,
             "laps": [
-              15.375,
-              14.75,
-              14.7583,
+              14.3333,
+              13.1417,
+              13.1417,
             ],
           },
           {
             "car": "F40",
             "deslots": 0,
             "laps": [
-              15.2083,
-              14.6167,
-              14.6167,
+              14.0667,
+              12.875,
+              12.8917,
             ],
           },
         ]
@@ -103,8 +103,8 @@ describe('cars on the demo circuit', () => {
   });
 
   it('punishes overdriving the low-handling GT-R far more than the MX-5', () => {
-    expect(drive('mx5', 1.1).deslots).toBe(0);
-    expect(drive('gtr', 1.1).deslots).toBeGreaterThanOrEqual(1);
-    expect(drive('gtr', 1.14).deslots).toBeGreaterThan(drive('mx5', 1.14).deslots);
+    expect(drive('mx5', 1.08).deslots).toBe(0);
+    expect(drive('gtr', 1.08).deslots).toBeGreaterThanOrEqual(1);
+    expect(drive('gtr', 1.1).deslots).toBeGreaterThan(drive('mx5', 1.1).deslots);
   });
 });

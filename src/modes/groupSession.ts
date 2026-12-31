@@ -20,6 +20,8 @@ import {
 } from '../sim/groupRace';
 import { formatLapTime, formatPlace } from '../ui/format';
 import type { GroupHud } from '../ui/groupHud';
+import { refreshPhysics, withCurrentPhysics } from '../sim/carStats';
+import { groupField } from '../ui/raceField';
 import { carInTunnel } from '../sim/tunnel';
 import type { TrackDefinition } from '../sim/track';
 import type { GroupEntry } from './fourCar';
@@ -45,7 +47,8 @@ const newSeed = () => Math.floor(Math.random() * 2 ** 32);
 
 export function createGroupSession(setup: GroupSessionSetup, deps: GroupSessionDeps): Session {
   const { view, hud, intro, sound, lights, results, duoHud, groupHud } = deps;
-  const { entries } = setup;
+  // Copies, so the debug tools can change how they drive mid-race.
+  const entries = setup.entries.map((entry) => ({ ...entry, car: withCurrentPhysics(entry.car) }));
   const people = entries.flatMap(({ driver }, lane) => (driver.type === 'person' ? [lane] : []));
   const everyone = people.length > 1;
   /** The lane the single-player HUD and cameras follow. */
@@ -77,6 +80,7 @@ export function createGroupSession(setup: GroupSessionSetup, deps: GroupSessionD
     everyone ? 'Table view' : setup.cameraName,
   );
 
+  const labels = entries.map(({ name, paint }) => ({ name, color: paint.body }));
   const introKind = everyone ? 'fourPlayer' : 'race';
   document.body.classList.remove('mode-test');
   document.body.classList.toggle('mode-cup', !!setup.onCupFinish);
@@ -198,18 +202,17 @@ export function createGroupSession(setup: GroupSessionSetup, deps: GroupSessionD
       const others = everyone ? drawn.filter((_, lane) => lane !== mine) : [];
       cameraRig.update(dt, drawn[mine], others);
       groupHud.update(race, held);
-      const place = runningOrder(race.racers).indexOf(mine) + 1;
-      hud.setInfo(`${formatPlace(place)} of ${race.racers.length}`);
       hud.update(
         {
+          track: race.track,
           player: player.car,
-          rival: null,
           timing: player.timing,
           laps: race.laps,
           standings: { player: player.standing, rival: player.standing },
         },
         held[0],
         player.timing.cars.player.bestLap,
+        groupField(race.racers, mine, labels),
       );
       hud.tick(dt);
       sound.updateEngines(
@@ -233,6 +236,9 @@ export function createGroupSession(setup: GroupSessionSetup, deps: GroupSessionD
       results.hide();
       intro.show(introKind);
       cameraRig.snap();
+    },
+    drivingChanged() {
+      for (const { car } of entries) refreshPhysics(car);
     },
     cycleCamera() {
       // The table view is the only one that shows all four people's cars.

@@ -12,7 +12,7 @@ const PULSE_DECAY = 7;
 /** Samples in each waveshaper curve. */
 const CURVE_SAMPLES = 1024;
 
-export function noiseBuffer(context: BaseAudioContext, seconds: number): AudioBuffer {
+function noiseBuffer(context: BaseAudioContext, seconds: number): AudioBuffer {
   const length = Math.floor(context.sampleRate * seconds);
   const buffer = context.createBuffer(1, length, context.sampleRate);
   const samples = buffer.getChannelData(0);

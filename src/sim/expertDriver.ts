@@ -6,15 +6,8 @@
 
 import type { CarState } from './car';
 import type { CarPhysics } from './carStats';
-import { sampleLane, type Lane } from './lane';
-import {
-  cornerLoad,
-  crestFactor,
-  effectiveGrip,
-  longitudinalAcceleration,
-  rampThrottle,
-  updateSlip,
-} from './physics';
+import { staysOn } from './fallRisk';
+import type { Lane } from './lane';
 import { AI_EXPERT_LOOKAHEAD, SIM_STEP } from './tuning';
 
 const LOOKAHEAD_STEPS = Math.ceil(AI_EXPERT_LOOKAHEAD / SIM_STEP);
@@ -29,25 +22,5 @@ export function expertWantsThrottle(
   physics: CarPhysics,
   slipShare: number,
 ): boolean {
-  const slipAllowed = physics.slipLimit * slipShare;
-  let speed = car.speed;
-  let throttle = car.throttle;
-  let slip = car.slip;
-  let distance = car.distance;
-  for (let step = 0; step < LOOKAHEAD_STEPS; step++) {
-    throttle = rampThrottle(throttle, step === 0, SIM_STEP);
-    const slope = sampleLane(lane, distance).slope;
-    speed = Math.max(
-      0,
-      speed + longitudinalAcceleration(speed, throttle, physics, slope) * SIM_STEP,
-    );
-    distance += speed * SIM_STEP;
-    const here = sampleLane(lane, distance);
-    // Keep a margin off the crest limit the way it keeps one off the slip limit.
-    if (crestFactor(speed, here.verticalCurvature) <= 1 - slipShare) return false;
-    const grip = effectiveGrip(physics.grip, speed, here.verticalCurvature);
-    slip = updateSlip(slip, cornerLoad(speed, here.curvature, grip), SIM_STEP);
-    if (slip > slipAllowed) return false;
-  }
-  return true;
+  return staysOn(car, lane, physics, slipShare, 1, LOOKAHEAD_STEPS);
 }

@@ -261,11 +261,11 @@
     "maxGradePct": 21,
     "minCrestLiftSpeed": 33.5
   },
-  "aiSkill": { "easy": 0.752, "normal": 0.853, "hard": 0.9 },
-  "cupSkill": { "low": 0.795, "high": 0.877 },
+  "aiSkill": { "easy": 0.687, "normal": 0.787, "hard": 0.907 },
+  "cupSkill": { "low": 0.728, "high": 0.795 },
   "timeTrial": {
-    "bronze": 1.04,
-    "silver": 0.965,
-    "gold": 0.925
+    "bronze": 1.11,
+    "silver": 0.985,
+    "gold": 0.96
   }
 }

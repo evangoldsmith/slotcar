@@ -31,7 +31,7 @@ screen; pick a car and color each), **Garage** and **Settings** (sound, starting
 data).
 
 **Controls:** hold anywhere on screen, or hold Space, W or Up, to accelerate. C changes camera,
-M mutes, R restarts, G opens the garage (pick a car and paint, then race or try it on the test
+M mutes (both are also on the pause card), R restarts, G opens the garage (pick a car and paint, then race or try it on the test
 track). Escape closes the garage, steps back in the menus, or leaves a race for the title.
 
 **Two players:** player 1 holds W (or Space, or the left half of the screen), player 2 holds an
@@ -93,10 +93,10 @@ src/
   modes/          a session (race or test drive) on one track, and the test track's ghost
   sim/            pure, deterministic game logic: no three.js, DOM, audio, Math.random or clocks
     tracks/       track definitions (Pinewood Park from JSON, the demo circuit)
-  render/         renderer, track mesh, cameras, particles, the garage turntable
+  render/         renderer, track mesh, cameras, particles, the garage's workbench (`workbench/`), the cup's turntable
     carModels/    one low-poly model per car, built from shared parts
     environments/ the demo's park, and Pinewood's woods, sky and horizon
-  ui/             HUD, intro, garage panel, paints, buttons, input, styles
+  ui/             HUD, intro, the garage (`garage/`), paints, buttons, input, styles
   audio/          motor whine and crash sound
 tests/            Vitest unit tests, and e2e/ for the Playwright smoke test
 ```

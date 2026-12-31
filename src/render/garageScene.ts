@@ -1,7 +1,7 @@
-// The garage's 3D view, also used to pick a car for a cup: the chosen car, with the look of its parts, turning
-// slowly on a turntable under studio lights. Dragging turns the table by hand.
-// The view is shifted so the car sits in the stage the garage layout leaves
-// free between its panels. A cup puts its own picture behind the turntable.
+// The turntable a car for a cup is picked on: the chosen car, with the look of
+// its parts, turning slowly in front of the cup's picture. Dragging turns the
+// table by hand. The view is shifted so the car sits in the stage the page
+// leaves free. (The garage itself is the workbench, in workbench/.)
 
 import * as THREE from 'three';
 import type { Build, CarDefinition, CarPaint } from '../sim/carStats';
@@ -10,31 +10,29 @@ import { disposeObject } from './dispose';
 import { flatMaterial } from './materials';
 import { addSunlight } from './environments/lighting';
 
-const BACKDROP_COLOR = 0x3b3440;
 const PLATFORM_COLOR = 0xe9e3d6;
 const PLATFORM_RIM_COLOR = 0xff5a4e;
-const PLATFORM_RADIUS = 2.4;
-/** Against a cup's picture the turntable is this much smaller, and drawn closer. */
-const CUP_PLATFORM_SCALE = 0.8;
+const PLATFORM_RADIUS = 1.92;
+const PLATFORM_RIM = 0.1;
 /** Turntable speed, radians per second. */
 const SPIN_RATE = 0.5;
 /** After a drag, how long before the table turns on its own again, seconds. */
 const SPIN_RESUME_DELAY = 1.5;
 const CAMERA_FOV = 32;
 /** How much to zoom in for the share of the window the stage takes. */
-const STAGE_ZOOM = 1.35;
+const STAGE_ZOOM = 1.69;
 const CAMERA_POSITION = new THREE.Vector3(0, 2.6, 7.4);
 const LOOK_AT = new THREE.Vector3(0, 0.45, 0);
 
 export interface GarageScene {
   showCar(car: CarDefinition, paint: CarPaint, build: Build): void;
-  /** The picture behind the turntable (an image's URL), or null for the garage's plain wall. */
-  setBackdrop(url: string | null): void;
+  /** The picture behind the turntable (an image's URL). */
+  setBackdrop(url: string): void;
   /** Turns the table by hand, radians; it rests a moment before turning on its own again. */
   turnBy(radians: number): void;
   /**
    * Turns the table and draws. `freeArea` is the part of the window not
-   * covered by the garage panel, in CSS pixels.
+   * covered by the page's panels, in CSS pixels.
    */
   render(renderer: THREE.WebGLRenderer, dt: number, freeArea: DOMRect): void;
   dispose(): void;
@@ -62,20 +60,20 @@ export function createGarageScene(): GarageScene {
   top.position.y = -0.1;
   top.receiveShadow = true;
   const rim = new THREE.Mesh(
-    new THREE.CylinderGeometry(PLATFORM_RADIUS + 0.12, PLATFORM_RADIUS + 0.12, 0.16, 40),
+    new THREE.CylinderGeometry(
+      PLATFORM_RADIUS + PLATFORM_RIM,
+      PLATFORM_RADIUS + PLATFORM_RIM,
+      0.16,
+      40,
+    ),
     flatMaterial(PLATFORM_RIM_COLOR),
   );
   rim.position.y = -0.16;
-  const platform = new THREE.Group();
-  platform.add(top, rim);
-  table.add(platform);
+  table.add(top, rim);
   scene.add(table);
 
-  const plainWall = new THREE.Color(BACKDROP_COLOR);
   const pictures = new Map<string, THREE.Texture>();
   let picture: THREE.Texture | null = null;
-  let platformScale = 1;
-  scene.background = plainWall;
 
   /** Fits the picture to the window like CSS "cover": filled, centered and cropped. */
   function coverWindow(texture: THREE.Texture): void {
@@ -104,11 +102,9 @@ export function createGarageScene(): GarageScene {
       model = { ...model, root: holder };
     },
     setBackdrop(url) {
-      picture = url === null ? null : (pictures.get(url) ?? new THREE.TextureLoader().load(url));
-      if (url && picture) pictures.set(url, picture);
-      scene.background = picture ?? plainWall;
-      platformScale = picture ? CUP_PLATFORM_SCALE : 1;
-      platform.scale.set(platformScale, 1, platformScale);
+      picture = pictures.get(url) ?? new THREE.TextureLoader().load(url);
+      pictures.set(url, picture);
+      scene.background = picture;
     },
     turnBy(radians) {
       table.rotation.y += radians;
@@ -128,7 +124,7 @@ export function createGarageScene(): GarageScene {
       // Zoom to fit the free area: the stage is about two thirds of a
       // turntable wide, so the rim can tuck under the panels beside it.
       const share = Math.min(freeArea.width / width, freeArea.height / height);
-      camera.zoom = THREE.MathUtils.clamp((share * STAGE_ZOOM) / platformScale, 0.45, 1);
+      camera.zoom = THREE.MathUtils.clamp(share * STAGE_ZOOM, 0.45, 1);
       camera.updateProjectionMatrix();
       renderer.render(scene, camera);
     },

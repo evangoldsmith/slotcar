@@ -21,6 +21,7 @@ import { demoTrack } from './sim/tracks/demoTrack';
 import { findTrack, RACE_TRACKS } from './sim/tracks';
 import { createCarPortraits } from './render/carPortrait';
 import { createGarageScene } from './render/garageScene';
+import { createWorkbenchScene } from './render/workbench/workbenchScene';
 import { graphicsProfile } from './render/graphics';
 import { createView } from './render/renderer';
 import { createTitleScene } from './render/titleScene';
@@ -34,14 +35,14 @@ import { createPause } from './ui/pause';
 import { preventTextSelection } from './ui/noSelect';
 import { createStartLightsView } from './ui/startLights';
 import { createButtons } from './ui/buttons';
-import { createGarage } from './ui/garage';
+import { createGarage } from './ui/garage/garage';
 import { createInput, type PlayerCount } from './ui/input';
 import { createMenus, type Pick, type QuickRaceChoice, type TimeTrialChoice } from './ui/menus';
 import { createPaintStore, samePaint } from './ui/paints';
 import { clearSavedData, loadSettings, saveSettings } from './ui/settings';
 import { reloadTo, takeReopenedScreen } from './ui/reopen';
 import { createDebugTools } from './debug/debugTools';
-import { debugAvailable, loadDebugSettings } from './debug/debugSettings';
+import { applyDriving, debugAvailable, loadDebugSettings } from './debug/debugSettings';
 import { createSound } from './audio/sound';
 import { createSession, type Session, type SessionSetup, type Throttles } from './modes/session';
 import { peopleEntries, rivalEntries } from './modes/fourCar';
@@ -60,6 +61,7 @@ const loading = createLoading();
 const settings = loadSettings();
 const withDebug = debugAvailable();
 const debugSettings = loadDebugSettings(withDebug);
+applyDriving(debugSettings);
 const view = createView(
   graphicsProfile(settings.graphics, devicePixelRatio || 1, debugSettings.graphics),
 );
@@ -338,6 +340,13 @@ const debug = createDebugTools({
   trackIds: RACE_TRACKS.map((track) => track.id),
   showScreen: (build, back) => menus.showScreen(build, back),
   redrawScreen: (build) => menus.redrawScreen(build),
+  drivingChanged() {
+    // Ghost laps only replay truly with the values they were driven by.
+    for (const records of [lapRecords, ...trialRecords.values()]) records.clear();
+    session?.drivingChanged();
+  },
+  restart: () => restart(),
+  canRestart: () => session?.canRestart ?? false,
 });
 
 const cupFlow = createCupFlow({
@@ -385,7 +394,6 @@ function openGarage(car?: CarDefinition): void {
   if (garage.isOpen || (session && session.kind !== 'testDrive')) return;
   input.clear();
   menus.hide();
-  garageScene.setBackdrop(null);
   const last = session?.player.car ?? lastQuickRace?.players[0].car;
   garage.open(car?.id ?? last?.id ?? STARTER_CAR_ID);
 }
@@ -411,9 +419,7 @@ function closeGarage(): void {
   if (!unchanged) loadTestDrive({ car, paint: paints.get(car) });
 }
 
-const garage = createGarage(GARAGE_CARS, paints, progress, {
-  preview: (car, paint, build) => garageScene.showCar(car, paint, build),
-  turn: (radians) => garageScene.turnBy(radians),
+const garage = createGarage(GARAGE_CARS, paints, progress, createWorkbenchScene, {
   testDrive(car, build) {
     garage.close();
     input.clear();
@@ -463,7 +469,10 @@ document.addEventListener('visibilitychange', () => {
 });
 
 function cycleCamera(): void {
-  if (driving()) session?.cycleCamera();
+  if (!driving() && !pause.isOpen) return;
+  session?.cycleCamera();
+  // Time stands still on the pause card, so the new view has to be there at once.
+  if (pause.isOpen) session?.snapCamera();
 }
 
 function toggleSound(): void {
@@ -494,7 +503,6 @@ function back(): void {
 const buttons = createButtons({
   openMenu: () => (results.isOpen ? showTitle() : pauseSession()),
   openGarage: () => openGarage(),
-  restart,
   cycleCamera,
   toggleSound() {
     sound.unlock();
@@ -563,7 +571,7 @@ function drawFrame(dt: number, stepShare: number): void {
   }
   sound.updateEngines([]);
   sound.setEcho(false);
-  if (garage.isOpen) garageScene.render(view.renderer, dt, garage.freeArea());
+  if (garage.isOpen) garage.frame(view.renderer, dt);
   else if (cupFlow.isShowing) {
     // Only the car screen shows anything behind it.
     const stage = cupFlow.stage();

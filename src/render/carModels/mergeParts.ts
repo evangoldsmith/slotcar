@@ -10,7 +10,7 @@ import type { CarModel } from './parts';
 import { createSkinBuilder } from './skinBuilder';
 
 /** Joins the plain parts under `root` into one mesh, except the `apart` groups and what is in them. */
-function joinUnder(
+export function joinUnder(
   root: THREE.Object3D,
   skin: THREE.Material,
   apart: ReadonlySet<THREE.Object3D>,

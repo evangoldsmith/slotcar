@@ -1,20 +1,17 @@
-/* The four-car race's running order and GO buttons. */
-body.mode-group-people .tl,
-body.mode-group-people .bl,
-body.mode-group-people #go,
+/* The running order and GO buttons when four people drive. */
+body.mode-group-people .race-info,
+body.mode-group-people .dial,
+body.mode-group-people .let-go,
 .group-board[hidden],
 .group-go[hidden] {
   display: none;
 }
 .group-board {
   position: absolute;
-  top: calc(env(safe-area-inset-top) + 108px);
+  top: calc(env(safe-area-inset-top) + 12px);
   left: calc(env(safe-area-inset-left) + 12px);
   width: 178px;
   padding: 6px 12px;
-}
-body.mode-group-people .group-board {
-  top: calc(env(safe-area-inset-top) + 12px);
 }
 .group-row {
   display: flex;

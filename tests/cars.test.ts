@@ -11,12 +11,13 @@ import { MPH_PER_UNIT_SPEED } from '../src/ui/format';
 const mph = (unitsPerSecond: number) => Math.round(unitsPerSecond * MPH_PER_UNIT_SPEED);
 
 describe('stat mapping', () => {
-  it('gives the demo car close to the demo values, slowed by PACE', () => {
+  // Softer and more slidey than the demo's own values since the smooth-driving retune.
+  it('gives the demo car its pinned values, slowed by PACE', () => {
     const demo = carPhysics({ speed: 5, acceleration: 4, handling: 4 });
-    expect(demo.topSpeed / PACE).toBeCloseTo(32.7, 6);
-    expect(demo.launchAcceleration / PACE ** 2).toBeCloseTo(30, 6);
-    expect(demo.grip / PACE ** 2).toBeCloseTo(21.98, 6);
-    expect(demo.slipLimit).toBeCloseTo(0.42, 6);
+    expect(demo.topSpeed / PACE).toBeCloseTo(29.43, 6);
+    expect(demo.launchAcceleration / PACE ** 2).toBeCloseTo(18, 6);
+    expect(demo.grip / PACE ** 2).toBeCloseTo(18.0236, 6);
+    expect(demo.slipLimit).toBeCloseTo(0.294, 6);
     expect(demo.tailOutScale).toBe(1);
   });
 
@@ -25,9 +26,9 @@ describe('stat mapping', () => {
   // small-car rebalance (docs/small-cars-notes.md).
   it('matches the roster: top speed and safe speed through a radius-10 corner', () => {
     const table = {
-      'civic-type-r': { topSpeedMph: 113, safeMph: 55 },
-      m3: { topSpeedMph: 125, safeMph: 56 },
-      '911': { topSpeedMph: 137, safeMph: 56 },
+      'civic-type-r': { topSpeedMph: 102, safeMph: 50 },
+      m3: { topSpeedMph: 113, safeMph: 51 },
+      '911': { topSpeedMph: 124, safeMph: 51 },
     };
     for (const [id, expected] of Object.entries(table)) {
       const { physics } = getCar(id);

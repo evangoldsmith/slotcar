@@ -30,9 +30,11 @@ first race on a track sets the record without a banner.
 Redrawn since (the GO dial). `src/ui/hud.ts` fills it in, `src/ui/raceField.ts` works out the place
 and the two nearest cars.
 
-- **Dial:** corner load wraps round GO, with the speed below. The tick marks a load of 1, where the
-  car starts to slide. Everything in it scales from `--dial` in `styles.css`.
-- **"Let go!"** shows while the load is past 1 and GO is held.
+- **Dial:** corner load wraps round GO, with the speed below. It shows the load as a share of what
+  this car can hold for good (`src/sim/fallRisk.ts`), and the tick marks that limit. Green is
+  gripping, yellow is sliding, red is about to come off. Everything in it scales from `--dial` in `styles.css`.
+- **"Let go!"** and red look `FALL_WARNING_TIME` ahead with the race's own physics: they show only
+  if holding GO takes the car off by then. That can be just before a corner, while the load is low.
 - **Clock** with a pip per lap. Lap times pop up after each lap; offs are on the results card.
 - **Place and gaps:** the car just ahead and the car just behind. A gap is the other car's time from
   yours: -0.42 is ahead of you, +0.18 is behind. It freezes to the final margin once both cars have

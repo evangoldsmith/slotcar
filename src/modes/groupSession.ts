@@ -204,6 +204,7 @@ export function createGroupSession(setup: GroupSessionSetup, deps: GroupSessionD
       groupHud.update(race, held);
       hud.update(
         {
+          track: race.track,
           player: player.car,
           timing: player.timing,
           laps: race.laps,

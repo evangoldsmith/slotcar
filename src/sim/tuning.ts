@@ -97,6 +97,12 @@ export const MIN_CORNER_RADIUS = 5.2;
 /** Curvature is averaged over this many samples either side of each point, samples. */
 export const CURVATURE_SMOOTHING_SAMPLES = 20;
 
+/**
+ * How far ahead the HUD looks to warn that holding the throttle takes the car
+ * off, seconds. Longer warns earlier, before the car starts to slide.
+ */
+export const FALL_WARNING_TIME = 0.6;
+
 // ---------- visual tail-out (the car pivots on its front guide pin) ----------
 
 /** Corner load at which the tail starts to swing out, load fraction. */

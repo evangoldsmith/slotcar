@@ -6,9 +6,11 @@
 
 import type { CarDefinition } from '../sim/carStats';
 import type { Race } from '../sim/race';
+import { comesOffIfHeld, loadShare } from '../sim/fallRisk';
 import { currentLapTime } from '../sim/timing';
 import { clamp } from '../sim/math';
 import { STAT_MAX } from '../sim/tuning';
+import { setClockText } from './clockDigits';
 import { byId } from './dom';
 import { formatGap, formatLapTime, formatPlace, formatSpeed } from './format';
 import { element } from './menuKit';
@@ -16,16 +18,14 @@ import type { RaceField } from './raceField';
 
 /** Seconds a toast stays up. */
 const TOAST_DURATION = 1.3;
-/** Corner load at the end of the gauge (its tick, drawn in index.html, marks 1). */
-const METER_FULL_LOAD = 1.25;
+/** Share of the load the car can hold at the end of the gauge (its tick, drawn in index.html, marks 1). */
+const METER_FULL_SHARE = 1.25;
 const METER_SAFE_COLOR = '#5bc26a';
-const METER_WARNING_COLOR = '#ffc23f';
-const METER_SLIDING_COLOR = '#ff5a4e';
-/** Load above which the meter turns yellow. */
-const METER_WARNING_LOAD = 0.8;
+const METER_SLIDING_COLOR = '#ffc23f';
+const METER_DANGER_COLOR = '#ff5a4e';
 
 /** The parts of a race the HUD shows. */
-export type HudRace = Pick<Race, 'player' | 'timing' | 'laps' | 'standings'>;
+export type HudRace = Pick<Race, 'track' | 'player' | 'timing' | 'laps' | 'standings'>;
 
 export interface Hud {
   /**
@@ -129,28 +129,30 @@ export function createHud(): Hud {
       showLaps(Math.min(player.laps + 1, race.laps ?? Infinity), race.laps);
       // After the flag the clock shows the player's race time instead of the cool-down lap.
       const finishTime = race.standings.player.finishTime;
-      setText(current, formatLapTime(finishTime ?? currentLapTime(timing, 'player')));
+      setClockText(current, formatLapTime(finishTime ?? currentLapTime(timing, 'player')));
       setText(best, 'Best ' + formatLapTime(bestLap));
       showPlace(field?.place ?? null);
       showRivals(field);
       infoRow.hidden = field !== null || !info.textContent;
       if (speed) setText(speed, String(parseInt(formatSpeed(player.speed), 10)));
 
-      const load = player.mode === 'tumbling' ? 0 : player.cornerLoad;
-      const share = clamp(load / METER_FULL_LOAD, 0, 1);
+      const load = loadShare(player);
+      const share = clamp(load / METER_FULL_SHARE, 0, 1);
+      // Red means it: while GO is held, only if holding on takes the car off.
+      const lane = race.track.lanes[player.laneIndex];
+      const danger = throttleHeld ? comesOffIfHeld(player, lane) : load >= 1;
       // The gauge is 100 long; an empty one is hidden, as its round end would still show.
       meterFill.style.strokeDasharray = share * 100 + ' 200';
       meterFill.style.opacity = share > 0 ? '1' : '0';
-      meterFill.style.stroke =
-        load > 1
+      meterFill.style.stroke = danger
+        ? METER_DANGER_COLOR
+        : player.slip > 0
           ? METER_SLIDING_COLOR
-          : load > METER_WARNING_LOAD
-            ? METER_WARNING_COLOR
-            : METER_SAFE_COLOR;
-      meter.classList.toggle('hot', player.slip > 0);
+          : METER_SAFE_COLOR;
+      meter.classList.toggle('hot', danger);
       goButton.classList.toggle('on', throttleHeld);
       // A toast sits in the same place and wins.
-      letGo.classList.toggle('show', load > 1 && throttleHeld && toastTimeLeft <= 0);
+      letGo.classList.toggle('show', danger && throttleHeld && toastTimeLeft <= 0);
     },
     setInfo(text) {
       setText(info, text);

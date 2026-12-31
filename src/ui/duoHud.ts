@@ -7,6 +7,7 @@ import type { CarPaint } from '../sim/carStats';
 import type { Race } from '../sim/race';
 import { gapToRival, playerPlace } from '../sim/standings';
 import { currentLapTime, type RacerId } from '../sim/timing';
+import { setClockText } from './clockDigits';
 import { byId } from './dom';
 import { formatGap, formatLapTime, formatPlace } from './format';
 
@@ -54,7 +55,8 @@ export function createDuoHud(): DuoHud {
         const lap = Math.min(car.laps + 1, total ?? Infinity);
         set(parts[i].lap, 'LAP ' + lap + (total === null ? '' : '/' + total));
         const finish = race.standings[id].finishTime;
-        set(parts[i].time, formatLapTime(finish ?? currentLapTime(race.timing, id)));
+        const { time } = parts[i];
+        if (time) setClockText(time, formatLapTime(finish ?? currentLapTime(race.timing, id)));
         // The gap is player 1's; player 2 sees it the other way round.
         const ownGap = gap === null ? null : id === 'player' ? gap : -gap;
         const place =

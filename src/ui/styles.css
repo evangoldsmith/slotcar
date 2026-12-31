@@ -90,6 +90,17 @@ canvas {
   line-height: 1.05;
   font-variant-numeric: tabular-nums;
 }
+/* Every character of a clock has its own slot, so the time counts up in place.
+   The widest digit is 0.57em; the colon and the point are 0.22em. */
+.clock-digit,
+.clock-mark {
+  display: inline-block;
+  width: 0.58em;
+  text-align: center;
+}
+.clock-mark {
+  width: 0.24em;
+}
 .lap-pips {
   width: 144px;
   display: flex;

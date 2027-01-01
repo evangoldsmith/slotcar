@@ -35,6 +35,7 @@
   padding: 4px 36px 12px;
   box-shadow: 7px 8px 0 var(--ink);
   font-size: clamp(48px, 8vw, 84px);
+  white-space: nowrap;
   line-height: 1;
   font-weight: 700;
   color: var(--card);
@@ -105,5 +106,17 @@
 @media (prefers-reduced-motion: reduce) {
   .loading-car {
     left: calc(50% - 32px);
+  }
+}
+
+/* Upright phones: the name stays on one line. */
+@media (max-width: 600px) {
+  .loading-badge {
+    padding: 4px 6vw 12px;
+    font-size: 12.5vw;
+  }
+  .loading-ribbon {
+    font-size: 3.8vw;
+    white-space: nowrap;
   }
 }

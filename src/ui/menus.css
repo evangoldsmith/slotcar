@@ -158,6 +158,7 @@ body.in-menu .intro {
   padding: 4px 44px 14px;
   box-shadow: 8px 10px 0 var(--ink);
   font-size: clamp(56px, 9vw, 104px);
+  white-space: nowrap;
   line-height: 1;
   font-weight: 700;
   color: var(--card);
@@ -467,5 +468,17 @@ body.in-menu .intro {
   .mode-note {
     margin-top: 2px;
     font-size: 13px;
+  }
+}
+
+/* Upright phones: the name stays on one line. */
+@media (max-width: 600px) {
+  .logo-badge {
+    padding: 4px 6vw 12px;
+    font-size: 12.5vw;
+  }
+  .logo-ribbon {
+    font-size: 3.8vw;
+    white-space: nowrap;
   }
 }

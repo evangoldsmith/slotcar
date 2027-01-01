@@ -52,8 +52,8 @@ function bannerTexture(): THREE.Texture {
         c.font = `bold ${h * 0.7}px Fredoka, sans-serif`;
         c.textAlign = 'center';
         c.textBaseline = 'middle';
-        c.strokeText('FLAT OUT', w / 2, h * 0.55);
-        c.fillText('FLAT OUT', w / 2, h * 0.55);
+        c.strokeText('RAIL RACERS', w / 2, h * 0.55);
+        c.fillText('RAIL RACERS', w / 2, h * 0.55);
       },
       { repeat: false },
     ),

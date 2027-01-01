@@ -190,7 +190,7 @@ export function drivingText(values: Partial<DrivingValues>): string {
     const change = key.endsWith('Scale') ? '×' : '=';
     return [`${name}: ${constants} ${change} ${Number(value.toFixed(4))}`];
   });
-  return ['Flat Out driving physics', ...(lines.length > 0 ? lines : ['Same as the game'])].join(
+  return ['Rail Racers driving physics', ...(lines.length > 0 ? lines : ['Same as the game'])].join(
     '\n',
   );
 }

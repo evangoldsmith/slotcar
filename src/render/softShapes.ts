@@ -148,7 +148,7 @@ export function signTexture(
     c.font = `bold ${Math.round(h * 0.62)}px sans-serif`;
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.fillText(text, w / 2, h / 2 + 2);
+    c.fillText(text, w / 2, h / 2 + 2, w - 24);
   });
 }
 

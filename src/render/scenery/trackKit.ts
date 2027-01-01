@@ -18,7 +18,7 @@ const keep = cachedTextures();
 
 /** Made-up sponsors: name, background, text color, stripe. */
 const SPONSORS: readonly [string, string, string, string][] = [
-  ['FLAT OUT', '#e8452f', '#fffdf7', '#1d2433'],
+  ['RAIL RACERS', '#e8452f', '#fffdf7', '#1d2433'],
   ['APEX TIRES', '#1d2433', '#ffd23f', '#ffd23f'],
   ['SLOT COLA', '#c22b2b', '#ffffff', '#ffffff'],
   ['VOLT MOTORS', '#2f6fe0', '#ffffff', '#ffd23f'],

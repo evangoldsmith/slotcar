@@ -1,6 +1,6 @@
 {
-  "name": "Flat Out Slot Racing",
-  "short_name": "Flat Out",
+  "name": "Rail Racers: Slot Car Racing",
+  "short_name": "Rail Racers",
   "description": "A one-button 3D slot car racer. Hold to accelerate, let go before corners.",
   "start_url": "./",
   "scope": "./",

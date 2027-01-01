@@ -1,5 +1,5 @@
 // The title screen: a strip with the player's coins, medals, cars and
-// tracks, sound and settings buttons, the Flat Out logo, and a big tile for
+// tracks, sound and settings buttons, the logo, and a big tile for
 // each mode (Quick race, Cups, Time trial, Garage) with a line on where the
 // player stands in it.
 
@@ -104,8 +104,8 @@ export function buildTitle(info: TitleInfo, actions: TitleActions): HTMLElement[
 
   const logo = element('h1', 'logo');
   logo.append(
-    element('span', 'logo-badge', 'Flat Out'),
-    element('span', 'logo-ribbon', 'Slot Racing'),
+    element('span', 'logo-badge', 'Rail Racers'),
+    element('span', 'logo-ribbon', 'Slot Car Racing'),
   );
   const logoBox = element('div', 'logo-box');
   logoBox.append(logo);

@@ -225,13 +225,16 @@ function titleScreen(): THREE.CanvasTexture {
     c.fillStyle = '#15171c';
     c.fillRect(0, 214, w, 5);
     c.fillRect(0, 230, w, 5);
-    c.font = 'italic 900 86px sans-serif';
+    c.font = 'italic 900 78px sans-serif';
     c.textAlign = 'center';
-    c.fillStyle = '#1d2433';
-    c.fillText('FLAT OUT', w / 2 + 4, 126);
-    c.fillStyle = '#ffffff';
-    c.fillText('FLAT', w / 2 - 92, 120);
-    c.fillStyle = '#e63946';
-    c.fillText('OUT', w / 2 + 118, 120);
+    for (const [word, y, color] of [
+      ['RAIL', 88, '#ffffff'],
+      ['RACERS', 164, '#e63946'],
+    ] as const) {
+      c.fillStyle = '#1d2433';
+      c.fillText(word, w / 2 + 4, y + 6);
+      c.fillStyle = color;
+      c.fillText(word, w / 2, y);
+    }
   });
 }

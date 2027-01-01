@@ -73,7 +73,12 @@ function fasciaTexture(color: string): THREE.Texture {
         c.textAlign = 'center';
         for (let k = 0; k < 4; k++) {
           c.fillStyle = k % 2 ? '#1d2433' : color;
-          c.fillText(k % 2 ? 'SLOT RACING' : 'FLAT OUT', (k + 0.5) * (w / 4), h * 0.4, w / 4 - 20);
+          c.fillText(
+            k % 2 ? 'SLOT RACING' : 'RAIL RACERS',
+            (k + 0.5) * (w / 4),
+            h * 0.4,
+            w / 4 - 20,
+          );
         }
       },
       { anisotropy: 8 },

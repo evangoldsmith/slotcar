@@ -96,7 +96,7 @@ test('loads, drives on Space and switches camera on C', async ({ page }) => {
 
   await page.goto('/');
   await expect(page.locator('canvas')).toBeVisible();
-  await expect(page.getByRole('heading', { name: /Flat Out/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Rail Racers/ })).toBeVisible();
   await startQuickRace(page);
   await expect(page.locator('#intro')).toBeVisible();
   await expect(page.locator('#spd')).toHaveText('0 mph');

@@ -390,7 +390,7 @@ function addPoster(
     }
     c.font = 'italic 900 34px sans-serif';
     c.textAlign = 'center';
-    c.fillText(poster.text, w / 2, 56);
+    c.fillText(poster.text, w / 2, 56, w - 24);
   });
   const y = floorY + poster.height;
   put(

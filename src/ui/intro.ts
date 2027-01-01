@@ -1,5 +1,5 @@
 // The start overlay, shown until the first throttle press and again after a
-// restart: the "Flat Out / Slot Racing" card for a race, the "Race
+// restart: the "Rail Racers / Slot Car Racing" card for a race, the "Race
 // yourself" card for a test drive, the time trial's card with its medal
 // targets, or the controls for two or four players.
 

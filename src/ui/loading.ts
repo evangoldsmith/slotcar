@@ -3,6 +3,9 @@
 // and it lifts once the first picture and the font are ready. It comes back
 // while a race is built, which can hold a slow phone up for a moment.
 
+import { byId } from './dom';
+import { reportLink } from './reportProblem';
+
 /** Once up for a race, it stays at least this long, so it never just flashes, ms. */
 const MIN_SHOWN = 450;
 /** Startup waits at most this long for the font, ms. */
@@ -17,31 +20,18 @@ export interface Loading {
   frameDrawn(): void;
 }
 
-function byId(id: string): HTMLElement {
-  const found = document.getElementById(id);
-  if (!found) throw new Error(`index.html has no #${id}`);
-  return found;
-}
-
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
-/** Done when the font from index.html is ready, failed, or has taken too long. */
+/** Done when the font is ready, failed, or has taken too long. */
 function fontReady(): Promise<unknown> {
-  const link = document.querySelector<HTMLLinkElement>('#fontStyles');
-  const listed =
-    !link || link.media === 'all'
-      ? Promise.resolve()
-      : new Promise<void>((done) => {
-          link.addEventListener('load', () => done());
-          link.addEventListener('error', () => done());
-        });
-  const loaded = listed.then(() => document.fonts.load('600 16px Fredoka')).catch(() => undefined);
+  const loaded = document.fonts.load('600 16px Fredoka').catch(() => undefined);
   return Promise.race([loaded, wait(FONT_WAIT)]);
 }
 
 export function createLoading(): Loading {
   const cover = byId('loading');
   const note = byId('loadingNote');
+  const report = byId<HTMLAnchorElement>('loadingReport');
   /** Set while waiting for a frame of the new scene; holds what else must be done first. */
   let waitingFor: Promise<unknown> | null = fontReady();
   let up = true;
@@ -59,6 +49,7 @@ export function createLoading(): Loading {
   // Without WebGL, say, the game stops here; better to say so than to load forever.
   const failed = () => {
     note.textContent = 'The game could not start. Try reloading the page.';
+    report.href = reportLink();
     cover.classList.add('failed');
   };
   addEventListener('error', failed);

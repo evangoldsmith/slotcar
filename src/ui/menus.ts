@@ -19,7 +19,10 @@ import type { PaintStore } from './paints';
 import { keepScroll, showChosen } from './scrollers';
 import { buildRaceSetup, type FourCarDrivers, type SetupState } from './raceSetup';
 import type { GraphicsMode } from '../render/graphics';
+import { creditsScreen } from './creditsScreen';
+import { reportLink } from './reportProblem';
 import type { Settings } from './settings';
+import { VERSION } from '../version';
 import { buildTitle, type TitleInfo } from './titleScreen';
 import { formatCoins } from './unlocks';
 
@@ -261,6 +264,20 @@ export function createMenus(
     });
   }
 
+  /** The report link, the credits and the version, under the settings. */
+  function settingsFooter(): HTMLElement {
+    const footer = element('div', 'settings-footer');
+    const report = element('a', 'menu-link', 'Report a problem');
+    report.href = reportLink();
+    report.target = '_blank';
+    report.rel = 'noopener';
+    const credits = button('Credits and privacy', 'menu-link', () =>
+      menus.showScreen(() => creditsScreen(actions.openSettings), actions.openSettings),
+    );
+    footer.append(report, credits, element('span', 'menu-note', `Version ${VERSION}`));
+    return footer;
+  }
+
   function settingsScreen(settings: Settings): HTMLElement[] {
     const build = () => settingsScreen(settings);
 
@@ -325,6 +342,7 @@ export function createMenus(
           actions.resetSavedData();
         }
       }),
+      settingsFooter(),
     );
     return [screenHeader('Settings', null, () => menus.showTitle()), card];
   }

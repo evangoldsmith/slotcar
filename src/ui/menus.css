@@ -359,6 +359,31 @@ body.in-menu .intro {
   flex-direction: column;
   gap: 14px;
 }
+.settings-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+}
+.settings-footer .menu-note {
+  margin-left: auto;
+}
+/* A text link, tall enough to tap. */
+.menu-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
 .big-btn.danger {
   background: var(--ink);
   color: #fff;

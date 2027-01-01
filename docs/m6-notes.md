@@ -67,7 +67,7 @@ pause button go straight to the title.
   nothing is cut off; the start lights drop below the lap card on narrow portrait screens.
 - `public/manifest.webmanifest` with 192 and 512 px icons: phones can add the game to the home
   screen and launch it full screen in landscape. `og:` and Twitter tags use
-  `public/og-image.png` (the title screen) as the link preview.
+  `public/og-image.jpg` (the title screen) as the link preview.
 - The testing tools (+1000 coins, unlock all) are in the debug menu, which shows only in the dev
   server, or on the live site with `?testing` in the address. See `docs/performance-notes.md`.
 

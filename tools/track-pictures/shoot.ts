@@ -32,8 +32,8 @@ async function shootTitle(browser: Browser, base: string): Promise<void> {
   // The debug button is only on the dev server.
   await page.addStyleTag({ content: '[aria-label="Debug"] { display: none !important; }' });
   await page.waitForTimeout(TITLE_WAIT);
-  const path = 'public/og-image.png';
-  await page.screenshot({ path });
+  const path = 'public/og-image.jpg';
+  await page.screenshot({ path, type: 'jpeg', quality: JPEG_QUALITY });
   await page.close();
   console.log(path);
 }

@@ -1,7 +1,8 @@
-# Builds the game and publishes it to GitHub Pages on every push to main
-# (including merged pull requests). The unit tests run first, so a broken
-# build never goes live. Needs Settings → Pages → Source set to "GitHub Actions".
-name: Deploy to GitHub Pages
+# Publishes the game on every push to main (including merged pull requests):
+# all the checks, then the build, then GitHub Pages, then a GitHub release with
+# the next version number. See docs/releasing.md. Needs Settings → Pages →
+# Source set to "GitHub Actions".
+name: Deploy and release
 
 on:
   push:
@@ -10,26 +11,38 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
+# One at a time, and never stopped halfway: each one needs the version before it.
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: release
+  cancel-in-progress: false
 
 jobs:
+  checks:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+
   build:
+    needs: checks
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # The next version is counted from the tags.
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
+      - id: version
+        run: |
+          version=$(npx tsx tools/release-version.ts)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - run: npm run build
+        env:
+          VITE_APP_VERSION: ${{ steps.version.outputs.version }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
@@ -37,9 +50,27 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  release:
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v${{ needs.build.outputs.version }}
+    steps:
+      # Running a deploy again finds its release already there and leaves it alone.
+      - run: |
+          gh release view "$TAG" > /dev/null 2>&1 ||
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --generate-notes

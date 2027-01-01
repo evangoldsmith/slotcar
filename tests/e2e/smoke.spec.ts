@@ -373,6 +373,32 @@ test('settings keep sound, camera and graphics across a reload', async ({ page }
   await expect(page.locator('#camName')).toHaveText('Table view');
 });
 
+test('settings lead to a problem report and the credits, and no other site is asked for anything', async ({
+  page,
+  baseURL,
+}) => {
+  const elsewhere: string[] = [];
+  page.on('request', (request) => {
+    const { protocol, origin } = new URL(request.url());
+    if (protocol.startsWith('http') && origin !== new URL(baseURL ?? '').origin) {
+      elsewhere.push(request.url());
+    }
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await expect(page.getByRole('link', { name: 'Report a problem' })).toHaveAttribute(
+    'href',
+    /body=.*Version/,
+  );
+  await page.getByRole('button', { name: 'Credits and privacy' }).click();
+  await expect(page.getByRole('heading', { name: 'Privacy' })).toBeVisible();
+  const licenses = await page.request.get('/licenses.txt');
+  expect(await licenses.text()).toContain('SIL Open Font License');
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(page.getByRole('button', { name: 'Reset saved data' })).toBeVisible();
+  expect(elsewhere).toEqual([]);
+});
+
 test('the debug menu is only there with ?testing', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'Settings' })).toBeVisible();

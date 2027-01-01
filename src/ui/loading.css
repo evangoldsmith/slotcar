@@ -91,6 +91,14 @@
   font-weight: 600;
   text-align: center;
 }
+.loading-report {
+  display: none;
+  color: inherit;
+  font-weight: 600;
+}
+.loading.failed .loading-report {
+  display: inline;
+}
 .loading.failed .loading-track {
   display: none;
 }

@@ -53,10 +53,12 @@ import { createProgress } from './progress/progress';
 import { classMedalTimes, classOf, classRival, type CarClassId } from './sim/carClass';
 import { MEDALS, PROGRESSION, type MedalTimes } from './progress/progression';
 import { loadSave, writeSave } from './save/storage';
+import { watchForErrors } from './ui/reportProblem';
 import { formatLapTime } from './ui/format';
 import { formatCoins, MEDAL_ICONS, MEDAL_NAMES } from './ui/unlocks';
 
-// First, so it can say so if anything below fails.
+// First, so they can say so if anything below fails.
+watchForErrors();
 const loading = createLoading();
 const settings = loadSettings();
 const withDebug = debugAvailable();

@@ -1,7 +1,7 @@
 {
   "name": "flat-out",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.9.0",
   "description": "Flat Out Slot Racing: a one-button 3D slot-car racer for browser and mobile.",
   "type": "module",
   "engines": {

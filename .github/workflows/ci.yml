@@ -1,9 +1,10 @@
+# Every check: types, lint, unit tests, tracks, the build and the browser
+# tests. Runs on pull requests, and deploy.yml runs it again before publishing.
 name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
+  workflow_call:
 
 jobs:
   check:

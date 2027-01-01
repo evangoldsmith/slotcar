@@ -1,5 +1,13 @@
 /* All page, HUD and intro styles, unchanged from the demo. */
 
+/* The game's font, kept in the game so no other site is asked for it. Its license is in public/licenses.txt. */
+@font-face {
+  font-family: Fredoka;
+  src: url('./fonts/fredoka.woff2') format('woff2');
+  font-weight: 300 700;
+  font-display: swap;
+}
+
 :root {
   --ink: #1d2433;
   --card: #fffdf7;
